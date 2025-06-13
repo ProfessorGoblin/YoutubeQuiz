@@ -93,9 +93,9 @@ class QuizGenerator:
         current_spec = difficulty_specs.get(difficulty, difficulty_specs['Medium'])
         
         prompt = f"""
-        Analyze this video transcript and create {self._get_question_count(difficulty)} authentic educational quiz questions.
+        Create {self._get_question_count(difficulty)} educational quiz questions based on this video content.
 
-        TRANSCRIPT CONTENT:
+        VIDEO TRANSCRIPT:
         {transcript}
 
         DIFFICULTY: {difficulty} Level
@@ -103,36 +103,33 @@ class QuizGenerator:
         - Question Types: {current_spec['question_types']}
         - Complexity: {current_spec['complexity']}
 
-        AUTHENTIC CONTENT REQUIREMENTS:
-        1. Base ALL questions on ACTUAL content from this specific transcript
-        2. Reference exact quotes, terminology, and examples mentioned
-        3. Use specific names, figures, processes, and concepts from the transcript
-        4. Cover content from different parts of the transcript (beginning, middle, end)
-        5. Test understanding of the speaker's specific arguments and evidence
+        QUESTION CREATION GUIDELINES:
+        1. Write questions naturally - avoid phrases like "According to the video" or "The transcript states"
+        2. Ask questions as if testing knowledge gained from watching the video
+        3. Use specific names, concepts, examples, and terminology from the content
+        4. Cover different parts of the video (beginning, middle, end)
+        5. Test understanding of key arguments, evidence, and explanations
 
-        EXPERT KNOWLEDGE INTEGRATION (40% of questions):
-        - Connect transcript content to established academic theories
-        - Reference current research and best practices in the field
-        - Include industry standards and professional applications
-        - Add historical context and evolution of concepts
-        - Provide interdisciplinary connections where relevant
+        QUESTION PHRASING EXAMPLES:
+        - "What is the primary reason for..." (instead of "According to the video, what is...")
+        - "Which method does X use to..." (instead of "The transcript mentions that X uses...")
+        - "How does Y differ from Z?" (instead of "Based on the content, how does...")
 
-        QUESTION DISTRIBUTION:
-        - Transcript-specific content: 35%
-        - Expert knowledge integration: 40%
-        - Critical thinking and application: 25%
+        CONTENT INTEGRATION:
+        - Video-specific content: 60%
+        - Expert knowledge and broader context: 40%
 
-        QUALITY STANDARDS:
-        - Questions must be answerable only by someone who engaged with this specific content
-        - Avoid generic questions that could apply to any similar topic
-        - Include specific details and terminology from the transcript
-        - Ensure comprehensive explanations that extend learning
+        QUALITY REQUIREMENTS:
+        - Questions should sound like natural educational assessments
+        - Include specific details that prove engagement with this content
+        - Avoid generic questions applicable to any similar topic
+        - Provide comprehensive explanations that extend learning
 
         Return ONLY valid JSON:
         {{
             "questions": [
                 {{
-                    "question": "Specific question based on actual transcript content",
+                    "question": "Natural question based on video content",
                     "options": {{
                         "A": "Option A text",
                         "B": "Option B text", 
@@ -140,9 +137,7 @@ class QuizGenerator:
                         "D": "Option D text"
                     }},
                     "correct_answer": "A",
-                    "explanation": "Detailed explanation connecting transcript content to broader knowledge",
-                    "question_type": "transcript_content|expert_knowledge|critical_thinking",
-                    "expert_context": "Academic domain or framework referenced"
+                    "explanation": "Detailed explanation connecting content to broader knowledge"
                 }}
             ]
         }}
