@@ -43,42 +43,42 @@
             <div class="quiz-section">
                 <div class="quiz-header mb-4">
                     <div class="d-flex justify-content-between align-items-center mb-3">
-                        <h3 class="text-white mb-0">
-                            <i class="fas fa-question-circle me-2"></i>
+                        <h3 class="mb-0" style="color: var(--gray-17); font-weight: 600; font-size: 24px;">
+                            <i class="fas fa-question-circle me-2" style="color: var(--ka-blue);"></i>
                             Quiz Questions
                         </h3>
                         <div class="difficulty-switcher">
                             <div class="btn-group" role="group">
-                                <button type="button" class="btn btn-sm btn-outline-light difficulty-switch" data-difficulty="Easy">
+                                <button type="button" class="btn btn-sm difficulty-switch" data-difficulty="Easy" style="border: 1px solid var(--gray-85); color: var(--gray-41); background: var(--white);">
                                     Easy
                                 </button>
-                                <button type="button" class="btn btn-sm btn-primary difficulty-switch active" data-difficulty="Medium">
+                                <button type="button" class="btn btn-sm difficulty-switch active" data-difficulty="Medium" style="border: 1px solid var(--ka-blue); color: white; background: var(--ka-blue);">
                                     Medium
                                 </button>
-                                <button type="button" class="btn btn-sm btn-outline-light difficulty-switch" data-difficulty="Hard">
+                                <button type="button" class="btn btn-sm difficulty-switch" data-difficulty="Hard" style="border: 1px solid var(--gray-85); color: var(--gray-41); background: var(--white);">
                                     Hard
                                 </button>
-                                <button type="button" class="btn btn-sm btn-outline-light difficulty-switch" data-difficulty="Advanced">
+                                <button type="button" class="btn btn-sm difficulty-switch" data-difficulty="Advanced" style="border: 1px solid var(--gray-85); color: var(--gray-41); background: var(--white);">
                                     Advanced
                                 </button>
                             </div>
                         </div>
                     </div>
-                    <p class="text-white-50">{{ questions|length }} questions • {{ quiz_session.difficulty_level }} difficulty</p>
+                    <p style="color: var(--gray-41); font-size: 14px; margin-bottom: 0;">{{ questions|length }} questions • {{ quiz_session.difficulty_level }} difficulty</p>
                 </div>
                 
                 <form method="POST" action="{{ url_for('submit_quiz', session_id=quiz_session.id) }}" id="quizForm">
                     {% for question in questions %}
                     <div class="question-card mb-4">
-                        <div class="question-header">
+                        <div class="question-header d-flex align-items-start">
                             <span class="question-number">{{ loop.index }}</span>
-                            <h5 class="question-text text-white">{{ question.question }}</h5>
+                            <h5 class="question-text">{{ question.question }}</h5>
                         </div>
                         
                         <div class="options-container">
                             {% for option_key, option_text in question.options.items() %}
-                            <div class="form-check option-check" data-option="{{ option_key }}">
-                                <input class="form-check-input" 
+                            <div class="option-check" data-option="{{ option_key }}">
+                                <input class="form-check-input d-none" 
                                        type="radio" 
                                        name="question_{{ loop.index0 }}" 
                                        id="q{{ loop.index0 }}_{{ option_key }}"
@@ -86,9 +86,9 @@
                                        data-question="{{ loop.index0 }}"
                                        data-correct="{{ question.correct_answer }}"
                                        required>
-                                <label class="form-check-label" for="q{{ loop.index0 }}_{{ option_key }}">
+                                <label class="form-check-label w-100 d-flex align-items-center cursor-pointer" for="q{{ loop.index0 }}_{{ option_key }}">
                                     <span class="option-letter">{{ option_key }}</span>
-                                    {{ option_text }}
+                                    <span class="option-text">{{ option_text }}</span>
                                 </label>
                             </div>
                             {% endfor %}
