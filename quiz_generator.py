@@ -65,63 +65,74 @@ class QuizGenerator:
     
     def generate_from_transcript(self, transcript: str, difficulty: str) -> Optional[List[Dict]]:
         """Generate quiz from video transcript with expert knowledge integration"""
+        
+        # Define difficulty-specific requirements
+        difficulty_specs = {
+            'Easy': {
+                'cognitive_level': 'Remember and Understand',
+                'question_types': 'Basic comprehension, vocabulary, simple concepts from transcript',
+                'complexity': 'Direct questions about stated information'
+            },
+            'Medium': {
+                'cognitive_level': 'Apply and Analyze', 
+                'question_types': 'Connections between concepts, cause-effect relationships',
+                'complexity': 'Questions requiring inference and understanding of relationships'
+            },
+            'Hard': {
+                'cognitive_level': 'Evaluate and Create',
+                'question_types': 'Critical analysis, problem-solving, real-world applications',
+                'complexity': 'Multi-step reasoning, evaluation of evidence'
+            },
+            'Advanced': {
+                'cognitive_level': 'Expert-level Analysis and Synthesis',
+                'question_types': 'Professional scenarios, research applications, theoretical frameworks',
+                'complexity': 'Graduate-level thinking, interdisciplinary connections'
+            }
+        }
+        
+        current_spec = difficulty_specs.get(difficulty, difficulty_specs['Medium'])
+        
         prompt = f"""
-        Based on the following video transcript, create a COMPREHENSIVE EDUCATIONAL ASSESSMENT that combines transcript content with authoritative expert knowledge.
-        
-        Transcript:
+        Analyze this video transcript and create {self._get_question_count(difficulty)} authentic educational quiz questions.
+
+        TRANSCRIPT CONTENT:
         {transcript}
-        
-        Difficulty Level: {difficulty}
-        
-        EXPERT KNOWLEDGE INTEGRATION APPROACH:
-        
-        STEP 1: Transcript Analysis
-        - Extract all key concepts, topics, and subject matter from the transcript
-        - Identify the academic/professional domain(s) covered
-        - Note specific examples, case studies, or demonstrations mentioned
-        
-        STEP 2: Expert Knowledge Enhancement
-        - Draw upon established academic literature and expert sources in the field
-        - Include foundational theories, principles, and frameworks related to the transcript topics
-        - Reference current research, best practices, and industry standards
-        - Add context from related disciplines and interdisciplinary connections
-        - Include historical context and evolution of concepts where relevant
-        
-        STEP 3: Educational Depth Integration
-        - Create questions that require synthesis of transcript content with broader expert knowledge
-        - Test understanding of underlying principles beyond what's explicitly mentioned
-        - Include real-world applications and professional scenarios
-        - Challenge learners to make connections between concepts
-        - Assess critical thinking and analytical reasoning
-        
-        QUESTION DISTRIBUTION for {self._get_question_count(difficulty)} questions:
+
+        DIFFICULTY: {difficulty} Level
+        - Cognitive Level: {current_spec['cognitive_level']}
+        - Question Types: {current_spec['question_types']}
+        - Complexity: {current_spec['complexity']}
+
+        AUTHENTIC CONTENT REQUIREMENTS:
+        1. Base ALL questions on ACTUAL content from this specific transcript
+        2. Reference exact quotes, terminology, and examples mentioned
+        3. Use specific names, figures, processes, and concepts from the transcript
+        4. Cover content from different parts of the transcript (beginning, middle, end)
+        5. Test understanding of the speaker's specific arguments and evidence
+
+        EXPERT KNOWLEDGE INTEGRATION (40% of questions):
+        - Connect transcript content to established academic theories
+        - Reference current research and best practices in the field
+        - Include industry standards and professional applications
+        - Add historical context and evolution of concepts
+        - Provide interdisciplinary connections where relevant
+
+        QUESTION DISTRIBUTION:
         - Transcript-specific content: 35%
         - Expert knowledge integration: 40%
-        - Critical thinking & application: 25%
-        
-        ENHANCED EXPLANATION REQUIREMENTS:
-        - Connect transcript content to broader theoretical frameworks
-        - Reference authoritative sources and expert perspectives
-        - Explain the "why" behind concepts, not just the "what"
-        - Provide context for real-world application
-        - Suggest additional learning resources when relevant
-        - Include interdisciplinary connections where applicable
-        
-        Given the transcript content, generate a comprehensive set of quiz questions that thoroughly test the key concepts, technical details, and understanding of the content.
+        - Critical thinking and application: 25%
 
-        Cover all major topics and concepts discussed—not just facts, but also applications, implications, and deeper reasoning.
+        QUALITY STANDARDS:
+        - Questions must be answerable only by someone who engaged with this specific content
+        - Avoid generic questions that could apply to any similar topic
+        - Include specific details and terminology from the transcript
+        - Ensure comprehensive explanations that extend learning
 
-        Create questions at the specified difficulty level that integrate expert knowledge from the field.
-
-        For each question, provide four answer options (A–D) and indicate the correct answer.
-
-        Questions should test true understanding—require the user to apply, analyze, or synthesize concepts from the transcript combined with expert knowledge where possible. Add relevant technical context and expert insights to increase educational depth.
-        
-        Return the quiz in this JSON format:
+        Return ONLY valid JSON:
         {{
             "questions": [
                 {{
-                    "question": "Question text here that integrates transcript content with expert knowledge",
+                    "question": "Specific question based on actual transcript content",
                     "options": {{
                         "A": "Option A text",
                         "B": "Option B text", 
@@ -129,9 +140,9 @@ class QuizGenerator:
                         "D": "Option D text"
                     }},
                     "correct_answer": "A",
-                    "explanation": "Comprehensive explanation that connects transcript content to expert knowledge, theoretical frameworks, real-world applications, and additional learning context",
+                    "explanation": "Detailed explanation connecting transcript content to broader knowledge",
                     "question_type": "transcript_content|expert_knowledge|critical_thinking",
-                    "expert_context": "Brief note on the expert knowledge domain or framework referenced"
+                    "expert_context": "Academic domain or framework referenced"
                 }}
             ]
         }}
@@ -140,103 +151,19 @@ class QuizGenerator:
         return self._generate_quiz(prompt)
     
     def generate_enhanced_direct(self, youtube_url: str, difficulty: str) -> Optional[List[Dict]]:
-        """Generate enhanced quiz with expert knowledge integration using direct video analysis"""
+        """Generate enhanced quiz with expert knowledge integration using transcript analysis"""
         
-        # Define difficulty-specific requirements
-        difficulty_specs = {
-            'Easy': {
-                'cognitive_level': 'Remember and Understand',
-                'question_types': 'Basic comprehension, vocabulary, simple concepts',
-                'time_range': 'Cover entire video timeline with focus on main points',
-                'complexity': 'Straightforward questions about directly stated information'
-            },
-            'Medium': {
-                'cognitive_level': 'Apply and Analyze', 
-                'question_types': 'Connections between concepts, cause-effect relationships, comparisons',
-                'time_range': 'Detailed coverage including examples and supporting details',
-                'complexity': 'Questions requiring inference and understanding of relationships'
-            },
-            'Hard': {
-                'cognitive_level': 'Evaluate and Create',
-                'question_types': 'Critical analysis, problem-solving, real-world applications',
-                'time_range': 'Comprehensive coverage including nuanced details and implications',
-                'complexity': 'Multi-step reasoning, evaluation of evidence, synthesis of ideas'
-            },
-            'Advanced': {
-                'cognitive_level': 'Expert-level Analysis and Synthesis',
-                'question_types': 'Professional scenarios, research applications, theoretical frameworks',
-                'time_range': 'Complete video analysis including subtleties and expert insights',
-                'complexity': 'Graduate-level thinking, interdisciplinary connections, innovation'
-            }
-        }
+        # First, try to get the actual transcript for authentic content
+        from youtube_processor import YouTubeProcessor
+        processor = YouTubeProcessor()
+        transcript = processor.get_transcript(youtube_url)
         
-        current_spec = difficulty_specs.get(difficulty, difficulty_specs['Medium'])
-        
-        prompt = f"""
-        You are an expert educational content creator. Analyze this entire YouTube video comprehensively and create {self._get_question_count(difficulty)} authentic, high-quality quiz questions.
-
-        DIFFICULTY: {difficulty} Level
-        - Cognitive Level: {current_spec['cognitive_level']}
-        - Question Types: {current_spec['question_types']}
-        - Coverage: {current_spec['time_range']}
-        - Complexity: {current_spec['complexity']}
-
-        COMPREHENSIVE VIDEO ANALYSIS REQUIREMENTS:
-        1. Watch the ENTIRE video from beginning to end
-        2. Extract content from ALL major segments and time periods
-        3. Identify every key concept, example, demonstration, and detail mentioned
-        4. Note specific facts, figures, names, processes, and terminology used
-        5. Capture the speaker's main arguments, evidence, and conclusions
-        6. Record any visual elements, diagrams, or demonstrations shown
-
-        AUTHENTIC QUESTION CREATION:
-        - Base questions on ACTUAL content from the video (not generic concepts)
-        - Reference specific examples, quotes, or demonstrations from the video
-        - Use exact terminology and vocabulary from the video
-        - Include questions about visual elements shown in the video
-        - Cover content from beginning, middle, and end of the video
-        - Test understanding of the speaker's specific points and arguments
-
-        EXPERT KNOWLEDGE INTEGRATION (40% of questions):
-        - Connect video content to established academic theories and frameworks
-        - Reference current research and best practices in the field
-        - Include industry standards and professional applications
-        - Add historical context and evolution of concepts
-        - Provide interdisciplinary connections where relevant
-
-        QUESTION DISTRIBUTION:
-        - Video-specific content (actual content from this video): 35%
-        - Expert knowledge integration: 40%
-        - Critical thinking and application: 25%
-
-        QUALITY STANDARDS:
-        - Each question must be answerable ONLY by someone who watched this specific video
-        - Avoid generic questions that could apply to any video on the topic
-        - Include specific details, examples, or quotes from the video
-        - Ensure distractors are plausible but clearly incorrect
-        - Write comprehensive explanations that teach beyond the correct answer
-
-        Return ONLY valid JSON in this exact format:
-        {{
-            "questions": [
-                {{
-                    "question": "Specific question based on actual video content with exact details",
-                    "options": {{
-                        "A": "Option A text",
-                        "B": "Option B text",
-                        "C": "Option C text", 
-                        "D": "Option D text"
-                    }},
-                    "correct_answer": "A",
-                    "explanation": "Detailed explanation connecting video content to broader knowledge and real-world applications",
-                    "question_type": "video_content|expert_knowledge|critical_thinking",
-                    "expert_context": "Academic domain or framework referenced"
-                }}
-            ]
-        }}
-        """
-        
-        return self._generate_quiz_with_video(prompt, youtube_url)
+        if transcript:
+            logging.info("Using transcript-based analysis for authentic content")
+            return self.generate_from_transcript(transcript, difficulty)
+        else:
+            logging.warning("Could not extract transcript, falling back to direct video analysis")
+            return self.generate_from_video_direct(youtube_url, difficulty)
     
     def _generate_quiz_with_video(self, prompt: str, youtube_url: str) -> Optional[List[Dict]]:
         """Generate quiz using Gemini API with direct YouTube video support"""
