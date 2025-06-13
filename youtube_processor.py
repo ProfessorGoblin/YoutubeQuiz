@@ -3,6 +3,7 @@ import logging
 from typing import Optional, Dict
 from urllib.parse import urlparse, parse_qs
 import requests
+from youtube_transcript_api import YouTubeTranscriptApi
 
 class YouTubeProcessor:
     def __init__(self):
@@ -31,17 +32,51 @@ class YouTubeProcessor:
     def get_transcript(self, youtube_url: str) -> Optional[str]:
         """Extract transcript from YouTube video"""
         try:
-            # This is a simplified implementation
-            # In production, you might want to use youtube-transcript-api
-            # or similar libraries to extract actual transcripts
-            
             video_id = self._extract_video_id(youtube_url)
             if not video_id:
+                logging.error("Could not extract video ID from URL")
                 return None
             
-            # For now, return a placeholder that indicates transcript processing
-            # In a real implementation, this would fetch the actual transcript
-            return f"Transcript processing for video {video_id} - this would contain the actual video transcript in production"
+            # Try to get transcript using youtube-transcript-api
+            try:
+                transcript_list = YouTubeTranscriptApi.get_transcript(video_id)
+                
+                # Combine all transcript entries into a single text
+                transcript_text = " ".join([entry['text'] for entry in transcript_list])
+                
+                # Clean up the transcript
+                transcript_text = transcript_text.replace('\n', ' ').strip()
+                
+                logging.info(f"Successfully extracted transcript for video {video_id}")
+                return transcript_text
+                
+            except Exception as transcript_error:
+                logging.warning(f"Could not get transcript for video {video_id}: {str(transcript_error)}")
+                
+                # Try to get auto-generated captions in different languages
+                try:
+                    transcript_list = YouTubeTranscriptApi.list_transcripts(video_id)
+                    
+                    # Try to find English transcript first
+                    for transcript in transcript_list:
+                        if transcript.language_code.startswith('en'):
+                            transcript_data = transcript.fetch()
+                            transcript_text = " ".join([entry['text'] for entry in transcript_data])
+                            transcript_text = transcript_text.replace('\n', ' ').strip()
+                            logging.info(f"Successfully extracted auto-generated English transcript for video {video_id}")
+                            return transcript_text
+                    
+                    # If no English, try the first available transcript
+                    for transcript in transcript_list:
+                        transcript_data = transcript.fetch()
+                        transcript_text = " ".join([entry['text'] for entry in transcript_data])
+                        transcript_text = transcript_text.replace('\n', ' ').strip()
+                        logging.info(f"Successfully extracted transcript in {transcript.language} for video {video_id}")
+                        return transcript_text
+                        
+                except Exception as list_error:
+                    logging.error(f"Could not list transcripts for video {video_id}: {str(list_error)}")
+                    return None
             
         except Exception as e:
             logging.error(f"Error getting transcript: {str(e)}")

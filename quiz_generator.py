@@ -47,28 +47,64 @@ class QuizGenerator:
         return self._generate_quiz(prompt)
     
     def generate_from_transcript(self, transcript: str, difficulty: str) -> Optional[List[Dict]]:
-        """Generate quiz from video transcript"""
+        """Generate quiz from video transcript with expert knowledge integration"""
         prompt = f"""
-        Based on the following video transcript, create a comprehensive educational quiz.
+        Based on the following video transcript, create a COMPREHENSIVE EDUCATIONAL ASSESSMENT that combines transcript content with authoritative expert knowledge.
         
         Transcript:
         {transcript}
         
         Difficulty Level: {difficulty}
         
-        Instructions:
-        1. Analyze the transcript content thoroughly
-        2. Create {self._get_question_count(difficulty)} multiple-choice questions
-        3. Each question should have 4 options (A, B, C, D)
-        4. Include educational explanations for correct answers
-        5. Questions should test comprehension and application, not just recall
-        6. Cover main topics and key learning points from the content
+        EXPERT KNOWLEDGE INTEGRATION APPROACH:
+        
+        STEP 1: Transcript Analysis
+        - Extract all key concepts, topics, and subject matter from the transcript
+        - Identify the academic/professional domain(s) covered
+        - Note specific examples, case studies, or demonstrations mentioned
+        
+        STEP 2: Expert Knowledge Enhancement
+        - Draw upon established academic literature and expert sources in the field
+        - Include foundational theories, principles, and frameworks related to the transcript topics
+        - Reference current research, best practices, and industry standards
+        - Add context from related disciplines and interdisciplinary connections
+        - Include historical context and evolution of concepts where relevant
+        
+        STEP 3: Educational Depth Integration
+        - Create questions that require synthesis of transcript content with broader expert knowledge
+        - Test understanding of underlying principles beyond what's explicitly mentioned
+        - Include real-world applications and professional scenarios
+        - Challenge learners to make connections between concepts
+        - Assess critical thinking and analytical reasoning
+        
+        QUESTION DISTRIBUTION for {self._get_question_count(difficulty)} questions:
+        - Transcript-specific content: 35%
+        - Expert knowledge integration: 40%
+        - Critical thinking & application: 25%
+        
+        ENHANCED EXPLANATION REQUIREMENTS:
+        - Connect transcript content to broader theoretical frameworks
+        - Reference authoritative sources and expert perspectives
+        - Explain the "why" behind concepts, not just the "what"
+        - Provide context for real-world application
+        - Suggest additional learning resources when relevant
+        - Include interdisciplinary connections where applicable
+        
+        Given the transcript content, generate a comprehensive set of quiz questions that thoroughly test the key concepts, technical details, and understanding of the content.
+
+        Cover all major topics and concepts discussed—not just facts, but also applications, implications, and deeper reasoning.
+
+        Create questions at the specified difficulty level that integrate expert knowledge from the field.
+
+        For each question, provide four answer options (A–D) and indicate the correct answer.
+
+        Questions should test true understanding—require the user to apply, analyze, or synthesize concepts from the transcript combined with expert knowledge where possible. Add relevant technical context and expert insights to increase educational depth.
         
         Return the quiz in this JSON format:
         {{
             "questions": [
                 {{
-                    "question": "Question text here",
+                    "question": "Question text here that integrates transcript content with expert knowledge",
                     "options": {{
                         "A": "Option A text",
                         "B": "Option B text", 
@@ -76,7 +112,9 @@ class QuizGenerator:
                         "D": "Option D text"
                     }},
                     "correct_answer": "A",
-                    "explanation": "Detailed explanation of why this answer is correct and what concept it tests"
+                    "explanation": "Comprehensive explanation that connects transcript content to expert knowledge, theoretical frameworks, real-world applications, and additional learning context",
+                    "question_type": "transcript_content|expert_knowledge|critical_thinking",
+                    "expert_context": "Brief note on the expert knowledge domain or framework referenced"
                 }}
             ]
         }}
@@ -87,30 +125,59 @@ class QuizGenerator:
     def generate_enhanced_direct(self, youtube_url: str, difficulty: str) -> Optional[List[Dict]]:
         """Generate enhanced quiz with expert knowledge integration"""
         prompt = f"""
-        Analyze the YouTube video at {youtube_url} and create an ENHANCED educational quiz that combines video content with expert knowledge.
+        Analyze the YouTube video at {youtube_url} and create a COMPREHENSIVE EDUCATIONAL ASSESSMENT that combines video content with authoritative expert knowledge.
         
         Difficulty Level: {difficulty}
         
-        ENHANCED PROCESSING INSTRUCTIONS:
-        1. First, thoroughly analyze the video content to identify key topics and concepts
-        2. Then, supplement the video content with authoritative expert knowledge from relevant fields
-        3. Create questions that test both video-specific content AND broader expert knowledge on the topics
-        4. Include questions that go beyond what's shown in the video to test deeper understanding
-        5. Reference additional expert sources and concepts when providing explanations
-        6. Ensure questions test critical thinking and application of knowledge
+        COMPREHENSIVE KNOWLEDGE INTEGRATION APPROACH:
         
-        Create {self._get_question_count(difficulty)} multiple-choice questions that include:
-        - Direct video content questions (40%)
-        - Enhanced expert knowledge questions (40%) 
-        - Critical thinking/application questions (20%)
+        STEP 1: Video Content Analysis
+        - Extract all key concepts, topics, and subject matter from the video
+        - Identify the academic/professional domain(s) covered
+        - Note specific examples, case studies, or demonstrations shown
         
-        Each question should have 4 options (A, B, C, D) and detailed explanations.
+        STEP 2: Expert Knowledge Enhancement
+        - Draw upon established academic literature and expert sources in the field
+        - Include foundational theories, principles, and frameworks related to the video topics
+        - Reference current research, best practices, and industry standards
+        - Add context from related disciplines and interdisciplinary connections
+        - Include historical context and evolution of concepts where relevant
         
+        STEP 3: Educational Depth Integration
+        - Create questions that require synthesis of video content with broader expert knowledge
+        - Test understanding of underlying principles beyond what's explicitly shown
+        - Include real-world applications and professional scenarios
+        - Challenge learners to make connections between concepts
+        - Assess critical thinking and analytical reasoning
+        
+        QUESTION DISTRIBUTION for {self._get_question_count(difficulty)} questions:
+        - Video-specific content: 30%
+        - Expert knowledge integration: 45%
+        - Critical thinking & application: 25%
+        
+        ENHANCED EXPLANATION REQUIREMENTS:
+        - Connect video content to broader theoretical frameworks
+        - Reference authoritative sources and expert perspectives
+        - Explain the "why" behind concepts, not just the "what"
+        - Provide context for real-world application
+        - Suggest additional learning resources when relevant
+        - Include interdisciplinary connections where applicable
+        
+        Given the following YouTube video transcript, generate a comprehensive set of quiz questions that thoroughly test the key concepts, technical details, and understanding of the video's content.
+
+        Cover all major topics and concepts discussed in the video—not just facts, but also applications, implications, and deeper reasoning.
+
+        Create questions at the specified difficulty level that integrate expert knowledge from the field.
+
+        For each question, provide four answer options (a–d) and indicate the correct answer.
+
+        Questions should test true understanding—require the user to apply, analyze, or synthesize concepts from the video combined with expert knowledge where possible. Add relevant technical context and expert insights to increase educational depth.
+
         Return the quiz in this JSON format:
         {{
             "questions": [
                 {{
-                    "question": "Question text here",
+                    "question": "Question text here that integrates video content with expert knowledge",
                     "options": {{
                         "A": "Option A text",
                         "B": "Option B text", 
@@ -118,8 +185,9 @@ class QuizGenerator:
                         "D": "Option D text"
                     }},
                     "correct_answer": "A",
-                    "explanation": "Detailed explanation including expert knowledge context and additional learning resources",
-                    "question_type": "video_content|expert_knowledge|critical_thinking"
+                    "explanation": "Comprehensive explanation that connects video content to expert knowledge, theoretical frameworks, real-world applications, and additional learning context",
+                    "question_type": "video_content|expert_knowledge|critical_thinking",
+                    "expert_context": "Brief note on the expert knowledge domain or framework referenced"
                 }}
             ]
         }}
@@ -182,6 +250,12 @@ class QuizGenerator:
         
         if question.get('correct_answer') not in ['A', 'B', 'C', 'D']:
             return False
+        
+        # Optional fields - validate if present but don't require them
+        if 'question_type' in question:
+            valid_types = ['video_content', 'transcript_content', 'expert_knowledge', 'critical_thinking']
+            if question.get('question_type') not in valid_types:
+                logging.warning(f"Invalid question_type: {question.get('question_type')}")
         
         return True
     
