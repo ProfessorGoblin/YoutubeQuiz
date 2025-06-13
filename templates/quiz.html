@@ -42,10 +42,28 @@
         <div class="col-lg-6">
             <div class="quiz-section">
                 <div class="quiz-header mb-4">
-                    <h3 class="text-white">
-                        <i class="fas fa-question-circle me-2"></i>
-                        Quiz Questions
-                    </h3>
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <h3 class="text-white mb-0">
+                            <i class="fas fa-question-circle me-2"></i>
+                            Quiz Questions
+                        </h3>
+                        <div class="difficulty-switcher">
+                            <div class="btn-group" role="group">
+                                <button type="button" class="btn btn-sm btn-outline-light difficulty-switch" data-difficulty="Easy">
+                                    Easy
+                                </button>
+                                <button type="button" class="btn btn-sm btn-primary difficulty-switch active" data-difficulty="Medium">
+                                    Medium
+                                </button>
+                                <button type="button" class="btn btn-sm btn-outline-light difficulty-switch" data-difficulty="Hard">
+                                    Hard
+                                </button>
+                                <button type="button" class="btn btn-sm btn-outline-light difficulty-switch" data-difficulty="Advanced">
+                                    Advanced
+                                </button>
+                            </div>
+                        </div>
+                    </div>
                     <p class="text-white-50">{{ questions|length }} questions • {{ quiz_session.difficulty_level }} difficulty</p>
                 </div>
                 
@@ -129,6 +147,60 @@ document.addEventListener('DOMContentLoaded', function() {
     // Add event listeners to all radio buttons
     form.querySelectorAll('input[type="radio"]').forEach(radio => {
         radio.addEventListener('change', updateProgress);
+    });
+    
+    // Difficulty switcher functionality
+    document.querySelectorAll('.difficulty-switch').forEach(button => {
+        button.addEventListener('click', function() {
+            const selectedDifficulty = this.dataset.difficulty;
+            const currentDifficulty = '{{ quiz_session.difficulty_level }}';
+            
+            if (selectedDifficulty !== currentDifficulty) {
+                // Show loading state
+                this.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>Loading...';
+                this.disabled = true;
+                
+                // Create form to regenerate quiz with new difficulty
+                const regenerateForm = document.createElement('form');
+                regenerateForm.method = 'POST';
+                regenerateForm.action = '{{ url_for("generate_quiz") }}';
+                regenerateForm.style.display = 'none';
+                
+                // Add hidden inputs
+                const urlInput = document.createElement('input');
+                urlInput.type = 'hidden';
+                urlInput.name = 'youtube_url';
+                urlInput.value = '{{ quiz_session.youtube_url }}';
+                regenerateForm.appendChild(urlInput);
+                
+                const modeInput = document.createElement('input');
+                modeInput.type = 'hidden';
+                modeInput.name = 'processing_mode';
+                modeInput.value = '{{ quiz_session.processing_mode }}';
+                regenerateForm.appendChild(modeInput);
+                
+                const difficultyInput = document.createElement('input');
+                difficultyInput.type = 'hidden';
+                difficultyInput.name = 'difficulty_level';
+                difficultyInput.value = selectedDifficulty;
+                regenerateForm.appendChild(difficultyInput);
+                
+                document.body.appendChild(regenerateForm);
+                regenerateForm.submit();
+            }
+        });
+    });
+    
+    // Update active button based on current difficulty
+    const currentDifficulty = '{{ quiz_session.difficulty_level }}';
+    document.querySelectorAll('.difficulty-switch').forEach(button => {
+        if (button.dataset.difficulty === currentDifficulty) {
+            button.classList.remove('btn-outline-light');
+            button.classList.add('btn-primary', 'active');
+        } else {
+            button.classList.remove('btn-primary', 'active');
+            button.classList.add('btn-outline-light');
+        }
     });
     
     // Form submission confirmation
