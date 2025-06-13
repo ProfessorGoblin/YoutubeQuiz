@@ -96,51 +96,36 @@ class QuizGenerator:
         Create {self._get_question_count(difficulty)} educational quiz questions based on this video content.
 
         VIDEO TRANSCRIPT:
-        {transcript}
+        {transcript[:4000]}
 
         DIFFICULTY: {difficulty} Level
-        - Cognitive Level: {current_spec['cognitive_level']}
-        - Question Types: {current_spec['question_types']}
-        - Complexity: {current_spec['complexity']}
 
-        QUESTION CREATION GUIDELINES:
-        1. Write questions naturally - avoid phrases like "According to the video" or "The transcript states"
-        2. Ask questions as if testing knowledge gained from watching the video
-        3. Use specific names, concepts, examples, and terminology from the content
-        4. Cover different parts of the video (beginning, middle, end)
-        5. Test understanding of key arguments, evidence, and explanations
+        REQUIREMENTS:
+        1. Write natural questions without "According to the video" phrases
+        2. Use specific names, concepts, and terminology from the transcript
+        3. Test understanding of key points and explanations
+        4. Create 4 realistic answer options with one clearly correct answer
 
-        QUESTION PHRASING EXAMPLES:
-        - "What is the primary reason for..." (instead of "According to the video, what is...")
-        - "Which method does X use to..." (instead of "The transcript mentions that X uses...")
-        - "How does Y differ from Z?" (instead of "Based on the content, how does...")
+        OUTPUT FORMAT:
+        Return ONLY a valid JSON object with this exact structure:
 
-        CONTENT INTEGRATION:
-        - Video-specific content: 60%
-        - Expert knowledge and broader context: 40%
-
-        QUALITY REQUIREMENTS:
-        - Questions should sound like natural educational assessments
-        - Include specific details that prove engagement with this content
-        - Avoid generic questions applicable to any similar topic
-        - Provide comprehensive explanations that extend learning
-
-        Return ONLY valid JSON:
         {{
             "questions": [
                 {{
-                    "question": "Natural question based on video content",
+                    "question": "Clear question about the content",
                     "options": {{
-                        "A": "Option A text",
-                        "B": "Option B text", 
-                        "C": "Option C text",
-                        "D": "Option D text"
+                        "A": "First option",
+                        "B": "Second option",
+                        "C": "Third option",
+                        "D": "Fourth option"
                     }},
                     "correct_answer": "A",
-                    "explanation": "Detailed explanation connecting content to broader knowledge"
+                    "explanation": "Brief explanation of why this answer is correct"
                 }}
             ]
         }}
+
+        Important: Return only valid JSON. No additional text before or after.
         """
         
         return self._generate_quiz(prompt)
@@ -227,16 +212,20 @@ class QuizGenerator:
                 logging.error("Empty response from Gemini API")
                 return None
             
-            # Parse JSON response
+            # Parse JSON response with improved extraction
             response_text = response.text.strip()
             
-            # Handle potential markdown code blocks
-            if response_text.startswith('```json'):
-                response_text = response_text[7:-3].strip()
-            elif response_text.startswith('```'):
-                response_text = response_text[3:-3].strip()
+            # Log raw response for debugging
+            logging.info(f"Raw API response: {response_text[:500]}...")
             
-            quiz_data = json.loads(response_text)
+            # Extract JSON from markdown code blocks or raw text
+            json_text = self._extract_json_from_response(response_text)
+            
+            if not json_text:
+                logging.error("Could not extract valid JSON from response")
+                return None
+            
+            quiz_data = json.loads(json_text)
             questions = quiz_data.get('questions', [])
             
             if not questions:
@@ -281,6 +270,37 @@ class QuizGenerator:
                 logging.warning(f"Invalid question_type: {question.get('question_type')}")
         
         return True
+    
+    def _extract_json_from_response(self, response_text: str) -> Optional[str]:
+        """Extract JSON from API response, handling various formats"""
+        import re
+        
+        # Remove markdown code blocks
+        if '```json' in response_text:
+            match = re.search(r'```json\s*(.*?)\s*```', response_text, re.DOTALL)
+            if match:
+                return match.group(1).strip()
+        elif '```' in response_text:
+            match = re.search(r'```\s*(.*?)\s*```', response_text, re.DOTALL)
+            if match:
+                return match.group(1).strip()
+        
+        # Look for JSON object starting with {
+        start_idx = response_text.find('{')
+        if start_idx == -1:
+            return None
+            
+        # Find the matching closing brace
+        brace_count = 0
+        for i, char in enumerate(response_text[start_idx:], start_idx):
+            if char == '{':
+                brace_count += 1
+            elif char == '}':
+                brace_count -= 1
+                if brace_count == 0:
+                    return response_text[start_idx:i+1]
+        
+        return None
     
     def _get_question_count(self, difficulty: str) -> int:
         """Get number of questions based on difficulty"""
