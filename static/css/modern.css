@@ -165,7 +165,7 @@ body {
 
 .difficulty-btn.active .text-muted,
 .btn-check:checked + .difficulty-btn .text-muted {
-    color: rgba(255, 255, 255, 0.9);
+    color: rgba(255, 255, 255, 0.9) !important;
 }
 
 /* Primary Button */
