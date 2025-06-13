@@ -1,5 +1,6 @@
 import os
 import google.generativeai as genai
+from google.generativeai import types
 import json
 import logging
 from typing import List, Dict, Optional
@@ -9,17 +10,18 @@ class QuizGenerator:
         """Initialize QuizGenerator with Gemini API"""
         api_key = os.getenv("GEMINI_API_KEY", "your-gemini-api-key")
         genai.configure(api_key=api_key)
-        self.model = genai.GenerativeModel('gemini-1.5-flash')
+        self.model = genai.GenerativeModel('gemini-2.0-flash')
+        self.client = genai.GenerativeModel('gemini-2.0-flash')
     
     def generate_from_video_direct(self, youtube_url: str, difficulty: str) -> Optional[List[Dict]]:
-        """Generate quiz directly from video analysis"""
+        """Generate quiz directly from video analysis using Gemini 2.0 with YouTube URL support"""
         prompt = f"""
-        Analyze the YouTube video at {youtube_url} and create a comprehensive educational quiz.
+        Analyze this YouTube video thoroughly and create a comprehensive educational quiz.
         
         Difficulty Level: {difficulty}
         
         Instructions:
-        1. Watch/analyze the video content thoroughly
+        1. Watch and analyze the video content in detail
         2. Create {self._get_question_count(difficulty)} multiple-choice questions
         3. Each question should have 4 options (A, B, C, D)
         4. Include educational explanations for correct answers
@@ -44,7 +46,7 @@ class QuizGenerator:
         }}
         """
         
-        return self._generate_quiz(prompt)
+        return self._generate_quiz_with_video(prompt, youtube_url)
     
     def generate_from_transcript(self, transcript: str, difficulty: str) -> Optional[List[Dict]]:
         """Generate quiz from video transcript with expert knowledge integration"""
@@ -123,9 +125,9 @@ class QuizGenerator:
         return self._generate_quiz(prompt)
     
     def generate_enhanced_direct(self, youtube_url: str, difficulty: str) -> Optional[List[Dict]]:
-        """Generate enhanced quiz with expert knowledge integration"""
+        """Generate enhanced quiz with expert knowledge integration using direct video analysis"""
         prompt = f"""
-        Analyze the YouTube video at {youtube_url} and create a COMPREHENSIVE EDUCATIONAL ASSESSMENT that combines video content with authoritative expert knowledge.
+        Analyze this YouTube video thoroughly and create a COMPREHENSIVE EDUCATIONAL ASSESSMENT that combines video content with authoritative expert knowledge.
         
         Difficulty Level: {difficulty}
         
@@ -162,14 +164,14 @@ class QuizGenerator:
         - Provide context for real-world application
         - Suggest additional learning resources when relevant
         - Include interdisciplinary connections where applicable
-        
-        Given the following YouTube video transcript, generate a comprehensive set of quiz questions that thoroughly test the key concepts, technical details, and understanding of the video's content.
+
+        Generate a comprehensive set of quiz questions that thoroughly test the key concepts, technical details, and understanding of the video's content.
 
         Cover all major topics and concepts discussed in the video—not just facts, but also applications, implications, and deeper reasoning.
 
         Create questions at the specified difficulty level that integrate expert knowledge from the field.
 
-        For each question, provide four answer options (a–d) and indicate the correct answer.
+        For each question, provide four answer options (A–D) and indicate the correct answer.
 
         Questions should test true understanding—require the user to apply, analyze, or synthesize concepts from the video combined with expert knowledge where possible. Add relevant technical context and expert insights to increase educational depth.
 
@@ -193,7 +195,59 @@ class QuizGenerator:
         }}
         """
         
-        return self._generate_quiz(prompt)
+        return self._generate_quiz_with_video(prompt, youtube_url)
+    
+    def _generate_quiz_with_video(self, prompt: str, youtube_url: str) -> Optional[List[Dict]]:
+        """Generate quiz using Gemini API with direct YouTube video support"""
+        try:
+            # Use Gemini 2.0's native YouTube URL support
+            content = types.Content(
+                parts=[
+                    types.Part(
+                        file_data=types.FileData(file_uri=youtube_url)
+                    ),
+                    types.Part(text=prompt)
+                ]
+            )
+            
+            response = self.client.generate_content(content)
+            
+            if not response.text:
+                logging.error("Empty response from Gemini API")
+                return None
+            
+            # Parse JSON response
+            response_text = response.text.strip()
+            
+            # Handle potential markdown code blocks
+            if response_text.startswith('```json'):
+                response_text = response_text[7:-3].strip()
+            elif response_text.startswith('```'):
+                response_text = response_text[3:-3].strip()
+            
+            quiz_data = json.loads(response_text)
+            questions = quiz_data.get('questions', [])
+            
+            if not questions:
+                logging.error("No questions found in response")
+                return None
+            
+            # Validate question format
+            validated_questions = []
+            for q in questions:
+                if self._validate_question(q):
+                    validated_questions.append(q)
+                else:
+                    logging.warning(f"Invalid question format: {q}")
+            
+            return validated_questions if validated_questions else None
+            
+        except json.JSONDecodeError as e:
+            logging.error(f"JSON parsing error: {str(e)}")
+            return None
+        except Exception as e:
+            logging.error(f"Error generating quiz with video: {str(e)}")
+            return None
     
     def _generate_quiz(self, prompt: str) -> Optional[List[Dict]]:
         """Generate quiz using Gemini API"""
