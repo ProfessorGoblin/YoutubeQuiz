@@ -1,0 +1,159 @@
+from flask import render_template, request, redirect, url_for, flash, session, jsonify
+from app import app, db
+from models import QuizSession, QuizResult
+from youtube_processor import YouTubeProcessor
+from quiz_generator import QuizGenerator
+import logging
+
+@app.route('/')
+def index():
+    """Main page with YouTube URL input and options"""
+    return render_template('index.html')
+
+@app.route('/generate_quiz', methods=['POST'])
+def generate_quiz():
+    """Process YouTube URL and generate quiz"""
+    try:
+        youtube_url = request.form.get('youtube_url')
+        processing_mode = request.form.get('processing_mode')
+        difficulty_level = request.form.get('difficulty_level')
+        
+        if not youtube_url or not processing_mode or not difficulty_level:
+            flash('Please fill in all fields', 'error')
+            return redirect(url_for('index'))
+        
+        # Process YouTube video
+        processor = YouTubeProcessor()
+        video_info = processor.get_video_info(youtube_url)
+        
+        if not video_info:
+            flash('Invalid YouTube URL or video not accessible', 'error')
+            return redirect(url_for('index'))
+        
+        # Generate quiz based on processing mode
+        quiz_gen = QuizGenerator()
+        
+        if processing_mode == 'direct_video':
+            questions = quiz_gen.generate_from_video_direct(youtube_url, difficulty_level)
+        elif processing_mode == 'transcript':
+            transcript = processor.get_transcript(youtube_url)
+            if not transcript:
+                flash('Could not extract transcript from video', 'error')
+                return redirect(url_for('index'))
+            questions = quiz_gen.generate_from_transcript(transcript, difficulty_level)
+        elif processing_mode == 'enhanced_direct':
+            questions = quiz_gen.generate_enhanced_direct(youtube_url, difficulty_level)
+        else:
+            flash('Invalid processing mode', 'error')
+            return redirect(url_for('index'))
+        
+        if not questions:
+            flash('Could not generate quiz questions', 'error')
+            return redirect(url_for('index'))
+        
+        # Save quiz session
+        quiz_session = QuizSession(
+            youtube_url=youtube_url,
+            video_title=video_info.get('title', 'Unknown'),
+            processing_mode=processing_mode,
+            difficulty_level=difficulty_level
+        )
+        quiz_session.set_questions(questions)
+        
+        db.session.add(quiz_session)
+        db.session.commit()
+        
+        return redirect(url_for('quiz', session_id=quiz_session.id))
+        
+    except Exception as e:
+        logging.error(f"Error generating quiz: {str(e)}")
+        flash('An error occurred while generating the quiz. Please try again.', 'error')
+        return redirect(url_for('index'))
+
+@app.route('/quiz/<int:session_id>')
+def quiz(session_id):
+    """Display quiz questions with embedded video"""
+    quiz_session = QuizSession.query.get_or_404(session_id)
+    questions = quiz_session.get_questions()
+    
+    # Extract video ID for embedding
+    video_id = None
+    if 'youtube.com/watch?v=' in quiz_session.youtube_url:
+        video_id = quiz_session.youtube_url.split('v=')[1].split('&')[0]
+    elif 'youtu.be/' in quiz_session.youtube_url:
+        video_id = quiz_session.youtube_url.split('youtu.be/')[1].split('?')[0]
+    
+    return render_template('quiz.html', 
+                         quiz_session=quiz_session, 
+                         questions=questions,
+                         video_id=video_id)
+
+@app.route('/submit_quiz/<int:session_id>', methods=['POST'])
+def submit_quiz(session_id):
+    """Process quiz submission and calculate score"""
+    try:
+        quiz_session = QuizSession.query.get_or_404(session_id)
+        questions = quiz_session.get_questions()
+        
+        user_answers = []
+        score = 0
+        
+        for i, question in enumerate(questions):
+            user_answer = request.form.get(f'question_{i}')
+            correct_answer = question.get('correct_answer')
+            
+            is_correct = user_answer == correct_answer
+            if is_correct:
+                score += 1
+                
+            user_answers.append({
+                'question_index': i,
+                'user_answer': user_answer,
+                'correct_answer': correct_answer,
+                'is_correct': is_correct
+            })
+        
+        # Save results
+        result = QuizResult(
+            session_id=session_id,
+            score=score,
+            total_questions=len(questions)
+        )
+        result.set_user_answers(user_answers)
+        
+        db.session.add(result)
+        db.session.commit()
+        
+        return redirect(url_for('results', result_id=result.id))
+        
+    except Exception as e:
+        logging.error(f"Error submitting quiz: {str(e)}")
+        flash('An error occurred while submitting the quiz. Please try again.', 'error')
+        return redirect(url_for('quiz', session_id=session_id))
+
+@app.route('/results/<int:result_id>')
+def results(result_id):
+    """Display quiz results with explanations"""
+    result = QuizResult.query.get_or_404(result_id)
+    quiz_session = result.session
+    questions = quiz_session.get_questions()
+    user_answers = result.get_user_answers()
+    
+    # Calculate percentage
+    percentage = round((result.score / result.total_questions) * 100, 1)
+    
+    return render_template('results.html',
+                         result=result,
+                         quiz_session=quiz_session,
+                         questions=questions,
+                         user_answers=user_answers,
+                         percentage=percentage)
+
+@app.errorhandler(404)
+def not_found_error(error):
+    return render_template('404.html'), 404
+
+@app.errorhandler(500)
+def internal_error(error):
+    db.session.rollback()
+    return render_template('500.html'), 500

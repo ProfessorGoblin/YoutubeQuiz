@@ -1,0 +1,178 @@
+{% extends "base.html" %}
+
+{% block title %}Quiz Results - {{ percentage }}% Score{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <!-- Results Header -->
+    <div class="results-header text-center mb-5">
+        <div class="score-circle mx-auto mb-4">
+            <div class="score-percentage">{{ percentage }}%</div>
+            <div class="score-fraction">{{ result.score }}/{{ result.total_questions }}</div>
+        </div>
+        
+        <h1 class="text-white mb-3">
+            {% if percentage >= 90 %}
+                <i class="fas fa-trophy text-warning me-2"></i>Excellent!
+            {% elif percentage >= 70 %}
+                <i class="fas fa-thumbs-up text-success me-2"></i>Good Job!
+            {% elif percentage >= 50 %}
+                <i class="fas fa-hand-peace text-info me-2"></i>Not Bad!
+            {% else %}
+                <i class="fas fa-redo text-warning me-2"></i>Keep Learning!
+            {% endif %}
+        </h1>
+        
+        <p class="text-white-50 lead">
+            You scored {{ result.score }} out of {{ result.total_questions }} questions correctly
+        </p>
+        
+        <div class="result-meta">
+            <span class="badge bg-primary me-2">{{ quiz_session.difficulty_level }}</span>
+            <span class="badge bg-secondary me-2">{{ quiz_session.processing_mode|replace('_', ' ')|title }}</span>
+            <span class="badge bg-info">{{ result.completed_at.strftime('%B %d, %Y') }}</span>
+        </div>
+    </div>
+    
+    <!-- Video Info -->
+    <div class="video-info-card mb-5">
+        <div class="row align-items-center">
+            <div class="col-md-8">
+                <h4 class="text-white mb-2">{{ quiz_session.video_title }}</h4>
+                <p class="text-white-50 mb-0">
+                    <i class="fab fa-youtube me-1"></i>
+                    Quiz generated from YouTube video
+                </p>
+            </div>
+            <div class="col-md-4 text-md-end">
+                <a href="{{ quiz_session.youtube_url }}" target="_blank" class="btn btn-outline-light">
+                    <i class="fas fa-external-link-alt me-1"></i>
+                    Watch Video
+                </a>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Detailed Results -->
+    <div class="detailed-results">
+        <h3 class="text-white mb-4">
+            <i class="fas fa-list-alt me-2"></i>
+            Detailed Results
+        </h3>
+        
+        {% for answer in user_answers %}
+        {% set question = questions[answer.question_index] %}
+        <div class="question-result-card mb-4">
+            <div class="question-result-header">
+                <div class="question-number-result">{{ loop.index }}</div>
+                <div class="question-status">
+                    {% if answer.is_correct %}
+                        <i class="fas fa-check-circle text-success"></i>
+                        <span class="text-success">Correct</span>
+                    {% else %}
+                        <i class="fas fa-times-circle text-danger"></i>
+                        <span class="text-danger">Incorrect</span>
+                    {% endif %}
+                </div>
+            </div>
+            
+            <div class="question-content">
+                <h5 class="question-text-result text-white mb-3">{{ question.question }}</h5>
+                
+                <div class="answers-section">
+                    {% for option_key, option_text in question.options.items() %}
+                    <div class="answer-option 
+                        {% if option_key == question.correct_answer %}correct-answer{% endif %}
+                        {% if option_key == answer.user_answer and not answer.is_correct %}incorrect-answer{% endif %}
+                        {% if option_key == answer.user_answer %}user-selected{% endif %}">
+                        
+                        <div class="option-indicator">
+                            {% if option_key == question.correct_answer %}
+                                <i class="fas fa-check text-success"></i>
+                            {% elif option_key == answer.user_answer and not answer.is_correct %}
+                                <i class="fas fa-times text-danger"></i>
+                            {% endif %}
+                            <span class="option-letter-result">{{ option_key }}</span>
+                        </div>
+                        
+                        <div class="option-text-result">{{ option_text }}</div>
+                        
+                        <div class="option-labels">
+                            {% if option_key == question.correct_answer %}
+                                <span class="badge bg-success">Correct Answer</span>
+                            {% endif %}
+                            {% if option_key == answer.user_answer %}
+                                <span class="badge bg-primary">Your Answer</span>
+                            {% endif %}
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+                
+                {% if question.explanation %}
+                <div class="explanation-section">
+                    <h6 class="text-white">
+                        <i class="fas fa-lightbulb me-1"></i>
+                        Explanation
+                    </h6>
+                    <p class="text-white-50">{{ question.explanation }}</p>
+                </div>
+                {% endif %}
+                
+                {% if question.question_type %}
+                <div class="question-type-badge">
+                    <span class="badge bg-secondary">{{ question.question_type|replace('_', ' ')|title }}</span>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    
+    <!-- Action Buttons -->
+    <div class="action-buttons text-center mt-5">
+        <a href="{{ url_for('index') }}" class="btn btn-primary btn-lg me-3">
+            <i class="fas fa-plus me-2"></i>
+            Create New Quiz
+        </a>
+        
+        <a href="{{ url_for('quiz', session_id=quiz_session.id) }}" class="btn btn-outline-light btn-lg">
+            <i class="fas fa-redo me-2"></i>
+            Retake Quiz
+        </a>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Animate score circle
+    const scoreCircle = document.querySelector('.score-circle');
+    const percentage = {{ percentage }};
+    
+    setTimeout(() => {
+        scoreCircle.style.setProperty('--percentage', percentage);
+        scoreCircle.classList.add('animate');
+    }, 500);
+    
+    // Add scroll animations for question cards
+    const observerOptions = {
+        threshold: 0.1,
+        rootMargin: '0px 0px -50px 0px'
+    };
+    
+    const observer = new IntersectionObserver((entries) => {
+        entries.forEach(entry => {
+            if (entry.isIntersecting) {
+                entry.target.classList.add('slide-in');
+            }
+        });
+    }, observerOptions);
+    
+    document.querySelectorAll('.question-result-card').forEach(card => {
+        observer.observe(card);
+    });
+});
+</script>
+{% endblock %}

@@ -1,0 +1,149 @@
+{% extends "base.html" %}
+
+{% block title %}Quiz: {{ quiz_session.video_title }}{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <div class="row">
+        <!-- Video Section -->
+        <div class="col-lg-6 mb-4">
+            <div class="video-section">
+                <div class="video-header mb-3">
+                    <h2 class="text-white">{{ quiz_session.video_title }}</h2>
+                    <div class="video-meta text-white-50">
+                        <span class="badge bg-primary me-2">{{ quiz_session.difficulty_level }}</span>
+                        <span class="badge bg-secondary">{{ quiz_session.processing_mode|replace('_', ' ')|title }}</span>
+                    </div>
+                </div>
+                
+                {% if video_id %}
+                <div class="video-container">
+                    <iframe 
+                        src="https://www.youtube.com/embed/{{ video_id }}"
+                        frameborder="0"
+                        allowfullscreen
+                        class="youtube-embed">
+                    </iframe>
+                </div>
+                {% else %}
+                <div class="video-placeholder">
+                    <i class="fab fa-youtube display-4 text-white-50"></i>
+                    <p class="text-white-50 mt-2">Video not available for embedding</p>
+                    <a href="{{ quiz_session.youtube_url }}" target="_blank" class="btn btn-outline-light btn-sm">
+                        <i class="fas fa-external-link-alt me-1"></i>
+                        Open in YouTube
+                    </a>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+        
+        <!-- Quiz Section -->
+        <div class="col-lg-6">
+            <div class="quiz-section">
+                <div class="quiz-header mb-4">
+                    <h3 class="text-white">
+                        <i class="fas fa-question-circle me-2"></i>
+                        Quiz Questions
+                    </h3>
+                    <p class="text-white-50">{{ questions|length }} questions • {{ quiz_session.difficulty_level }} difficulty</p>
+                </div>
+                
+                <form method="POST" action="{{ url_for('submit_quiz', session_id=quiz_session.id) }}" id="quizForm">
+                    {% for question in questions %}
+                    <div class="question-card mb-4">
+                        <div class="question-header">
+                            <span class="question-number">{{ loop.index }}</span>
+                            <h5 class="question-text text-white">{{ question.question }}</h5>
+                        </div>
+                        
+                        <div class="options-container">
+                            {% for option_key, option_text in question.options.items() %}
+                            <div class="form-check option-check">
+                                <input class="form-check-input" 
+                                       type="radio" 
+                                       name="question_{{ loop.index0 }}" 
+                                       id="q{{ loop.index0 }}_{{ option_key }}"
+                                       value="{{ option_key }}"
+                                       required>
+                                <label class="form-check-label" for="q{{ loop.index0 }}_{{ option_key }}">
+                                    <span class="option-letter">{{ option_key }}</span>
+                                    {{ option_text }}
+                                </label>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                    {% endfor %}
+                    
+                    <div class="quiz-footer text-center">
+                        <button type="submit" class="btn btn-success btn-lg px-5 py-3 submit-quiz-btn">
+                            <i class="fas fa-check-circle me-2"></i>
+                            Submit Quiz
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Progress Bar -->
+<div class="quiz-progress">
+    <div class="container">
+        <div class="progress-container">
+            <div class="progress">
+                <div class="progress-bar" role="progressbar" style="width: 0%"></div>
+            </div>
+            <div class="progress-text text-white-50">
+                <span id="answered">0</span> of {{ questions|length }} answered
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const form = document.getElementById('quizForm');
+    const progressBar = document.querySelector('.progress-bar');
+    const answeredCount = document.getElementById('answered');
+    const totalQuestions = {{ questions|length }};
+    
+    // Update progress when answers are selected
+    function updateProgress() {
+        const answeredQuestions = form.querySelectorAll('input[type="radio"]:checked').length;
+        const percentage = (answeredQuestions / totalQuestions) * 100;
+        
+        progressBar.style.width = percentage + '%';
+        answeredCount.textContent = answeredQuestions;
+        
+        if (percentage === 100) {
+            progressBar.classList.add('bg-success');
+        } else {
+            progressBar.classList.remove('bg-success');
+        }
+    }
+    
+    // Add event listeners to all radio buttons
+    form.querySelectorAll('input[type="radio"]').forEach(radio => {
+        radio.addEventListener('change', updateProgress);
+    });
+    
+    // Form submission confirmation
+    form.addEventListener('submit', function(e) {
+        const answeredQuestions = form.querySelectorAll('input[type="radio"]:checked').length;
+        
+        if (answeredQuestions < totalQuestions) {
+            if (!confirm(`You have answered ${answeredQuestions} out of ${totalQuestions} questions. Do you want to submit anyway?`)) {
+                e.preventDefault();
+            }
+        }
+    });
+    
+    // Initialize progress
+    updateProgress();
+});
+</script>
+{% endblock %}
