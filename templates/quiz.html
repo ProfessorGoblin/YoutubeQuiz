@@ -9,7 +9,38 @@
         <div class="col-lg-6 mb-4">
             <div class="video-section">
                 <div class="video-header mb-3">
-                    <h2 style="color: var(--gray-17); font-weight: 600; font-size: 20px; margin-bottom: 0;">{{ quiz_session.video_title }}</h2>
+                    <div class="d-flex justify-content-between align-items-center">
+                        <h2 style="color: var(--gray-17); font-weight: 600; font-size: 20px; margin-bottom: 0;">{{ quiz_session.video_title }}</h2>
+                        <button type="button" class="btn btn-outline-primary btn-sm" onclick="toggleUrlEditor()" id="editUrlBtn">
+                            <i class="fas fa-edit me-1"></i>
+                            Change Video
+                        </button>
+                    </div>
+                    
+                    <!-- URL Editor (hidden by default) -->
+                    <div id="urlEditor" class="mt-3" style="display: none;">
+                        <form action="{{ url_for('generate_quiz') }}" method="POST" class="url-change-form">
+                            <div class="input-group">
+                                <input type="url" 
+                                       name="youtube_url" 
+                                       id="newYoutubeUrl"
+                                       class="form-control" 
+                                       placeholder="Enter new YouTube URL"
+                                       value="{{ quiz_session.youtube_url }}"
+                                       required>
+                                <input type="hidden" name="difficulty" value="{{ quiz_session.difficulty_level }}">
+                                <input type="hidden" name="processing_mode" value="{{ quiz_session.processing_mode }}">
+                                <button type="submit" class="btn btn-primary">
+                                    <i class="fas fa-sync-alt me-1"></i>
+                                    Generate New Quiz
+                                </button>
+                                <button type="button" class="btn btn-secondary" onclick="toggleUrlEditor()">
+                                    <i class="fas fa-times"></i>
+                                </button>
+                            </div>
+                            <small class="text-muted mt-1 d-block">This will create a new quiz with the same settings</small>
+                        </form>
+                    </div>
                 </div>
                 
                 {% if video_id %}
@@ -338,6 +369,39 @@ document.addEventListener('DOMContentLoaded', function() {
     
     // Initialize progress
     updateProgress();
+});
+
+// URL Editor functionality
+function toggleUrlEditor() {
+    const urlEditor = document.getElementById('urlEditor');
+    const editBtn = document.getElementById('editUrlBtn');
+    const urlInput = document.getElementById('newYoutubeUrl');
+    
+    if (urlEditor.style.display === 'none') {
+        urlEditor.style.display = 'block';
+        editBtn.innerHTML = '<i class="fas fa-times me-1"></i>Cancel';
+        editBtn.classList.remove('btn-outline-primary');
+        editBtn.classList.add('btn-outline-secondary');
+        urlInput.focus();
+        urlInput.select();
+    } else {
+        urlEditor.style.display = 'none';
+        editBtn.innerHTML = '<i class="fas fa-edit me-1"></i>Change Video';
+        editBtn.classList.remove('btn-outline-secondary');
+        editBtn.classList.add('btn-outline-primary');
+    }
+}
+
+// Add loading state to URL change form
+document.addEventListener('DOMContentLoaded', function() {
+    const urlForm = document.querySelector('.url-change-form');
+    if (urlForm) {
+        urlForm.addEventListener('submit', function() {
+            const submitBtn = this.querySelector('button[type="submit"]');
+            submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin me-1"></i>Generating...';
+            submitBtn.disabled = true;
+        });
+    }
 });
 </script>
 {% endblock %}
