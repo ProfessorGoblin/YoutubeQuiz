@@ -95,30 +95,30 @@ body {
 
 /* Input Styles */
 .form-control {
-    border: 2px solid var(--gray-85);
-    border-radius: var(--border-radius);
-    padding: 12px var(--spacing-md);
+    border: 2px solid #dadce0;
+    border-radius: 4px;
+    padding: 12px 16px;
     font-size: 16px;
     transition: all 0.15s ease;
-    background: var(--white);
-    color: var(--gray-17);
+    background: #ffffff;
+    color: #000000 !important;
     font-family: inherit;
 }
 
 .form-control:focus {
-    border-color: var(--ka-blue);
+    border-color: #1865f2;
     box-shadow: 0 0 0 2px rgba(24, 101, 242, 0.2);
-    background: var(--white);
-    color: var(--gray-17);
+    background: #ffffff;
+    color: #000000 !important;
     outline: none;
 }
 
 .input-group-text {
-    background: var(--gray-97);
-    border: 2px solid var(--gray-85);
+    background: #f7f8fa;
+    border: 2px solid #dadce0;
     border-right: none;
-    color: var(--gray-41);
-    border-radius: var(--border-radius) 0 0 var(--border-radius);
+    color: #000000;
+    border-radius: 4px 0 0 4px;
 }
 
 /* Difficulty Buttons */
