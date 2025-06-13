@@ -49,16 +49,16 @@
                         </h3>
                         <div class="difficulty-switcher">
                             <div class="btn-group" role="group">
-                                <button type="button" class="btn btn-sm difficulty-switch" data-difficulty="Easy" style="border: 1px solid var(--gray-85); color: var(--gray-41); background: var(--white);">
+                                <button type="button" class="btn btn-sm difficulty-switch" data-difficulty="Easy">
                                     Easy
                                 </button>
-                                <button type="button" class="btn btn-sm difficulty-switch active" data-difficulty="Medium" style="border: 1px solid var(--ka-blue); color: white; background: var(--ka-blue);">
+                                <button type="button" class="btn btn-sm difficulty-switch" data-difficulty="Medium">
                                     Medium
                                 </button>
-                                <button type="button" class="btn btn-sm difficulty-switch" data-difficulty="Hard" style="border: 1px solid var(--gray-85); color: var(--gray-41); background: var(--white);">
+                                <button type="button" class="btn btn-sm difficulty-switch" data-difficulty="Hard">
                                     Hard
                                 </button>
-                                <button type="button" class="btn btn-sm difficulty-switch" data-difficulty="Advanced" style="border: 1px solid var(--gray-85); color: var(--gray-41); background: var(--white);">
+                                <button type="button" class="btn btn-sm difficulty-switch" data-difficulty="Advanced">
                                     Advanced
                                 </button>
                             </div>
@@ -303,13 +303,15 @@ document.addEventListener('DOMContentLoaded', function() {
     
     // Update active button based on current difficulty
     const currentDifficulty = '{{ quiz_session.difficulty_level }}';
+    console.log('Current difficulty:', currentDifficulty);
+    
     document.querySelectorAll('.difficulty-switch').forEach(button => {
+        // Clear all classes first
+        button.classList.remove('active', 'btn-primary', 'btn-outline-light');
+        
         if (button.dataset.difficulty === currentDifficulty) {
-            button.classList.remove('btn-outline-light');
-            button.classList.add('btn-primary', 'active');
-        } else {
-            button.classList.remove('btn-primary', 'active');
-            button.classList.add('btn-outline-light');
+            button.classList.add('active');
+            console.log('Set active:', button.dataset.difficulty);
         }
     });
     

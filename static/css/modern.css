@@ -378,9 +378,12 @@ body {
     font-weight: 500;
     transition: all 0.15s ease;
     margin: 0 2px;
+    background: var(--white) !important;
+    border: 1px solid var(--gray-85) !important;
+    color: var(--gray-41) !important;
 }
 
-.difficulty-switch:hover {
+.difficulty-switch:hover:not(.active) {
     background: var(--ka-blue-light) !important;
     border-color: var(--ka-blue) !important;
     color: var(--ka-blue) !important;
@@ -390,6 +393,11 @@ body {
     background: var(--ka-blue) !important;
     border-color: var(--ka-blue) !important;
     color: white !important;
+}
+
+.difficulty-switch:focus {
+    box-shadow: 0 0 0 2px rgba(24, 101, 242, 0.2);
+    outline: none;
 }
 
 /* Progress and Submit Section */
