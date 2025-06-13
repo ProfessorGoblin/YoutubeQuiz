@@ -78,14 +78,15 @@
                         <div class="options-container">
                             {% for option_key, option_text in question.options.items() %}
                             <div class="option-check" data-option="{{ option_key }}">
-                                <input class="form-check-input d-none" 
+                                <input class="form-check-input" 
                                        type="radio" 
                                        name="question_{{ loop.index0 }}" 
                                        id="q{{ loop.index0 }}_{{ option_key }}"
                                        value="{{ option_key }}"
                                        data-question="{{ loop.index0 }}"
                                        data-correct="{{ question.correct_answer }}"
-                                       required>
+                                       required
+                                       style="display: none;">
                                 <label class="form-check-label w-100 d-flex align-items-center cursor-pointer" for="q{{ loop.index0 }}_{{ option_key }}">
                                     <span class="option-letter">{{ option_key }}</span>
                                     <span class="option-text">{{ option_text }}</span>
@@ -140,10 +141,14 @@
 {% block scripts %}
 <script>
 document.addEventListener('DOMContentLoaded', function() {
+    console.log('Quiz page loaded, initializing interactions...');
+    
     const form = document.getElementById('quizForm');
     const progressBar = document.querySelector('.progress-bar');
     const answeredCount = document.getElementById('answered');
     const totalQuestions = {{ questions|length }};
+    
+    console.log('Found form:', !!form, 'Total questions:', totalQuestions);
     
     // Update progress when answers are selected
     function updateProgress() {
@@ -160,11 +165,35 @@ document.addEventListener('DOMContentLoaded', function() {
         }
     }
     
-    // Add event listeners to all radio buttons
+    // Add event listeners to all radio buttons and labels
     form.querySelectorAll('input[type="radio"]').forEach(radio => {
         radio.addEventListener('change', function() {
             updateProgress();
             showAnswerFeedback(this);
+        });
+    });
+    
+    // Also add click listeners to option containers for better UX
+    form.querySelectorAll('.option-check').forEach(optionDiv => {
+        optionDiv.addEventListener('click', function(e) {
+            e.preventDefault();
+            e.stopPropagation();
+            
+            const radio = this.querySelector('input[type="radio"]');
+            if (radio && !radio.disabled) {
+                // Clear other selections in this question
+                const questionContainer = radio.closest('.question-card');
+                questionContainer.querySelectorAll('input[type="radio"]').forEach(r => r.checked = false);
+                
+                // Select this option
+                radio.checked = true;
+                
+                // Trigger change event
+                const changeEvent = new Event('change', { bubbles: true });
+                radio.dispatchEvent(changeEvent);
+                
+                console.log('Option clicked:', radio.value, 'Correct:', radio.dataset.correct);
+            }
         });
     });
     
