@@ -180,15 +180,29 @@ document.addEventListener('DOMContentLoaded', function() {
     });
     
     // Also add click listeners to option containers for better UX
-    form.querySelectorAll('.option-check').forEach(optionDiv => {
+    form.querySelectorAll('.option-check').forEach((optionDiv, globalIndex) => {
         optionDiv.addEventListener('click', function(e) {
             e.preventDefault();
             e.stopPropagation();
             
             const radio = this.querySelector('input[type="radio"]');
             if (radio && !radio.disabled) {
-                // Clear other selections in this question
                 const questionContainer = radio.closest('.question-card');
+                const questionCards = document.querySelectorAll('.question-card');
+                let actualQuestionIndex = -1;
+                
+                // Find which question card this belongs to
+                questionCards.forEach((card, index) => {
+                    if (card === questionContainer) {
+                        actualQuestionIndex = index;
+                    }
+                });
+                
+                console.log('DEBUG: Clicked option in question card #', actualQuestionIndex);
+                console.log('DEBUG: Radio data-question attribute:', radio.dataset.question);
+                console.log('DEBUG: Global option index:', globalIndex);
+                
+                // Clear other selections in this question
                 questionContainer.querySelectorAll('input[type="radio"]').forEach(r => r.checked = false);
                 
                 // Select this option
@@ -210,6 +224,8 @@ document.addEventListener('DOMContentLoaded', function() {
         const correctAnswer = selectedRadio.dataset.correct;
         const explanationDiv = document.getElementById(`explanation_${questionIndex}`);
         
+        console.log('DEBUG: Question clicked has index:', questionIndex);
+        console.log('DEBUG: Looking for explanation div with ID: explanation_' + questionIndex);
         console.log('Showing feedback for question:', questionIndex, 'Selected:', selectedAnswer, 'Correct:', correctAnswer);
         console.log('Explanation div found:', !!explanationDiv);
         
