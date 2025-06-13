@@ -77,12 +77,14 @@
                         
                         <div class="options-container">
                             {% for option_key, option_text in question.options.items() %}
-                            <div class="form-check option-check">
+                            <div class="form-check option-check" data-option="{{ option_key }}">
                                 <input class="form-check-input" 
                                        type="radio" 
                                        name="question_{{ loop.index0 }}" 
                                        id="q{{ loop.index0 }}_{{ option_key }}"
                                        value="{{ option_key }}"
+                                       data-question="{{ loop.index0 }}"
+                                       data-correct="{{ question.correct_answer }}"
                                        required>
                                 <label class="form-check-label" for="q{{ loop.index0 }}_{{ option_key }}">
                                     <span class="option-letter">{{ option_key }}</span>
@@ -90,6 +92,20 @@
                                 </label>
                             </div>
                             {% endfor %}
+                        </div>
+                        
+                        <!-- Answer explanation (hidden initially) -->
+                        <div class="answer-explanation" id="explanation_{{ loop.index0 }}" style="display: none;">
+                            <div class="explanation-content">
+                                <div class="correct-answer mb-2">
+                                    <i class="fas fa-check-circle text-success me-2"></i>
+                                    <strong>Correct Answer: {{ question.correct_answer }}</strong>
+                                </div>
+                                <div class="explanation-text">
+                                    <i class="fas fa-info-circle text-info me-2"></i>
+                                    {{ question.explanation }}
+                                </div>
+                            </div>
                         </div>
                     </div>
                     {% endfor %}
@@ -146,8 +162,53 @@ document.addEventListener('DOMContentLoaded', function() {
     
     // Add event listeners to all radio buttons
     form.querySelectorAll('input[type="radio"]').forEach(radio => {
-        radio.addEventListener('change', updateProgress);
+        radio.addEventListener('change', function() {
+            updateProgress();
+            showAnswerFeedback(this);
+        });
     });
+    
+    // Show instant answer feedback
+    function showAnswerFeedback(selectedRadio) {
+        const questionIndex = selectedRadio.dataset.question;
+        const selectedAnswer = selectedRadio.value;
+        const correctAnswer = selectedRadio.dataset.correct;
+        const explanationDiv = document.getElementById(`explanation_${questionIndex}`);
+        
+        // Show explanation
+        explanationDiv.style.display = 'block';
+        
+        // Get all options for this question
+        const questionContainer = selectedRadio.closest('.question-card');
+        const allOptions = questionContainer.querySelectorAll('.option-check');
+        
+        // Reset all option styles
+        allOptions.forEach(option => {
+            option.classList.remove('option-correct', 'option-incorrect', 'option-selected');
+        });
+        
+        // Style the selected and correct options
+        allOptions.forEach(option => {
+            const optionKey = option.dataset.option;
+            const input = option.querySelector('input[type="radio"]');
+            
+            if (optionKey === correctAnswer) {
+                option.classList.add('option-correct');
+            }
+            
+            if (input.checked) {
+                option.classList.add('option-selected');
+                if (optionKey !== correctAnswer) {
+                    option.classList.add('option-incorrect');
+                }
+            }
+        });
+        
+        // Disable all options for this question after selection
+        questionContainer.querySelectorAll('input[type="radio"]').forEach(input => {
+            input.disabled = true;
+        });
+    }
     
     // Difficulty switcher functionality
     document.querySelectorAll('.difficulty-switch').forEach(button => {

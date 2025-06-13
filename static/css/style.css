@@ -688,3 +688,59 @@ body {
         transform: rotate(360deg);
     }
 }
+
+/* Answer Feedback Styles */
+.option-check {
+    transition: all 0.3s ease;
+    border-radius: 8px;
+    padding: 8px;
+    margin-bottom: 8px;
+}
+
+.option-check.option-correct {
+    background-color: rgba(34, 197, 94, 0.2);
+    border: 2px solid #22c55e;
+}
+
+.option-check.option-incorrect {
+    background-color: rgba(239, 68, 68, 0.2);
+    border: 2px solid #ef4444;
+}
+
+.option-check.option-selected.option-correct {
+    background-color: rgba(34, 197, 94, 0.3);
+}
+
+.answer-explanation {
+    margin-top: 16px;
+    padding: 16px;
+    background: rgba(255, 255, 255, 0.1);
+    border-radius: 8px;
+    border-left: 4px solid var(--primary-purple);
+    animation: slideIn 0.3s ease-out;
+}
+
+@keyframes slideIn {
+    from {
+        opacity: 0;
+        transform: translateY(-10px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.explanation-content {
+    color: rgba(255, 255, 255, 0.9);
+}
+
+.correct-answer {
+    color: #22c55e;
+    font-weight: 600;
+}
+
+.explanation-text {
+    color: rgba(255, 255, 255, 0.8);
+    line-height: 1.5;
+}
