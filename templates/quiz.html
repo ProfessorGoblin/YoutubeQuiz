@@ -204,12 +204,23 @@ document.addEventListener('DOMContentLoaded', function() {
         const correctAnswer = selectedRadio.dataset.correct;
         const explanationDiv = document.getElementById(`explanation_${questionIndex}`);
         
+        console.log('Showing feedback for question:', questionIndex, 'Selected:', selectedAnswer, 'Correct:', correctAnswer);
+        console.log('Explanation div found:', !!explanationDiv);
+        
+        if (!explanationDiv) {
+            console.error('Explanation div not found for question:', questionIndex);
+            return;
+        }
+        
         // Show explanation
         explanationDiv.style.display = 'block';
+        explanationDiv.style.opacity = '1';
         
         // Get all options for this question
         const questionContainer = selectedRadio.closest('.question-card');
         const allOptions = questionContainer.querySelectorAll('.option-check');
+        
+        console.log('Found', allOptions.length, 'options for question', questionIndex);
         
         // Reset all option styles
         allOptions.forEach(option => {
@@ -223,12 +234,14 @@ document.addEventListener('DOMContentLoaded', function() {
             
             if (optionKey === correctAnswer) {
                 option.classList.add('option-correct');
+                console.log('Marked option', optionKey, 'as correct');
             }
             
             if (input.checked) {
                 option.classList.add('option-selected');
                 if (optionKey !== correctAnswer) {
                     option.classList.add('option-incorrect');
+                    console.log('Marked option', optionKey, 'as incorrect');
                 }
             }
         });
@@ -237,6 +250,13 @@ document.addEventListener('DOMContentLoaded', function() {
         questionContainer.querySelectorAll('input[type="radio"]').forEach(input => {
             input.disabled = true;
         });
+        
+        // Disable clicking on all option containers for this question
+        questionContainer.querySelectorAll('.option-check').forEach(optionDiv => {
+            optionDiv.style.pointerEvents = 'none';
+        });
+        
+        console.log('Feedback display complete for question', questionIndex);
     }
     
     // Difficulty switcher functionality
