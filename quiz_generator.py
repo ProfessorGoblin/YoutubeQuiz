@@ -248,15 +248,30 @@ class QuizGenerator:
                 logging.error("Empty response from Gemini API")
                 return None
             
-            # Parse JSON response
+            # Parse JSON response with robust extraction
             response_text = response.text.strip()
+            logging.info(f"Raw API response: {response_text[:200]}...")
             
-            # Handle potential markdown code blocks
+            # Handle potential markdown code blocks and extract JSON
             if response_text.startswith('```json'):
                 response_text = response_text[7:-3].strip()
             elif response_text.startswith('```'):
-                response_text = response_text[3:-3].strip()
+                # Find the first { and last } to extract JSON
+                start_idx = response_text.find('{')
+                end_idx = response_text.rfind('}')
+                if start_idx != -1 and end_idx != -1:
+                    response_text = response_text[start_idx:end_idx+1]
+                else:
+                    response_text = response_text[3:-3].strip()
             
+            # Try to extract JSON if response contains other text
+            if not response_text.startswith('{'):
+                start_idx = response_text.find('{')
+                end_idx = response_text.rfind('}')
+                if start_idx != -1 and end_idx != -1:
+                    response_text = response_text[start_idx:end_idx+1]
+            
+            logging.info(f"Cleaned JSON: {response_text[:200]}...")
             quiz_data = json.loads(response_text)
             questions = quiz_data.get('questions', [])
             
