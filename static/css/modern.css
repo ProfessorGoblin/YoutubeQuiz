@@ -142,19 +142,24 @@ body {
 }
 
 .difficulty-btn:hover {
-    border-color: var(--ka-blue);
-    background: var(--ka-blue-light);
-    color: var(--gray-17);
+    border-color: #1865f2;
+    background: #e3f2fd;
+    color: #21242c;
     text-decoration: none;
-    box-shadow: var(--shadow-2);
+    box-shadow: 0 4px 8px rgba(33, 36, 44, 0.15);
 }
 
 .difficulty-btn.active,
 .btn-check:checked + .difficulty-btn {
-    border-color: var(--ka-blue);
-    background: var(--ka-blue);
-    color: white;
+    border-color: #1865f2;
+    background: #1865f2;
+    color: white !important;
     box-shadow: 0 0 0 2px rgba(24, 101, 242, 0.2);
+}
+
+.difficulty-btn.active *,
+.btn-check:checked + .difficulty-btn * {
+    color: white !important;
 }
 
 .difficulty-btn .text-muted {
