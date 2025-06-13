@@ -344,25 +344,40 @@ body {
 
 /* Answer Explanation */
 .answer-explanation {
-    margin-top: var(--spacing-md);
-    padding: var(--spacing-md);
-    background: var(--ka-blue-light);
-    border-radius: var(--border-radius);
-    border-left: 4px solid var(--ka-blue);
+    margin-top: 16px;
+    padding: 16px;
+    background: #e3f2fd;
+    border-radius: 4px;
+    border-left: 4px solid #1865f2;
     animation: slideIn 0.3s ease-out;
 }
 
 .answer-explanation h6 {
-    color: var(--ka-blue);
+    color: #1865f2;
     font-weight: 600;
-    margin-bottom: var(--spacing-xs);
+    margin-bottom: 8px;
     font-size: 14px;
 }
 
 .answer-explanation p {
-    color: var(--gray-17);
+    color: #21242c;
     margin-bottom: 0;
     font-size: 14px;
+    line-height: 1.5;
+}
+
+.explanation-content {
+    color: #21242c !important;
+}
+
+.correct-answer {
+    color: #22c55e !important;
+    font-weight: 600;
+    margin-bottom: 8px;
+}
+
+.explanation-text {
+    color: #21242c !important;
     line-height: 1.5;
 }
 
