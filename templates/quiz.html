@@ -104,6 +104,16 @@
                                 </div>
                             </div>
                         </div>
+                        
+                        <!-- Temporary debug: Always visible explanation -->
+                        {% if loop.index0 == 0 %}
+                        <div style="background: yellow; padding: 10px; margin: 10px 0; border: 2px solid red;">
+                            <strong>DEBUG - Question 0 explanation:</strong><br>
+                            Raw explanation: "{{ question.explanation }}"<br>
+                            Question keys: {{ question.keys() | list }}<br>
+                            Full question: {{ question }}
+                        </div>
+                        {% endif %}
                     </div>
                     {% endfor %}
                     
