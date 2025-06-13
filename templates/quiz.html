@@ -79,7 +79,7 @@
                                        name="question_{{ loop.index0 }}" 
                                        id="q{{ loop.index0 }}_{{ option_key }}"
                                        value="{{ option_key }}"
-                                       data-question="{{ loop.index0 }}"
+                                       data-question="{{ loop.index }}"
                                        data-correct="{{ question.correct_answer }}"
                                        required
                                        style="display: none;">
@@ -92,7 +92,7 @@
                         </div>
                         
                         <!-- Answer explanation (hidden initially) -->
-                        <div class="answer-explanation" id="explanation_{{ loop.index0 }}" style="display: none;">
+                        <div class="answer-explanation" id="explanation_{{ loop.index }}" style="display: none;">
                             <div class="explanation-content">
                                 <div class="correct-answer mb-2">
                                     <i class="fas fa-check-circle text-success me-2"></i>
@@ -200,7 +200,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 
                 console.log('DEBUG: Clicked option in question card #', actualQuestionIndex);
                 console.log('DEBUG: Radio data-question attribute:', radio.dataset.question);
-                console.log('DEBUG: Global option index:', globalIndex);
+                console.log('DEBUG: Should match visual question:', actualQuestionIndex + 1);
                 
                 // Clear other selections in this question
                 questionContainer.querySelectorAll('input[type="radio"]').forEach(r => r.checked = false);
