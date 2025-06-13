@@ -106,15 +106,7 @@
                             </div>
                         </div>
                         
-                        <!-- Temporary debug: Always visible explanation -->
-                        {% if loop.index0 == 0 %}
-                        <div style="background: yellow; padding: 10px; margin: 10px 0; border: 2px solid red;">
-                            <strong>DEBUG - Question 0 explanation:</strong><br>
-                            Raw explanation: "{{ question.explanation }}"<br>
-                            Question keys: {{ question.keys() | list }}<br>
-                            Full question: {{ question }}
-                        </div>
-                        {% endif %}
+
                     </div>
                     {% endfor %}
                     
@@ -199,9 +191,7 @@ document.addEventListener('DOMContentLoaded', function() {
                     }
                 });
                 
-                console.log('DEBUG: Clicked option in question card #', actualQuestionIndex);
-                console.log('DEBUG: Radio data-question attribute:', radio.dataset.question);
-                console.log('DEBUG: Should match visual question:', actualQuestionIndex + 1);
+
                 
                 // Clear other selections in this question
                 questionContainer.querySelectorAll('input[type="radio"]').forEach(r => r.checked = false);
@@ -225,10 +215,7 @@ document.addEventListener('DOMContentLoaded', function() {
         const correctAnswer = selectedRadio.dataset.correct;
         const explanationDiv = document.getElementById(`explanation_${questionIndex}`);
         
-        console.log('DEBUG: Question clicked has index:', questionIndex);
-        console.log('DEBUG: Looking for explanation div with ID: explanation_' + questionIndex);
-        console.log('Showing feedback for question:', questionIndex, 'Selected:', selectedAnswer, 'Correct:', correctAnswer);
-        console.log('Explanation div found:', !!explanationDiv);
+
         
         if (!explanationDiv) {
             console.error('Explanation div not found for question:', questionIndex);
@@ -257,14 +244,14 @@ document.addEventListener('DOMContentLoaded', function() {
             
             if (optionKey === correctAnswer) {
                 option.classList.add('option-correct');
-                console.log('Marked option', optionKey, 'as correct');
+
             }
             
             if (input.checked) {
                 option.classList.add('option-selected');
                 if (optionKey !== correctAnswer) {
                     option.classList.add('option-incorrect');
-                    console.log('Marked option', optionKey, 'as incorrect');
+
                 }
             }
         });
@@ -279,7 +266,7 @@ document.addEventListener('DOMContentLoaded', function() {
             optionDiv.style.pointerEvents = 'none';
         });
         
-        console.log('Feedback display complete for question', questionIndex);
+
     }
     
     // Difficulty switcher functionality
