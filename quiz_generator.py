@@ -218,14 +218,42 @@ class QuizGenerator:
             # Log raw response for debugging
             logging.info(f"Raw API response: {response_text[:500]}...")
             
-            # Extract JSON from markdown code blocks or raw text
-            json_text = self._extract_json_from_response(response_text)
+            # Try multiple approaches to extract valid JSON
+            quiz_data = None
             
-            if not json_text:
-                logging.error("Could not extract valid JSON from response")
-                return None
+            # Method 1: Direct JSON parsing
+            try:
+                quiz_data = json.loads(response_text)
+            except json.JSONDecodeError:
+                pass
             
-            quiz_data = json.loads(json_text)
+            # Method 2: Extract from markdown code blocks
+            if not quiz_data:
+                json_text = self._extract_json_from_response(response_text)
+                if json_text:
+                    try:
+                        quiz_data = json.loads(json_text)
+                    except json.JSONDecodeError:
+                        pass
+            
+            # Method 3: Clean and fix common JSON issues
+            if not quiz_data:
+                cleaned_text = self._clean_json_response(response_text)
+                if cleaned_text:
+                    try:
+                        quiz_data = json.loads(cleaned_text)
+                    except json.JSONDecodeError:
+                        pass
+            
+            # Method 4: Fallback - create questions from structured text
+            if not quiz_data:
+                logging.warning("JSON parsing failed, attempting text extraction")
+                questions = self._extract_questions_from_text(response_text)
+                if questions:
+                    return questions
+                else:
+                    logging.error("Failed to extract questions from response")
+                    return None
             questions = quiz_data.get('questions', [])
             
             if not questions:
@@ -301,6 +329,98 @@ class QuizGenerator:
                     return response_text[start_idx:i+1]
         
         return None
+    
+    def _clean_json_response(self, response_text: str) -> Optional[str]:
+        """Clean and fix common JSON formatting issues"""
+        import re
+        
+        # Extract JSON from markdown if present
+        if '```json' in response_text:
+            match = re.search(r'```json\s*(.*?)\s*```', response_text, re.DOTALL)
+            if match:
+                response_text = match.group(1).strip()
+        elif '```' in response_text:
+            match = re.search(r'```\s*(.*?)\s*```', response_text, re.DOTALL)
+            if match:
+                response_text = match.group(1).strip()
+        
+        # Find JSON object boundaries
+        start_idx = response_text.find('{')
+        if start_idx == -1:
+            return None
+        
+        # Find the last closing brace
+        end_idx = response_text.rfind('}')
+        if end_idx == -1 or end_idx <= start_idx:
+            return None
+            
+        json_text = response_text[start_idx:end_idx+1]
+        
+        # Fix common JSON issues
+        # Remove trailing commas before closing braces/brackets
+        json_text = re.sub(r',(\s*[}\]])', r'\1', json_text)
+        
+        # Fix unescaped quotes in strings
+        json_text = re.sub(r'(?<!\\)"(?=\w)', r'\\"', json_text)
+        
+        # Remove any text after the final closing brace
+        brace_count = 0
+        final_pos = len(json_text)
+        for i, char in enumerate(json_text):
+            if char == '{':
+                brace_count += 1
+            elif char == '}':
+                brace_count -= 1
+                if brace_count == 0:
+                    final_pos = i + 1
+                    break
+        
+        return json_text[:final_pos] if final_pos < len(json_text) else json_text
+    
+    def _extract_questions_from_text(self, response_text: str) -> Optional[List[Dict]]:
+        """Extract questions from malformed response text as fallback"""
+        import re
+        
+        # This is a fallback method - we'll try to parse question-like patterns
+        # Look for question patterns in the text
+        question_pattern = r'"question":\s*"([^"]+)"'
+        option_a_pattern = r'"A":\s*"([^"]+)"'
+        option_b_pattern = r'"B":\s*"([^"]+)"'
+        option_c_pattern = r'"C":\s*"([^"]+)"'
+        option_d_pattern = r'"D":\s*"([^"]+)"'
+        answer_pattern = r'"correct_answer":\s*"([^"]+)"'
+        explanation_pattern = r'"explanation":\s*"([^"]+)"'
+        
+        questions = re.findall(question_pattern, response_text)
+        options_a = re.findall(option_a_pattern, response_text)
+        options_b = re.findall(option_b_pattern, response_text)
+        options_c = re.findall(option_c_pattern, response_text)
+        options_d = re.findall(option_d_pattern, response_text)
+        answers = re.findall(answer_pattern, response_text)
+        explanations = re.findall(explanation_pattern, response_text)
+        
+        # Ensure we have matching counts
+        min_count = min(len(questions), len(options_a), len(options_b), 
+                       len(options_c), len(options_d), len(answers), len(explanations))
+        
+        if min_count == 0:
+            return None
+            
+        extracted_questions = []
+        for i in range(min_count):
+            extracted_questions.append({
+                "question": questions[i],
+                "options": {
+                    "A": options_a[i],
+                    "B": options_b[i],
+                    "C": options_c[i],
+                    "D": options_d[i]
+                },
+                "correct_answer": answers[i],
+                "explanation": explanations[i]
+            })
+        
+        return extracted_questions if extracted_questions else None
     
     def _get_question_count(self, difficulty: str) -> int:
         """Get number of questions based on difficulty"""
