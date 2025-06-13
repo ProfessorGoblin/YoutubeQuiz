@@ -21,39 +21,8 @@
         <!-- Quiz Generation Form -->
         <div class="quiz-form-container">
             <form method="POST" action="{{ url_for('generate_quiz') }}" class="quiz-form">
-                <!-- Processing Mode Selection -->
-                <div class="processing-mode-section mb-4">
-                    <h3 class="section-title text-white mb-3">Processing Mode</h3>
-                    
-                    <div class="row g-3">
-                        <div class="col-md-4">
-                            <input type="radio" class="btn-check" name="processing_mode" id="direct_video" value="direct_video">
-                            <label class="btn btn-outline-light processing-mode-btn h-100" for="direct_video">
-                                <i class="fas fa-bolt mb-2"></i>
-                                <div class="fw-bold">Direct Video Processing</div>
-                                <small class="text-muted">Gemini analyzes video directly</small>
-                            </label>
-                        </div>
-                        
-                        <div class="col-md-4">
-                            <input type="radio" class="btn-check" name="processing_mode" id="transcript" value="transcript">
-                            <label class="btn btn-outline-light processing-mode-btn h-100" for="transcript">
-                                <i class="fab fa-youtube mb-2"></i>
-                                <div class="fw-bold">Transcript Processing</div>
-                                <small class="text-muted">Extract transcript + Generate quiz</small>
-                            </label>
-                        </div>
-                        
-                        <div class="col-md-4">
-                            <input type="radio" class="btn-check" name="processing_mode" id="enhanced_direct" value="enhanced_direct" checked>
-                            <label class="btn btn-outline-light processing-mode-btn h-100 border-success" for="enhanced_direct">
-                                <i class="fas fa-magic mb-2"></i>
-                                <div class="fw-bold text-success">Enhanced Direct Processing</div>
-                                <small class="text-success">Gemini will directly analyze the YouTube video content to create highly specific and accurate quiz questions based on what it sees and hears in the video.</small>
-                            </label>
-                        </div>
-                    </div>
-                </div>
+                <!-- Hidden Processing Mode (auto-selected) -->
+                <input type="hidden" name="processing_mode" value="enhanced_direct">
                 
                 <!-- YouTube URL Input -->
                 <div class="url-input-section mb-4">
@@ -70,61 +39,14 @@
                     </div>
                 </div>
                 
-                <!-- Difficulty Level -->
-                <div class="difficulty-section mb-4">
-                    <h3 class="section-title text-white mb-3">
-                        <i class="fas fa-chart-line me-2"></i>Difficulty Level
-                    </h3>
-                    <p class="text-white-50 mb-3">Choose your challenge level - affects question count and complexity</p>
-                    <div class="row g-3">
-                        <div class="col-3">
-                            <input type="radio" class="btn-check" name="difficulty_level" id="easy" value="Easy">
-                            <label class="btn btn-outline-light difficulty-btn w-100 h-100" for="easy">
-                                <div class="difficulty-level">
-                                    <i class="fas fa-seedling mb-2 text-success"></i>
-                                    <div class="fw-bold">Easy</div>
-                                    <small class="text-muted">6 Questions<br>Basic Concepts</small>
-                                </div>
-                            </label>
-                        </div>
-                        <div class="col-3">
-                            <input type="radio" class="btn-check" name="difficulty_level" id="medium" value="Medium" checked>
-                            <label class="btn btn-outline-light difficulty-btn w-100 h-100" for="medium">
-                                <div class="difficulty-level">
-                                    <i class="fas fa-fire mb-2 text-warning"></i>
-                                    <div class="fw-bold">Medium</div>
-                                    <small class="text-muted">10 Questions<br>Apply & Analyze</small>
-                                </div>
-                            </label>
-                        </div>
-                        <div class="col-3">
-                            <input type="radio" class="btn-check" name="difficulty_level" id="hard" value="Hard">
-                            <label class="btn btn-outline-light difficulty-btn w-100 h-100" for="hard">
-                                <div class="difficulty-level">
-                                    <i class="fas fa-mountain mb-2 text-danger"></i>
-                                    <div class="fw-bold">Hard</div>
-                                    <small class="text-muted">15 Questions<br>Critical Thinking</small>
-                                </div>
-                            </label>
-                        </div>
-                        <div class="col-3">
-                            <input type="radio" class="btn-check" name="difficulty_level" id="advanced" value="Advanced">
-                            <label class="btn btn-outline-light difficulty-btn w-100 h-100" for="advanced">
-                                <div class="difficulty-level">
-                                    <i class="fas fa-crown mb-2 text-info"></i>
-                                    <div class="fw-bold">Advanced</div>
-                                    <small class="text-muted">20 Questions<br>Expert Level</small>
-                                </div>
-                            </label>
-                        </div>
-                    </div>
-                </div>
+                <!-- Auto-select Medium difficulty -->
+                <input type="hidden" name="difficulty_level" value="Medium">
                 
                 <!-- Generate Button -->
                 <div class="text-center">
                     <button type="submit" class="btn btn-primary btn-lg px-5 py-3 generate-btn">
-                        <i class="fas fa-magic me-2"></i>
-                        Generate Quiz
+                        <i class="fas fa-play me-2"></i>
+                        Create Quiz
                         <i class="fas fa-arrow-right ms-2"></i>
                     </button>
                 </div>
