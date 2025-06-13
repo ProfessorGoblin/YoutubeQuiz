@@ -83,14 +83,11 @@ def quiz(session_id):
     elif 'youtu.be/' in quiz_session.youtube_url:
         video_id = quiz_session.youtube_url.split('youtu.be/')[1].split('?')[0]
     
-    # Debug: Check if explanations are present
-    import logging
+    # Ensure explanations are available
     if questions:
-        for i, q in enumerate(questions[:2]):  # Check first 2 questions
-            logging.info(f"Question {i}: {q.get('question', 'No question')[:50]}...")
-            logging.info(f"Explanation {i}: {q.get('explanation', 'NO EXPLANATION FOUND')}")
-            logging.info(f"Options {i}: {q.get('options', 'No options')}")
-            logging.info(f"Correct answer {i}: {q.get('correct_answer', 'No correct answer')}")
+        for question in questions:
+            if not question.get('explanation'):
+                question['explanation'] = "Explanation not available for this question."
     
     return render_template('quiz.html', 
                          quiz_session=quiz_session, 

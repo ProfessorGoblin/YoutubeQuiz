@@ -100,17 +100,7 @@
                                 </div>
                                 <div class="explanation-text">
                                     <i class="fas fa-info-circle text-info me-2"></i>
-                                    {% if question.explanation %}
-                                        {{ question.explanation }}
-                                    {% else %}
-                                        <span style="color: red;">DEBUG: No explanation found for this question</span>
-                                    {% endif %}
-                                </div>
-                                <!-- Debug: Show raw question data -->
-                                <div style="background: #f0f0f0; padding: 10px; margin-top: 10px; font-size: 12px; border: 1px solid #ccc;">
-                                    <strong>DEBUG Q{{ loop.index0 }}:</strong><br>
-                                    Explanation: "{{ question.explanation }}"<br>
-                                    Keys: {{ question.keys() }}
+                                    {{ question.explanation or "No explanation available for this question." }}
                                 </div>
                             </div>
                         </div>
