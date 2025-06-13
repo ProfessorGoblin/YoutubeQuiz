@@ -1,6 +1,5 @@
 import os
 import google.generativeai as genai
-from google.generativeai import types
 import json
 import logging
 from typing import List, Dict, Optional
@@ -200,17 +199,8 @@ class QuizGenerator:
     def _generate_quiz_with_video(self, prompt: str, youtube_url: str) -> Optional[List[Dict]]:
         """Generate quiz using Gemini API with direct YouTube video support"""
         try:
-            # Use Gemini 2.0's native YouTube URL support
-            content = types.Content(
-                parts=[
-                    types.Part(
-                        file_data=types.FileData(file_uri=youtube_url)
-                    ),
-                    types.Part(text=prompt)
-                ]
-            )
-            
-            response = self.client.generate_content(content)
+            # Use Gemini 2.0's native YouTube URL support with simple approach
+            response = self.client.generate_content([youtube_url, prompt])
             
             if not response.text:
                 logging.error("Empty response from Gemini API")
