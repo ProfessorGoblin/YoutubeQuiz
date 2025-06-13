@@ -9,7 +9,7 @@ class QuizGenerator:
         """Initialize QuizGenerator with Gemini API"""
         api_key = os.getenv("GEMINI_API_KEY", "your-gemini-api-key")
         genai.configure(api_key=api_key)
-        self.model = genai.GenerativeModel('gemini-pro')
+        self.model = genai.GenerativeModel('gemini-1.5-flash')
     
     def generate_from_video_direct(self, youtube_url: str, difficulty: str) -> Optional[List[Dict]]:
         """Generate quiz directly from video analysis"""
