@@ -33,7 +33,7 @@ class QuizGenerator:
         3. Note exact terminology, names, figures, and processes mentioned
         4. Identify visual elements, diagrams, and on-screen content
         5. Capture the speaker's specific arguments and evidence
-        6. Cover content from beginning, middle, and end segments
+        6. Cover content throughout the video, including the end
 
         AUTHENTIC QUESTION STANDARDS:
         - Base every question on ACTUAL content from this specific video
