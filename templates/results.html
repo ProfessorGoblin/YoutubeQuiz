@@ -119,9 +119,14 @@
                 </div>
                 {% endif %}
                 
-                {% if question.question_type %}
-                <div class="question-type-badge">
-                    <span class="badge bg-secondary">{{ question.question_type|replace('_', ' ')|title }}</span>
+                {% if question.question_type or question.expert_context %}
+                <div class="question-meta-badges">
+                    {% if question.question_type %}
+                    <span class="badge bg-secondary me-2">{{ question.question_type|replace('_', ' ')|title }}</span>
+                    {% endif %}
+                    {% if question.expert_context %}
+                    <span class="badge bg-info">Expert: {{ question.expert_context }}</span>
+                    {% endif %}
                 </div>
                 {% endif %}
             </div>
