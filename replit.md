@@ -1,0 +1,98 @@
+# YouTube Quiz Generator
+
+## Overview
+
+This is a Flask-based web application that transforms YouTube videos into interactive learning quizzes using Google's Gemini AI. The application extracts content from YouTube videos through multiple processing modes and generates customizable difficulty-level quizzes to enhance learning experiences.
+
+## System Architecture
+
+The application follows a traditional MVC (Model-View-Controller) architecture pattern with Flask as the web framework:
+
+- **Frontend**: HTML templates with Bootstrap and custom CSS styling inspired by Khan Academy's design system
+- **Backend**: Flask application with SQLAlchemy ORM for database operations
+- **AI Integration**: Google Gemini 2.0 Flash model for quiz generation
+- **Data Storage**: SQLite database (configurable to PostgreSQL via environment variables)
+- **Deployment**: Gunicorn WSGI server with autoscale deployment target
+
+## Key Components
+
+### Core Modules
+
+1. **app.py**: Application factory and configuration
+   - Initializes Flask app with SQLAlchemy
+   - Configures database connection (SQLite default, PostgreSQL ready)
+   - Sets up logging and proxy middleware
+
+2. **models.py**: Database schema definitions
+   - QuizSession: Stores video information and generated questions
+   - QuizResult: Tracks user answers and scoring
+
+3. **routes.py**: Request handling and business logic
+   - Main page rendering
+   - Quiz generation workflow
+   - Result processing
+
+4. **quiz_generator.py**: AI-powered quiz creation
+   - Integrates with Google Gemini API
+   - Supports multiple difficulty levels (Easy, Medium, Hard, Advanced)
+   - Generates questions directly from video analysis
+
+5. **youtube_processor.py**: Video content extraction
+   - Video ID extraction from URLs
+   - Transcript extraction using youtube-transcript-api
+   - Video metadata processing
+
+### Frontend Components
+
+- **Templates**: Jinja2 templates with responsive Bootstrap design
+- **Static Assets**: Modern CSS with Khan Academy-inspired styling, JavaScript for form validation and UI enhancements
+
+## Data Flow
+
+1. **User Input**: YouTube URL and difficulty selection
+2. **Video Processing**: Extract video ID and metadata
+3. **Content Analysis**: Gemini AI analyzes video content directly or via transcript
+4. **Quiz Generation**: AI creates questions based on difficulty level
+5. **Database Storage**: Session and questions stored in SQLAlchemy models
+6. **Quiz Presentation**: Interactive quiz interface with embedded video
+7. **Result Processing**: Score calculation and storage
+
+## External Dependencies
+
+### AI Services
+- **Google Gemini API**: Primary AI service for quiz generation using gemini-2.0-flash model
+
+### YouTube Integration
+- **youtube-transcript-api**: Extract video transcripts
+- **URL Processing**: Custom video ID extraction from various YouTube URL formats
+
+### Infrastructure
+- **Flask Ecosystem**: Core web framework with SQLAlchemy ORM
+- **Database**: SQLite for development, PostgreSQL support via environment configuration
+- **Frontend**: Bootstrap 5.3, Font Awesome icons, Google Fonts (Lato)
+
+## Deployment Strategy
+
+The application is configured for cloud deployment with:
+
+- **WSGI Server**: Gunicorn with bind configuration for 0.0.0.0:5000
+- **Autoscale Target**: Configured for automatic scaling based on demand
+- **Environment Variables**: 
+  - `GEMINI_API_KEY`: Required for AI functionality
+  - `DATABASE_URL`: Optional PostgreSQL connection string
+  - `SESSION_SECRET`: Flask session security
+- **Port Configuration**: Internal port 5000 mapped to external port 80
+- **Health Checks**: Gunicorn configured with port waiting and reload capabilities
+
+## Changelog
+
+```
+Changelog:
+- June 13, 2025. Initial setup
+```
+
+## User Preferences
+
+```
+Preferred communication style: Simple, everyday language.
+```
