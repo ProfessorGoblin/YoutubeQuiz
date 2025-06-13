@@ -14,24 +14,40 @@ class QuizGenerator:
     
     def generate_from_video_direct(self, youtube_url: str, difficulty: str) -> Optional[List[Dict]]:
         """Generate quiz directly from video analysis using Gemini 2.0 with YouTube URL support"""
+        
+        difficulty_specs = {
+            'Easy': 'Basic comprehension and recall of main points',
+            'Medium': 'Understanding relationships and applying concepts',
+            'Hard': 'Analysis, evaluation, and synthesis of ideas',
+            'Advanced': 'Expert-level critical thinking and real-world application'
+        }
+        
         prompt = f"""
-        Analyze this YouTube video thoroughly and create a comprehensive educational quiz.
-        
-        Difficulty Level: {difficulty}
-        
-        Instructions:
-        1. Watch and analyze the video content in detail
-        2. Create {self._get_question_count(difficulty)} multiple-choice questions
-        3. Each question should have 4 options (A, B, C, D)
-        4. Include educational explanations for correct answers
-        5. Questions should test understanding, not just memory
-        6. Cover key concepts and learning objectives from the video
-        
-        Return the quiz in this JSON format:
+        Analyze this entire YouTube video comprehensively and create {self._get_question_count(difficulty)} authentic quiz questions at {difficulty} level.
+
+        DIFFICULTY: {difficulty} - {difficulty_specs.get(difficulty, 'Moderate comprehension')}
+
+        COMPREHENSIVE ANALYSIS REQUIREMENTS:
+        1. Watch the COMPLETE video from start to finish
+        2. Extract specific details, examples, and demonstrations shown
+        3. Note exact terminology, names, figures, and processes mentioned
+        4. Identify visual elements, diagrams, and on-screen content
+        5. Capture the speaker's specific arguments and evidence
+        6. Cover content from beginning, middle, and end segments
+
+        AUTHENTIC QUESTION STANDARDS:
+        - Base every question on ACTUAL content from this specific video
+        - Reference exact examples, quotes, or demonstrations shown
+        - Use precise terminology and vocabulary from the video
+        - Include questions about visual elements and demonstrations
+        - Ensure questions can only be answered by watching this video
+        - Avoid generic questions that could apply to any similar video
+
+        Return ONLY valid JSON:
         {{
             "questions": [
                 {{
-                    "question": "Question text here",
+                    "question": "Specific question with exact details from the video",
                     "options": {{
                         "A": "Option A text",
                         "B": "Option B text", 
@@ -39,7 +55,7 @@ class QuizGenerator:
                         "D": "Option D text"
                     }},
                     "correct_answer": "A",
-                    "explanation": "Detailed explanation of why this answer is correct and what concept it tests"
+                    "explanation": "Detailed explanation connecting to broader concepts and applications"
                 }}
             ]
         }}
@@ -125,70 +141,96 @@ class QuizGenerator:
     
     def generate_enhanced_direct(self, youtube_url: str, difficulty: str) -> Optional[List[Dict]]:
         """Generate enhanced quiz with expert knowledge integration using direct video analysis"""
+        
+        # Define difficulty-specific requirements
+        difficulty_specs = {
+            'Easy': {
+                'cognitive_level': 'Remember and Understand',
+                'question_types': 'Basic comprehension, vocabulary, simple concepts',
+                'time_range': 'Cover entire video timeline with focus on main points',
+                'complexity': 'Straightforward questions about directly stated information'
+            },
+            'Medium': {
+                'cognitive_level': 'Apply and Analyze', 
+                'question_types': 'Connections between concepts, cause-effect relationships, comparisons',
+                'time_range': 'Detailed coverage including examples and supporting details',
+                'complexity': 'Questions requiring inference and understanding of relationships'
+            },
+            'Hard': {
+                'cognitive_level': 'Evaluate and Create',
+                'question_types': 'Critical analysis, problem-solving, real-world applications',
+                'time_range': 'Comprehensive coverage including nuanced details and implications',
+                'complexity': 'Multi-step reasoning, evaluation of evidence, synthesis of ideas'
+            },
+            'Advanced': {
+                'cognitive_level': 'Expert-level Analysis and Synthesis',
+                'question_types': 'Professional scenarios, research applications, theoretical frameworks',
+                'time_range': 'Complete video analysis including subtleties and expert insights',
+                'complexity': 'Graduate-level thinking, interdisciplinary connections, innovation'
+            }
+        }
+        
+        current_spec = difficulty_specs.get(difficulty, difficulty_specs['Medium'])
+        
         prompt = f"""
-        Analyze this YouTube video thoroughly and create a COMPREHENSIVE EDUCATIONAL ASSESSMENT that combines video content with authoritative expert knowledge.
-        
-        Difficulty Level: {difficulty}
-        
-        COMPREHENSIVE KNOWLEDGE INTEGRATION APPROACH:
-        
-        STEP 1: Video Content Analysis
-        - Extract all key concepts, topics, and subject matter from the video
-        - Identify the academic/professional domain(s) covered
-        - Note specific examples, case studies, or demonstrations shown
-        
-        STEP 2: Expert Knowledge Enhancement
-        - Draw upon established academic literature and expert sources in the field
-        - Include foundational theories, principles, and frameworks related to the video topics
-        - Reference current research, best practices, and industry standards
-        - Add context from related disciplines and interdisciplinary connections
-        - Include historical context and evolution of concepts where relevant
-        
-        STEP 3: Educational Depth Integration
-        - Create questions that require synthesis of video content with broader expert knowledge
-        - Test understanding of underlying principles beyond what's explicitly shown
-        - Include real-world applications and professional scenarios
-        - Challenge learners to make connections between concepts
-        - Assess critical thinking and analytical reasoning
-        
-        QUESTION DISTRIBUTION for {self._get_question_count(difficulty)} questions:
-        - Video-specific content: 30%
-        - Expert knowledge integration: 45%
-        - Critical thinking & application: 25%
-        
-        ENHANCED EXPLANATION REQUIREMENTS:
-        - Connect video content to broader theoretical frameworks
-        - Reference authoritative sources and expert perspectives
-        - Explain the "why" behind concepts, not just the "what"
-        - Provide context for real-world application
-        - Suggest additional learning resources when relevant
-        - Include interdisciplinary connections where applicable
+        You are an expert educational content creator. Analyze this entire YouTube video comprehensively and create {self._get_question_count(difficulty)} authentic, high-quality quiz questions.
 
-        Generate a comprehensive set of quiz questions that thoroughly test the key concepts, technical details, and understanding of the video's content.
+        DIFFICULTY: {difficulty} Level
+        - Cognitive Level: {current_spec['cognitive_level']}
+        - Question Types: {current_spec['question_types']}
+        - Coverage: {current_spec['time_range']}
+        - Complexity: {current_spec['complexity']}
 
-        Cover all major topics and concepts discussed in the video—not just facts, but also applications, implications, and deeper reasoning.
+        COMPREHENSIVE VIDEO ANALYSIS REQUIREMENTS:
+        1. Watch the ENTIRE video from beginning to end
+        2. Extract content from ALL major segments and time periods
+        3. Identify every key concept, example, demonstration, and detail mentioned
+        4. Note specific facts, figures, names, processes, and terminology used
+        5. Capture the speaker's main arguments, evidence, and conclusions
+        6. Record any visual elements, diagrams, or demonstrations shown
 
-        Create questions at the specified difficulty level that integrate expert knowledge from the field.
+        AUTHENTIC QUESTION CREATION:
+        - Base questions on ACTUAL content from the video (not generic concepts)
+        - Reference specific examples, quotes, or demonstrations from the video
+        - Use exact terminology and vocabulary from the video
+        - Include questions about visual elements shown in the video
+        - Cover content from beginning, middle, and end of the video
+        - Test understanding of the speaker's specific points and arguments
 
-        For each question, provide four answer options (A–D) and indicate the correct answer.
+        EXPERT KNOWLEDGE INTEGRATION (40% of questions):
+        - Connect video content to established academic theories and frameworks
+        - Reference current research and best practices in the field
+        - Include industry standards and professional applications
+        - Add historical context and evolution of concepts
+        - Provide interdisciplinary connections where relevant
 
-        Questions should test true understanding—require the user to apply, analyze, or synthesize concepts from the video combined with expert knowledge where possible. Add relevant technical context and expert insights to increase educational depth.
+        QUESTION DISTRIBUTION:
+        - Video-specific content (actual content from this video): 35%
+        - Expert knowledge integration: 40%
+        - Critical thinking and application: 25%
 
-        Return the quiz in this JSON format:
+        QUALITY STANDARDS:
+        - Each question must be answerable ONLY by someone who watched this specific video
+        - Avoid generic questions that could apply to any video on the topic
+        - Include specific details, examples, or quotes from the video
+        - Ensure distractors are plausible but clearly incorrect
+        - Write comprehensive explanations that teach beyond the correct answer
+
+        Return ONLY valid JSON in this exact format:
         {{
             "questions": [
                 {{
-                    "question": "Question text here that integrates video content with expert knowledge",
+                    "question": "Specific question based on actual video content with exact details",
                     "options": {{
                         "A": "Option A text",
-                        "B": "Option B text", 
-                        "C": "Option C text",
+                        "B": "Option B text",
+                        "C": "Option C text", 
                         "D": "Option D text"
                     }},
                     "correct_answer": "A",
-                    "explanation": "Comprehensive explanation that connects video content to expert knowledge, theoretical frameworks, real-world applications, and additional learning context",
+                    "explanation": "Detailed explanation connecting video content to broader knowledge and real-world applications",
                     "question_type": "video_content|expert_knowledge|critical_thinking",
-                    "expert_context": "Brief note on the expert knowledge domain or framework referenced"
+                    "expert_context": "Academic domain or framework referenced"
                 }}
             ]
         }}
@@ -306,9 +348,9 @@ class QuizGenerator:
     def _get_question_count(self, difficulty: str) -> int:
         """Get number of questions based on difficulty"""
         question_counts = {
-            'Easy': 5,
-            'Medium': 8,
-            'Hard': 10,
-            'Advanced': 12
+            'Easy': 6,
+            'Medium': 10,
+            'Hard': 15,
+            'Advanced': 20
         }
-        return question_counts.get(difficulty, 8)
+        return question_counts.get(difficulty, 10)
