@@ -206,8 +206,15 @@ body {
 
 .option-card.selected {
     border-color: var(--primary);
-    background: rgb(79 70 229 / 0.05);
-    box-shadow: 0 0 0 3px rgb(79 70 229 / 0.1);
+    background: var(--primary);
+    color: white;
+    box-shadow: 0 0 0 3px rgb(79 70 229 / 0.2);
+    transform: translateY(-2px);
+}
+
+.option-card.selected h4,
+.option-card.selected p {
+    color: white;
 }
 
 .option-icon {
