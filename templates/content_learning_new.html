@@ -1,0 +1,504 @@
+{% extends "base.html" %}
+
+{% block title %}Learn: {{ content_session.video_title }}{% endblock %}
+
+{% block extra_css %}
+<style>
+    :root {
+        --primary-blue: #2563eb;
+        --success-green: #10b981;
+        --warning-orange: #f59e0b;
+        --error-red: #ef4444;
+        --gray-50: #f9fafb;
+        --gray-100: #f3f4f6;
+        --gray-200: #e5e7eb;
+        --gray-300: #d1d5db;
+        --gray-600: #4b5563;
+        --gray-700: #374151;
+        --gray-800: #1f2937;
+        --gray-900: #111827;
+    }
+
+    .learning-container {
+        min-height: 100vh;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    }
+
+    .content-card {
+        background: white;
+        border-radius: 16px;
+        box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+        overflow: hidden;
+        margin-bottom: 2rem;
+    }
+
+    .video-section {
+        background: var(--gray-900);
+        border-radius: 16px;
+        overflow: hidden;
+        position: sticky;
+        top: 20px;
+        height: fit-content;
+    }
+
+    .video-header {
+        padding: 1.5rem;
+        background: rgba(0, 0, 0, 0.5);
+        backdrop-filter: blur(10px);
+    }
+
+    .video-title {
+        color: white;
+        font-size: 1.25rem;
+        font-weight: 600;
+        margin: 0;
+        line-height: 1.4;
+    }
+
+    .youtube-embed {
+        width: 100%;
+        height: 350px;
+        border: none;
+    }
+
+    .learning-content {
+        max-height: 80vh;
+        overflow-y: auto;
+        scrollbar-width: thin;
+        scrollbar-color: var(--gray-300) transparent;
+    }
+
+    .learning-content::-webkit-scrollbar {
+        width: 6px;
+    }
+
+    .learning-content::-webkit-scrollbar-track {
+        background: transparent;
+    }
+
+    .learning-content::-webkit-scrollbar-thumb {
+        background-color: var(--gray-300);
+        border-radius: 3px;
+    }
+
+    .section-card {
+        background: white;
+        border: 1px solid var(--gray-200);
+        border-radius: 12px;
+        margin-bottom: 1.5rem;
+        overflow: hidden;
+        transition: all 0.2s ease;
+    }
+
+    .section-card:hover {
+        border-color: var(--primary-blue);
+        box-shadow: 0 4px 12px rgba(37, 99, 235, 0.1);
+    }
+
+    .section-header {
+        background: linear-gradient(135deg, var(--primary-blue), #3b82f6);
+        color: white;
+        padding: 1rem 1.5rem;
+        font-weight: 600;
+        font-size: 1.1rem;
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+    }
+
+    .section-content {
+        padding: 1.5rem;
+    }
+
+    .objective-item {
+        background: var(--gray-50);
+        border-left: 4px solid var(--success-green);
+        padding: 1rem;
+        margin-bottom: 0.75rem;
+        border-radius: 0 8px 8px 0;
+    }
+
+    .concept-item {
+        background: var(--gray-50);
+        border-radius: 8px;
+        padding: 1.25rem;
+        margin-bottom: 1rem;
+        border-left: 4px solid var(--warning-orange);
+    }
+
+    .concept-title {
+        font-weight: 600;
+        color: var(--gray-800);
+        margin-bottom: 0.5rem;
+        font-size: 1.1rem;
+    }
+
+    .insight-item {
+        background: linear-gradient(135deg, #fef3c7, #fde68a);
+        border-radius: 8px;
+        padding: 1rem;
+        margin-bottom: 0.75rem;
+        border-left: 4px solid var(--warning-orange);
+        position: relative;
+    }
+
+    .insight-item::before {
+        content: "💡";
+        position: absolute;
+        top: 1rem;
+        right: 1rem;
+        font-size: 1.2rem;
+    }
+
+    .question-item {
+        background: var(--gray-50);
+        border: 1px solid var(--gray-200);
+        border-radius: 8px;
+        padding: 1rem;
+        margin-bottom: 0.75rem;
+        transition: all 0.2s ease;
+    }
+
+    .question-item:hover {
+        background: #eff6ff;
+        border-color: var(--primary-blue);
+    }
+
+    .resource-item {
+        background: white;
+        border: 1px solid var(--gray-200);
+        border-radius: 8px;
+        padding: 1.25rem;
+        margin-bottom: 1rem;
+        transition: all 0.2s ease;
+    }
+
+    .resource-item:hover {
+        border-color: var(--primary-blue);
+        box-shadow: 0 2px 8px rgba(37, 99, 235, 0.1);
+    }
+
+    .resource-link {
+        color: var(--primary-blue);
+        text-decoration: none;
+        font-weight: 600;
+    }
+
+    .resource-link:hover {
+        text-decoration: underline;
+    }
+
+    .error-state {
+        background: linear-gradient(135deg, #fef2f2, #fee2e2);
+        border: 1px solid var(--error-red);
+        border-radius: 12px;
+        padding: 2rem;
+        text-align: center;
+        margin: 2rem 0;
+    }
+
+    .retry-btn {
+        background: var(--error-red);
+        color: white;
+        border: none;
+        border-radius: 8px;
+        padding: 0.75rem 1.5rem;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.2s ease;
+    }
+
+    .retry-btn:hover {
+        background: #dc2626;
+        transform: translateY(-1px);
+    }
+
+    .loading-state {
+        background: linear-gradient(135deg, #eff6ff, #dbeafe);
+        border: 1px solid var(--primary-blue);
+        border-radius: 12px;
+        padding: 2rem;
+        text-align: center;
+        margin: 2rem 0;
+    }
+
+    .loading-spinner {
+        width: 40px;
+        height: 40px;
+        border: 4px solid var(--gray-200);
+        border-top: 4px solid var(--primary-blue);
+        border-radius: 50%;
+        animation: spin 1s linear infinite;
+        margin: 0 auto 1rem;
+    }
+
+    @keyframes spin {
+        0% { transform: rotate(0deg); }
+        100% { transform: rotate(360deg); }
+    }
+
+    .action-buttons {
+        background: var(--gray-50);
+        border-top: 1px solid var(--gray-200);
+        padding: 1rem 1.5rem;
+        display: flex;
+        gap: 1rem;
+        flex-wrap: wrap;
+    }
+
+    .action-btn {
+        background: var(--primary-blue);
+        color: white;
+        border: none;
+        border-radius: 8px;
+        padding: 0.75rem 1.25rem;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.2s ease;
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+
+    .action-btn:hover {
+        background: #1d4ed8;
+        transform: translateY(-1px);
+        color: white;
+        text-decoration: none;
+    }
+
+    .action-btn.secondary {
+        background: var(--gray-600);
+    }
+
+    .action-btn.secondary:hover {
+        background: var(--gray-700);
+    }
+
+    .token-count {
+        background: rgba(255, 255, 255, 0.2);
+        backdrop-filter: blur(10px);
+        border-radius: 20px;
+        padding: 0.5rem 1rem;
+        color: white;
+        font-size: 0.9rem;
+        font-weight: 500;
+    }
+
+    .markdown-content h1, .markdown-content h2, .markdown-content h3 {
+        color: var(--gray-800);
+        margin-top: 1.5rem;
+        margin-bottom: 1rem;
+    }
+
+    .markdown-content h1 { font-size: 1.5rem; }
+    .markdown-content h2 { font-size: 1.3rem; }
+    .markdown-content h3 { font-size: 1.1rem; }
+
+    .markdown-content p {
+        margin-bottom: 1rem;
+        line-height: 1.6;
+        color: var(--gray-700);
+    }
+
+    .markdown-content ul, .markdown-content ol {
+        margin-bottom: 1rem;
+        padding-left: 1.5rem;
+    }
+
+    .markdown-content li {
+        margin-bottom: 0.5rem;
+        line-height: 1.6;
+        color: var(--gray-700);
+    }
+
+    .markdown-content strong {
+        color: var(--gray-800);
+        font-weight: 600;
+    }
+
+    .markdown-content em {
+        color: var(--gray-600);
+        font-style: italic;
+    }
+
+    .markdown-content code {
+        background: var(--gray-100);
+        padding: 0.2rem 0.4rem;
+        border-radius: 4px;
+        font-size: 0.9em;
+        color: var(--gray-800);
+    }
+
+    @media (max-width: 768px) {
+        .learning-container {
+            padding: 1rem;
+        }
+        
+        .youtube-embed {
+            height: 250px;
+        }
+        
+        .section-header {
+            padding: 0.75rem 1rem;
+            font-size: 1rem;
+        }
+        
+        .section-content {
+            padding: 1rem;
+        }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="learning-container">
+    <div class="container-fluid py-4">
+        <div class="row">
+            <!-- Video Section -->
+            <div class="col-lg-5 mb-4">
+                <div class="video-section">
+                    <div class="video-header">
+                        <div class="d-flex justify-content-between align-items-start">
+                            <h2 class="video-title">{{ content_session.video_title or 'Learning Session' }}</h2>
+                            {% if transcript_token_count %}
+                            <div class="token-count">
+                                <i class="fas fa-file-text me-1"></i>
+                                {{ transcript_token_count }} tokens
+                            </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                    
+                    {% if video_id %}
+                    <iframe 
+                        src="https://www.youtube.com/embed/{{ video_id }}"
+                        frameborder="0"
+                        allowfullscreen
+                        class="youtube-embed">
+                    </iframe>
+                    {% else %}
+                    <div class="video-placeholder d-flex flex-column justify-content-center align-items-center text-white" style="height: 350px;">
+                        <i class="fab fa-youtube display-4 mb-3"></i>
+                        <p class="mb-3">Video not available for embedding</p>
+                        <a href="{{ content_session.youtube_url }}" target="_blank" class="btn btn-outline-light">
+                            <i class="fas fa-external-link-alt me-2"></i>Watch on YouTube
+                        </a>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+            
+            <!-- Learning Content Section -->
+            <div class="col-lg-7">
+                <div class="learning-content">
+                    {% if learning_content and learning_content.get('raw_content') %}
+                        <div class="content-card">
+                            <div class="section-header">
+                                <i class="fas fa-graduation-cap"></i>
+                                <span>📘 Learning Content</span>
+                            </div>
+                            <div class="section-content markdown-content">
+                                {{ learning_content.raw_content | safe }}
+                            </div>
+                            <div class="action-buttons">
+                                <a href="{{ url_for('content_quiz', session_id=content_session.id) }}" class="action-btn">
+                                    <i class="fas fa-question-circle"></i>
+                                    Take Quiz
+                                </a>
+                                <button onclick="window.print()" class="action-btn secondary">
+                                    <i class="fas fa-print"></i>
+                                    Print
+                                </button>
+                                <button onclick="copyContent()" class="action-btn secondary">
+                                    <i class="fas fa-copy"></i>
+                                    Copy
+                                </button>
+                            </div>
+                        </div>
+                    {% elif not content_session.learning_generated %}
+                        <div class="loading-state">
+                            <div class="loading-spinner"></div>
+                            <h4 style="color: var(--primary-blue); margin-bottom: 1rem;">Generating Learning Content</h4>
+                            <p style="color: var(--gray-600);">Creating comprehensive study material from your video...</p>
+                            <p style="color: var(--gray-500); font-size: 0.9rem;">This may take up to 30 seconds</p>
+                        </div>
+                        <script>
+                            // Auto-refresh to check for completion
+                            setTimeout(() => {
+                                window.location.reload();
+                            }, 5000);
+                        </script>
+                    {% else %}
+                        <div class="error-state">
+                            <i class="fas fa-exclamation-triangle" style="font-size: 3rem; color: var(--error-red); margin-bottom: 1rem;"></i>
+                            <h4 style="color: var(--error-red); margin-bottom: 1rem;">Content Generation Failed</h4>
+                            <p style="color: var(--gray-600); margin-bottom: 1.5rem;">
+                                We encountered an issue while generating your learning content. This could be due to:
+                            </p>
+                            <ul style="text-align: left; color: var(--gray-600); margin-bottom: 1.5rem;">
+                                <li>Video transcript not available</li>
+                                <li>Content too complex to process</li>
+                                <li>Temporary service issue</li>
+                            </ul>
+                            <form method="POST" action="{{ url_for('generate_learning') }}" style="display: inline-block;">
+                                <input type="hidden" name="youtube_url" value="{{ content_session.youtube_url }}">
+                                <input type="hidden" name="difficulty_level" value="{{ content_session.difficulty_level }}">
+                                <button type="submit" class="retry-btn">
+                                    <i class="fas fa-redo me-2"></i>Try Again
+                                </button>
+                            </form>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+function copyContent() {
+    const content = document.querySelector('.markdown-content').innerText;
+    navigator.clipboard.writeText(content).then(() => {
+        // Show success message
+        const btn = event.target.closest('.action-btn');
+        const originalText = btn.innerHTML;
+        btn.innerHTML = '<i class="fas fa-check"></i> Copied!';
+        btn.style.background = 'var(--success-green)';
+        
+        setTimeout(() => {
+            btn.innerHTML = originalText;
+            btn.style.background = 'var(--gray-600)';
+        }, 2000);
+    });
+}
+
+// Auto-refresh for loading states
+if (document.querySelector('.loading-state')) {
+    let refreshCount = 0;
+    const maxRefresh = 12; // 1 minute maximum
+    
+    const refreshInterval = setInterval(() => {
+        refreshCount++;
+        if (refreshCount >= maxRefresh) {
+            clearInterval(refreshInterval);
+            // Convert to error state
+            const loadingState = document.querySelector('.loading-state');
+            if (loadingState) {
+                loadingState.innerHTML = `
+                    <i class="fas fa-clock" style="font-size: 3rem; color: var(--warning-orange); margin-bottom: 1rem;"></i>
+                    <h4 style="color: var(--warning-orange); margin-bottom: 1rem;">Content Generation Taking Longer Than Expected</h4>
+                    <p style="color: var(--gray-600); margin-bottom: 1.5rem;">The content generation is taking longer than usual. Please try refreshing the page or generating new content.</p>
+                    <button onclick="window.location.reload()" class="retry-btn">
+                        <i class="fas fa-refresh me-2"></i>Refresh Page
+                    </button>
+                `;
+            }
+        } else {
+            window.location.reload();
+        }
+    }, 5000);
+}
+</script>
+{% endblock %}

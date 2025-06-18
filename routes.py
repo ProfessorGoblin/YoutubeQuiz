@@ -317,7 +317,7 @@ def content_learning(session_id):
             if transcript:
                 learning_content['token_count'] = len(transcript.split())
         
-        return render_template('content_learning.html',
+        return render_template('content_learning_new.html',
                              content_session=content_session,
                              learning_content=learning_content,
                              video_id=video_id)

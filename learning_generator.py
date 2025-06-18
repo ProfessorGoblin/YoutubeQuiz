@@ -177,94 +177,31 @@ Recommend **3–5 credible resources**. For each:
     def _parse_learning_content(self, content: str) -> Dict:
         """Parse the structured learning content from Perplexity response"""
         try:
-            # Initialize structure
+            # Initialize structure with raw content for display
             learning_data = {
-                'executive_summary': '',
-                'main_concepts': [],
-                'key_insights': [],
+                'raw_content': content,  # Store raw content for proper markdown rendering
                 'learning_objectives': [],
-                'additional_resources': []
+                'quick_summary': '',
+                'core_concepts': [],
+                'key_insights': [],
+                'check_understanding': [],
+                'apply_reflect': [],
+                'further_learning': []
             }
             
-            # Clean content and split into sections
-            content = content.replace('**', '').replace('*', '')
-            sections = content.split('\n\n')
-            
-            for section in sections:
-                section = section.strip()
-                if not section:
-                    continue
-                
-                # Identify section headers and process content
-                if any(header in section.upper() for header in ['EXECUTIVE SUMMARY', 'SUMMARY']):
-                    # Extract summary text after the header
-                    lines = section.split('\n')
-                    summary_text = '\n'.join(lines[1:]).strip() if len(lines) > 1 else section
-                    learning_data['executive_summary'] = summary_text
-                    
-                elif any(header in section.upper() for header in ['MAIN CONCEPTS', 'KEY CONCEPTS']):
-                    # Extract concept items
-                    concept_items = []
-                    lines = section.split('\n')[1:]  # Skip header
-                    for line in lines:
-                        if line.strip().startswith(('-', '•', '*')):
-                            item_text = line.strip()[1:].strip()
-                            if ':' in item_text:
-                                title, desc = item_text.split(':', 1)
-                                concept_items.append({'title': title.strip(), 'description': desc.strip()})
-                            else:
-                                concept_items.append({'title': item_text, 'description': ''})
-                    learning_data['main_concepts'] = concept_items
-                    
-                elif any(header in section.upper() for header in ['KEY INSIGHTS', 'INSIGHTS']):
-                    # Extract insight items
-                    insight_items = []
-                    lines = section.split('\n')[1:]  # Skip header
-                    for line in lines:
-                        if line.strip().startswith(('-', '•', '*')):
-                            insight_items.append(line.strip()[1:].strip())
-                        elif line.strip():
-                            insight_items.append(line.strip())
-                    learning_data['key_insights'] = insight_items
-                    
-                elif any(header in section.upper() for header in ['LEARNING OBJECTIVES', 'OBJECTIVES']):
-                    # Extract objective items
-                    objective_items = []
-                    lines = section.split('\n')[1:]  # Skip header
-                    for line in lines:
-                        if line.strip().startswith(('-', '•', '*')):
-                            objective_items.append(line.strip()[1:].strip())
-                        elif line.strip():
-                            objective_items.append(line.strip())
-                    learning_data['learning_objectives'] = objective_items
-                    
-                elif any(header in section.upper() for header in ['ADDITIONAL RESOURCES', 'RESOURCES']):
-                    # Extract resource items
-                    resource_items = []
-                    lines = section.split('\n')[1:]  # Skip header
-                    for line in lines:
-                        if line.strip().startswith(('-', '•', '*')):
-                            item_text = line.strip()[1:].strip()
-                            # Try to extract URL if present
-                            if 'http' in item_text:
-                                parts = item_text.split('http')
-                                title = parts[0].strip().rstrip('-:')
-                                url = 'http' + parts[1].split()[0]
-                                desc = item_text.replace(title, '').replace(url, '').strip().strip('-:')
-                                resource_items.append({'title': title, 'url': url, 'description': desc})
-                            else:
-                                resource_items.append({'title': item_text, 'url': '', 'description': ''})
-                    learning_data['additional_resources'] = resource_items
-            
+            # Return the raw content - template will handle markdown rendering
             return learning_data
             
         except Exception as e:
             logging.error(f"Error parsing learning content: {str(e)}")
             # Return fallback structure with raw content
             return {
-                'executive_summary': content[:500] + '...' if len(content) > 500 else content,
-                'main_concepts': [],
-                'key_insights': [],
+                'raw_content': content,
                 'learning_objectives': [],
-                'additional_resources': []
+                'quick_summary': '',
+                'core_concepts': [],
+                'key_insights': [],
+                'check_understanding': [],
+                'apply_reflect': [],
+                'further_learning': []
             }
