@@ -152,12 +152,11 @@ def quiz(session_id):
             need_learning = not content_session.learning_generated
             need_quiz = not content_session.has_quiz_for_difficulty(content_session.difficulty_level)
             
-            # For videos without transcripts (like music videos), force fresh generation
-            # to prevent showing cached content from other videos
+            # For videos without transcripts (like music videos), show error instead of infinite retries
             if not transcript:
-                logging.warning(f"No transcript available for {content_session.youtube_url}. Ensuring fresh content generation.")
-                need_learning = True
-                need_quiz = True
+                logging.error(f"No transcript available for {content_session.youtube_url}. Cannot generate content.")
+                flash('Error fetching content from the video. The system currently works for videos in English with available transcripts.', 'error')
+                return redirect(url_for('index'))
             
             if need_learning or need_quiz:
                 logging.info(f"Generating content in parallel - Learning: {need_learning}, Quiz: {need_quiz}")
