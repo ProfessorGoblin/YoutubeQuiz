@@ -1,6 +1,6 @@
 from flask import render_template, request, redirect, url_for, flash, session, jsonify
 from app import app, db
-from models import QuizSession, QuizResult, LearningSession
+from models import ContentSession, QuizSession, QuizResult, LearningSession
 from youtube_processor import YouTubeProcessor
 from quiz_generator import QuizGenerator
 from learning_generator import LearningGenerator
@@ -52,19 +52,29 @@ def generate_quiz():
             flash('Could not generate quiz questions', 'error')
             return redirect(url_for('index'))
         
-        # Save quiz session
-        quiz_session = QuizSession(
+        # Check for existing content session
+        content_session = ContentSession.query.filter_by(
             youtube_url=youtube_url,
-            video_title=video_info.get('title', 'Unknown'),
-            processing_mode=processing_mode,
             difficulty_level=difficulty_level
-        )
-        quiz_session.set_questions(questions)
+        ).first()
         
-        db.session.add(quiz_session)
-        db.session.commit()
+        if not content_session:
+            # Create new unified content session
+            content_session = ContentSession(
+                youtube_url=youtube_url,
+                video_title=video_info.get('title', 'Unknown'),
+                processing_mode=processing_mode,
+                difficulty_level=difficulty_level
+            )
+            db.session.add(content_session)
+            db.session.commit()
         
-        return redirect(url_for('quiz', session_id=quiz_session.id))
+        # Set quiz content if not already generated
+        if not content_session.quiz_generated:
+            content_session.set_questions(questions)
+            db.session.commit()
+        
+        return redirect(url_for('content_quiz', session_id=content_session.id))
         
     except Exception as e:
         logging.error(f"Error generating quiz: {str(e)}")
@@ -171,30 +181,50 @@ def generate_learning():
     """Process YouTube URL and generate learning content"""
     try:
         youtube_url = request.form.get('youtube_url')
+        difficulty_level = request.form.get('difficulty_level', 'medium')
         
         if not youtube_url:
             flash('Please provide a YouTube URL', 'error')
             return redirect(url_for('index'))
         
-        # Generate learning content
-        learning_gen = LearningGenerator()
-        learning_data = learning_gen.generate_learning_content(youtube_url)
-        
-        if not learning_data:
-            flash('Could not generate learning content from video', 'error')
-            return redirect(url_for('index'))
-        
-        # Create learning session
-        learning_session = LearningSession(
+        # Check for existing content session
+        content_session = ContentSession.query.filter_by(
             youtube_url=youtube_url,
-            video_title=learning_data.get('video_info', {}).get('title', 'YouTube Video'),
-        )
-        learning_session.set_content(learning_data)
+            difficulty_level=difficulty_level
+        ).first()
         
-        db.session.add(learning_session)
-        db.session.commit()
+        if not content_session:
+            # Process YouTube video
+            processor = YouTubeProcessor()
+            video_info = processor.get_video_info(youtube_url)
+            
+            if not video_info:
+                flash('Invalid YouTube URL or video not accessible', 'error')
+                return redirect(url_for('index'))
+            
+            # Create new unified content session
+            content_session = ContentSession(
+                youtube_url=youtube_url,
+                video_title=video_info.get('title', 'Unknown'),
+                processing_mode='enhanced_direct',
+                difficulty_level=difficulty_level
+            )
+            db.session.add(content_session)
+            db.session.commit()
         
-        return redirect(url_for('learn', session_id=learning_session.id))
+        # Generate learning content if not already generated
+        if not content_session.learning_generated:
+            learning_gen = LearningGenerator()
+            learning_data = learning_gen.generate_learning_content(youtube_url)
+            
+            if not learning_data:
+                flash('Could not generate learning content from video', 'error')
+                return redirect(url_for('index'))
+            
+            content_session.set_learning_content(learning_data)
+            db.session.commit()
+        
+        return redirect(url_for('content_learning', session_id=content_session.id))
         
     except Exception as e:
         logging.error(f"Error in generate_learning: {str(e)}")

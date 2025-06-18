@@ -2,6 +2,46 @@ from app import db
 from datetime import datetime
 import json
 
+class ContentSession(db.Model):
+    """Unified session model that stores both quiz and learning content"""
+    id = db.Column(db.Integer, primary_key=True)
+    youtube_url = db.Column(db.String(500), nullable=False)
+    video_title = db.Column(db.String(200))
+    processing_mode = db.Column(db.String(50), nullable=False)
+    difficulty_level = db.Column(db.String(20), nullable=False)
+    
+    # Quiz content
+    questions_json = db.Column(db.Text)
+    quiz_generated = db.Column(db.Boolean, default=False)
+    
+    # Learning content  
+    learning_content_json = db.Column(db.Text)
+    learning_generated = db.Column(db.Boolean, default=False)
+    
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    
+    def get_questions(self):
+        """Parse questions from JSON"""
+        if self.questions_json:
+            return json.loads(self.questions_json)
+        return []
+    
+    def set_questions(self, questions):
+        """Store questions as JSON"""
+        self.questions_json = json.dumps(questions)
+        self.quiz_generated = True
+    
+    def get_learning_content(self):
+        """Parse learning content from JSON"""
+        if self.learning_content_json:
+            return json.loads(self.learning_content_json)
+        return {}
+    
+    def set_learning_content(self, content):
+        """Store learning content as JSON"""
+        self.learning_content_json = json.dumps(content)
+        self.learning_generated = True
+
 class QuizSession(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     youtube_url = db.Column(db.String(500), nullable=False)
