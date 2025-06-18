@@ -280,8 +280,14 @@ function showAnswerFeedback(radioInput) {
 }
 
 // Difficulty switching function
-function switchDifficulty(difficulty, sessionId) {
+async function switchDifficulty(difficulty, sessionId) {
     console.log('Switching to difficulty:', difficulty);
+    
+    // Don't switch if already on this difficulty
+    const currentDifficulty = document.querySelector('.difficulty-badge.active')?.dataset.difficulty;
+    if (currentDifficulty === difficulty) {
+        return;
+    }
     
     // Show loading spinner on clicked button
     const clickedButton = document.querySelector(`[data-difficulty="${difficulty}"]`);
@@ -292,17 +298,40 @@ function switchDifficulty(difficulty, sessionId) {
     difficultySpinner.style.display = 'inline-block';
     clickedButton.disabled = true;
     
-    // Show loading state for quiz content
-    const quizForm = document.getElementById('quizForm');
-    const loadingState = document.getElementById('difficultyLoadingState');
-    const loadingDifficultyText = document.getElementById('loadingDifficultyText');
-    
-    quizForm.style.display = 'none';
-    loadingState.style.display = 'block';
-    loadingDifficultyText.textContent = difficulty;
-    
-    // Navigate to difficulty-specific URL
-    window.location.href = `/content/quiz/${sessionId}/${difficulty}`;
+    try {
+        // Check if quiz is cached for this difficulty
+        const response = await fetch(`/api/quiz-cache-status/${sessionId}/${difficulty}`);
+        const cacheStatus = await response.json();
+        
+        if (!cacheStatus.has_cache) {
+            // Show loading state for quiz content if not cached
+            const quizForm = document.getElementById('quizForm');
+            const loadingState = document.getElementById('difficultyLoadingState');
+            const loadingDifficultyText = document.getElementById('loadingDifficultyText');
+            
+            quizForm.style.display = 'none';
+            loadingState.style.display = 'block';
+            loadingDifficultyText.textContent = difficulty;
+        }
+        
+        // Navigate to difficulty-specific URL
+        window.location.href = `/content/quiz/${sessionId}/${difficulty}`;
+        
+    } catch (error) {
+        console.error('Error checking cache status:', error);
+        
+        // Show loading state anyway
+        const quizForm = document.getElementById('quizForm');
+        const loadingState = document.getElementById('difficultyLoadingState');
+        const loadingDifficultyText = document.getElementById('loadingDifficultyText');
+        
+        quizForm.style.display = 'none';
+        loadingState.style.display = 'block';
+        loadingDifficultyText.textContent = difficulty;
+        
+        // Navigate to difficulty-specific URL
+        window.location.href = `/content/quiz/${sessionId}/${difficulty}`;
+    }
 }
 
 document.addEventListener('DOMContentLoaded', function() {

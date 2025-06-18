@@ -343,3 +343,19 @@ def content_learning(session_id):
         logging.error(f"Error in content_learning: {str(e)}")
         flash('An error occurred while loading learning content', 'error')
         return redirect(url_for('index'))
+
+@app.route('/api/quiz-cache-status/<int:session_id>/<difficulty>')
+def quiz_cache_status(session_id, difficulty):
+    """Check if quiz exists for specific difficulty level"""
+    try:
+        content_session = ContentSession.query.get_or_404(session_id)
+        has_cache = content_session.has_quiz_for_difficulty(difficulty)
+        
+        return {
+            'has_cache': has_cache,
+            'difficulty': difficulty,
+            'session_id': session_id
+        }
+    except Exception as e:
+        logging.error(f"Error checking quiz cache status: {str(e)}")
+        return {'error': 'Failed to check cache status'}, 500
