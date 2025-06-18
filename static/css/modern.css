@@ -233,7 +233,7 @@ body {
     width: 100%;
     max-width: 600px; /* Wider container */
     height: 0;
-    padding-bottom: 33.75%; /* 16:9 aspect ratio but more compact (reduced from 56.25%) */
+    padding-bottom: 45%; /* Increased height while maintaining responsive width */
     border-radius: var(--border-radius);
     overflow: hidden;
     background: #000;
@@ -255,7 +255,7 @@ body {
     width: 100%;
     max-width: 600px;
     height: 0;
-    padding-bottom: 33.75%;
+    padding-bottom: 45%;
     margin: 0 auto;
     background: var(--gray-97);
     border-radius: var(--border-radius);
