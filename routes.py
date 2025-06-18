@@ -112,15 +112,6 @@ def quiz(session_id):
             if learning_content and learning_content.get('content'):
                 from markdown_processor import process_markdown_content
                 learning_content['content'] = process_markdown_content(learning_content['content'])
-            # This is a ContentSession - use unified approach
-            content_session = quiz_session
-            
-            # Generate content in parallel if needed
-            import concurrent.futures
-            import threading
-            
-            learning_data = None
-            questions = None
             
             # Determine what needs to be generated - always regenerate for videos without transcripts
             # to ensure authentic content specific to each video
