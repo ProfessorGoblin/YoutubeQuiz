@@ -516,7 +516,7 @@ def quiz_cache_status(session_id, difficulty):
         content_session = ContentSession.query.get(session_id)
         
         if content_session:
-            has_cache = content_session.has_quiz_for_difficulty(difficulty)
+            has_cache = content_session.has_quiz_for_difficulty(difficulty.lower())
         else:
             # For legacy quiz sessions, check if current difficulty matches
             quiz_session = QuizSession.query.get(session_id)

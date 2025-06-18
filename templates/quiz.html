@@ -505,7 +505,7 @@ async function switchDifficulty(difficulty) {
     // Don't switch if already on this difficulty
     const currentDifficulty = document.querySelector('.difficulty-badge.active')?.dataset.difficulty;
     console.log(`Current difficulty: ${currentDifficulty}`);
-    if (currentDifficulty === difficulty.toLowerCase()) {
+    if (currentDifficulty && currentDifficulty.toLowerCase() === difficulty.toLowerCase()) {
         console.log('Already on this difficulty, skipping switch');
         return;
     }

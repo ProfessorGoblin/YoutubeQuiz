@@ -57,7 +57,6 @@ class ContentSession(db.Model):
         
         cache = self.get_quiz_cache()
         has_cache = difficulty in cache and len(cache[difficulty]) > 0
-        print(f"DEBUG: Checking cache for difficulty '{difficulty}': cache keys={list(cache.keys())}, has_cache={has_cache}")
         return has_cache
     
     def get_learning_content(self):
