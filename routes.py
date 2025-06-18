@@ -64,7 +64,7 @@ def generate_quiz():
         db.session.add(quiz_session)
         db.session.commit()
         
-        return redirect(url_for('quiz', session_id=quiz_session.id))
+        return redirect(url_for('quiz', session_id=quiz_session.id) + '?mode=quiz')
         
     except Exception as e:
         logging.error(f"Error generating quiz: {str(e)}")

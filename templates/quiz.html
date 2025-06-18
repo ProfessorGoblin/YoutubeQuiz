@@ -655,8 +655,17 @@ document.addEventListener('DOMContentLoaded', function() {
     // Initialize tab switching
     initializeTabSwitching();
     
-    // Initialize with Quiz mode by default
-    showQuizMode();
+    // Check URL parameter for initial mode
+    const urlParams = new URLSearchParams(window.location.search);
+    const initialMode = urlParams.get('mode');
+    
+    if (initialMode === 'learn') {
+        console.log('URL parameter set to learn mode');
+        showLearnMode();
+    } else {
+        console.log('Default to quiz mode');
+        showQuizMode();
+    }
     
     // Initialize quiz form
     initializeQuizForm();
