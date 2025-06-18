@@ -227,6 +227,18 @@ Why it matters: Concise rationale (max 15 words)
         """Clean and format content to improve readability"""
         import re
 
+        # Remove "Title:" and "Content:" prefixes from bullet points - handle various formats
+        content = re.sub(r'•\s*\*\*Title:\s*([^*\n]+)\*\*', r'• \1', content)
+        content = re.sub(r'•\s*Title:\s*([^\n]+)', r'• \1', content)
+        content = re.sub(r'•\s*\*\*Content:\*\*\s*', '• ', content)
+        content = re.sub(r'•\s*Content:\s*', '• ', content)
+        
+        # Fix learning objectives formatting - remove bold from entire objective text, keep only label bold
+        content = re.sub(r'•\s*\*\*Objective\s+(\d+):\s*(.*?)\*\*', r'• **Objective \1:** \2', content)
+        
+        # Handle objectives that might span multiple lines
+        content = re.sub(r'•\s*\*\*Objective\s+(\d+):\*\*\s*(.*?)(?=\n•|\n\n|\Z)', r'• **Objective \1:** \2', content, flags=re.DOTALL)
+        
         # Split content into lines for processing
         lines = content.split('\n')
         cleaned_lines = []
