@@ -1,5 +1,5 @@
 import os
-import requests
+import google.generativeai as genai
 import logging
 from typing import Dict, Optional, List
 from youtube_processor import YouTubeProcessor
@@ -8,13 +8,15 @@ from youtube_processor import YouTubeProcessor
 class LearningGenerator:
 
     def __init__(self):
-        """Initialize LearningGenerator with Perplexity API"""
-        self.api_key = os.environ.get("PERPLEXITY_API_KEY")
+        """Initialize LearningGenerator with Gemini API"""
+        self.api_key = os.environ.get("GEMINI_API_KEY")
         if not self.api_key:
             raise ValueError(
-                "PERPLEXITY_API_KEY environment variable is required")
+                "GEMINI_API_KEY environment variable is required")
+        
+        genai.configure(api_key=self.api_key)
+        self.model = genai.GenerativeModel('gemini-1.5-flash')
 
-        self.base_url = "https://api.perplexity.ai/chat/completions"
         self.youtube_processor = YouTubeProcessor()
 
     def generate_learning_content(self, youtube_url: str) -> Optional[Dict]:
@@ -48,17 +50,17 @@ class LearningGenerator:
             logging.error(f"Error in generate_learning_content: {str(e)}")
             return None
 
-    def _generate_with_perplexity(self, transcript: str,
-                                  video_info: Dict) -> Optional[Dict]:
-        """Generate learning content using Perplexity API"""
+    def _generate_with_gemini(self, transcript: str,
+                              video_info: Dict) -> Optional[Dict]:
+        """Generate learning content using Gemini API"""
         try:
             # Prepare prompt for comprehensive learning content
             prompt = f"""
 You are an expert educator designing a learner-friendly module from the YouTube transcript below.  
-Use **Merrill's First Principles of Instruction** for better strucuring and proven cognitive-science techniques (retrieval, elaboration, spaced reflection) to maximise clarity, engagement, and retention when structuring content.
+Use **Merrill's First Principles of Instruction** for better structuring and proven cognitive-science techniques (retrieval, elaboration, spaced reflection) to maximize clarity, engagement, and retention when structuring content.
 
-TRANSCRIPT (trimmed for token limit):
-{transcript[:30000]}
+TRANSCRIPT (from YouTube video):
+{transcript[:100000]}
 
 Generate structured, user-facing learning content with *all* of the following sections, in order:
 ---
@@ -107,47 +109,10 @@ Why it matters: Concise rationale (max 15 words)
 
 """
 
-            headers = {
-                "Authorization": f"Bearer {self.api_key}",
-                "Content-Type": "application/json"
-            }
+            logging.info("Calling Gemini API for learning content generation")
+            response = self.model.generate_content(prompt)
 
-            data = {
-                "model":
-                "llama-3.1-sonar-small-128k-online",
-                "messages": [{
-                    "role":
-                    "system",
-                    "content":
-                    "You are an expert educational content creator. Create structured, comprehensive learning materials that enhance understanding and provide valuable educational context."
-                }, {
-                    "role": "user",
-                    "content": prompt
-                }],
-                "max_tokens":
-                1500,
-                "temperature":
-                0.3,
-                "top_p":
-                0.9,
-                "stream":
-                False,
-                "return_related_questions":
-                True,
-                "search_recency_filter":
-                "month"
-            }
-
-            logging.info(
-                "Calling Perplexity API for learning content generation")
-            response = requests.post(self.base_url,
-                                     headers=headers,
-                                     json=data,
-                                     timeout=30)
-            response.raise_for_status()
-
-            result = response.json()
-            content = result['choices'][0]['message']['content']
+            content = response.text
 
             # Log content generation success without exposing data
             logging.info("Successfully received content from Perplexity API")
