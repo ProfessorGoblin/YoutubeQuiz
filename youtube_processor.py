@@ -72,6 +72,12 @@ class YouTubeProcessor:
                 
                 logging.info(f"Successfully extracted transcript for video {video_id}")
                 logging.info(f"Transcript stats: {len(transcript_text)} chars, {word_count} words, ~{estimated_tokens} tokens")
+                
+                # Store coverage info for later use (stored as instance variables)
+                self.last_transcript_duration = transcript_duration
+                self.last_transcript_chars = len(transcript_text)
+                self.last_video_duration = video_duration if isinstance(video_duration, (int, float)) else None
+                
                 return transcript_text
                 
             except Exception as transcript_error:
