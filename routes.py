@@ -32,17 +32,6 @@ def generate_quiz():
             flash('Invalid YouTube URL or video not accessible', 'error')
             return redirect(url_for('index'))
         
-        # Check for existing sessions with this video to prevent duplicates
-        existing_quiz = QuizSession.query.filter_by(youtube_url=youtube_url, difficulty_level=difficulty_level).first()
-        if existing_quiz:
-            logging.info(f"Found existing QuizSession {existing_quiz.id} for video, redirecting")
-            return redirect(url_for('quiz', session_id=existing_quiz.id))
-        
-        existing_content = ContentSession.query.filter_by(youtube_url=youtube_url, difficulty_level=difficulty_level).first()
-        if existing_content:
-            logging.info(f"Found existing ContentSession {existing_content.id} for video, redirecting")
-            return redirect(url_for('content_quiz', session_id=existing_content.id))
-        
         # Generate quiz based on processing mode
         quiz_gen = QuizGenerator()
         
@@ -97,20 +86,11 @@ def quiz(session_id):
         if content_session:
             logging.info(f"ContentSession {session_id} found - URL: {content_session.youtube_url}, Title: {content_session.video_title}")
         
-        # Data integrity validation: Resolve ID conflicts by timestamp (newest wins)
+        # Simple conflict resolution: Always prefer QuizSession for /quiz/ routes
         if quiz_session and content_session:
             if quiz_session.youtube_url != content_session.youtube_url:
-                logging.warning(f"ID conflict: QuizSession and ContentSession {session_id} have different videos")
-                logging.info(f"QuizSession URL: {quiz_session.youtube_url} (created: {quiz_session.created_at})")
-                logging.info(f"ContentSession URL: {content_session.youtube_url} (created: {content_session.created_at})")
-                
-                # Use the most recently created session (no data deletion)
-                if quiz_session.created_at > content_session.created_at:
-                    logging.info(f"Using newer QuizSession as source of truth")
-                    content_session = None
-                else:
-                    logging.info(f"Using newer ContentSession as source of truth") 
-                    quiz_session = None
+                logging.warning(f"ID conflict: Using QuizSession data for /quiz/{session_id}")
+                content_session = None
         
         # Prioritize QuizSession for data integrity when both exist
         if quiz_session and content_session:
@@ -495,17 +475,6 @@ def generate_learning():
         if not video_info:
             flash('Invalid YouTube URL or video not accessible', 'error')
             return redirect(url_for('index'))
-        
-        # Check for existing sessions with this video to prevent duplicates
-        existing_content = ContentSession.query.filter_by(youtube_url=youtube_url).first()
-        if existing_content:
-            logging.info(f"Found existing ContentSession {existing_content.id} for learning, redirecting")
-            return redirect(url_for('content_learning', session_id=existing_content.id))
-        
-        existing_learning = LearningSession.query.filter_by(youtube_url=youtube_url).first()
-        if existing_learning:
-            logging.info(f"Found existing LearningSession {existing_learning.id} for learning, redirecting")
-            return redirect(url_for('learn', session_id=existing_learning.id))
         
         # Create new unified content session for each request
         content_session = ContentSession()
