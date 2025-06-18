@@ -22,7 +22,9 @@ class QuizGenerator:
         **Primary Goal:** Analyze the provided YouTube video to generate a high-quality quiz, then enrich the explanations with your knowledge to maximize learning value.
 
         **TASK INSTRUCTIONS:**
-        Analyze this entire YouTube video comprehensively and create {question_count} authentic quiz questions at the **{difficulty}** level.
+        Analyze this entire YouTube video comprehensively and create EXACTLY {question_count} authentic quiz questions at the **{difficulty}** level.
+        
+        **CRITICAL REQUIREMENT:** Your response must contain exactly {question_count} questions - no more, no less. This is mandatory for the {difficulty} difficulty level.
 
         **DIFFICULTY DEFINITIONS:**
         * **Easy:** Questions that test direct recall of facts and key points explicitly stated in the video.
@@ -79,7 +81,9 @@ class QuizGenerator:
         ---
 
         **TASK INSTRUCTIONS:**
-        Generate {question_count} quiz questions at the **{difficulty}** level.
+        Generate EXACTLY {question_count} quiz questions at the **{difficulty}** level.
+        
+        **CRITICAL REQUIREMENT:** Your response must contain exactly {question_count} questions - no more, no less. This is mandatory for the {difficulty} difficulty level.
 
         **DIFFICULTY-SPECIFIC REQUIREMENTS:**
         * **Easy (Remember/Understand):** Questions testing recall of definitions and facts from the content.
@@ -181,6 +185,7 @@ class QuizGenerator:
                 logging.warning("All questions failed validation.")
                 return None
 
+            logging.info(f"Generated {len(validated_questions)} questions from API response")
             return validated_questions
 
         except json.JSONDecodeError as e:
@@ -223,9 +228,11 @@ class QuizGenerator:
 
     def _get_question_count(self, difficulty: str) -> int:
         """Get the number of questions to generate based on difficulty."""
+        # Normalize difficulty to title case for consistent lookup
+        difficulty_normalized = difficulty.lower().title()
         return {
             'Easy': 6,
             'Medium': 8,
             'Hard': 10,
             'Advanced': 12
-        }.get(difficulty, 8)
+        }.get(difficulty_normalized, 8)
