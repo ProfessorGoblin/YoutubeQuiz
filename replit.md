@@ -88,7 +88,7 @@ The application is configured for cloud deployment with:
 
 ```
 Changelog:
-- June 18, 2025. Added dual meme loading screen - switches between typing cat and finals week memes after 10 seconds
+- June 18, 2025. Added dual meme loading screen - switches between typing cat and finals week memes after 5 seconds, updated timing to 5-10 seconds
 - June 18, 2025. Added loading screen with meme during content generation for better UX
 - June 18, 2025. Increased quiz character limit to 100K characters matching learning content
 - June 18, 2025. Switched learning content generation from Perplexity to Gemini API for better reliability

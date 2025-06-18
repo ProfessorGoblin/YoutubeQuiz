@@ -33,7 +33,7 @@
                      id="progressBar">
                 </div>
             </div>
-            <small class="text-white-50 mt-2 d-block">This usually takes 30-60 seconds</small>
+            <small class="text-white-50 mt-2 d-block">This usually takes 5-10 seconds</small>
         </div>
     </div>
 </div>
@@ -56,10 +56,10 @@ document.addEventListener('DOMContentLoaded', function() {
     let messageIndex = 0;
     let progress = 0;
     
-    // Switch to second meme after 10 seconds
+    // Switch to second meme after 5 seconds
     setTimeout(() => {
         memeImage.src = 'https://media.giphy.com/media/mRh4cLIYhrs9G/giphy.gif';
-    }, 10000);
+    }, 5000);
     
     // Update progress and messages
     const updateProgress = () => {
