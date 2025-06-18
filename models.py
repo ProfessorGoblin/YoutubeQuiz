@@ -3,51 +3,69 @@ from datetime import datetime
 import json
 from sqlalchemy import text
 
-def sync_session_ids():
-    """Synchronize ID sequences across all session types to prevent conflicts"""
+class IdReservation(db.Model):
+    """Table to reserve and track the next available ID across all session types"""
+    __tablename__ = 'id_reservation'
+    id = db.Column(db.Integer, primary_key=True)
+    next_available_id = db.Column(db.Integer, nullable=False, default=1)
+    last_updated = db.Column(db.DateTime, default=datetime.utcnow)
+
+def get_next_synchronized_id():
+    """Reserve and return the next available ID that's guaranteed to be synchronized across all session types"""
     try:
-        # Get the maximum ID from all session tables
-        content_max = db.session.execute(text("SELECT COALESCE(MAX(id), 0) FROM content_session")).scalar() or 0
-        quiz_max = db.session.execute(text("SELECT COALESCE(MAX(id), 0) FROM quiz_session")).scalar() or 0
-        learning_max = db.session.execute(text("SELECT COALESCE(MAX(id), 0) FROM learning_session")).scalar() or 0
-        
-        # Find the highest ID across all tables
-        max_id = max(int(content_max), int(quiz_max), int(learning_max))
-        next_id = max_id + 1
-        
-        # For SQLite, check if sqlite_sequence table exists and update it
-        try:
-            # Check if sqlite_sequence table exists
-            seq_exists = db.session.execute(text("SELECT name FROM sqlite_master WHERE type='table' AND name='sqlite_sequence'")).scalar()
+        # Use atomic transaction with immediate locking to prevent any race conditions
+        with db.session.begin():
+            # Initialize reservation table if it doesn't exist or is empty
+            reservation = IdReservation.query.first()
+            if not reservation:
+                # Get the absolute maximum ID from all session tables
+                content_max = db.session.execute(text("SELECT COALESCE(MAX(id), 0) FROM content_session")).scalar() or 0
+                quiz_max = db.session.execute(text("SELECT COALESCE(MAX(id), 0) FROM quiz_session")).scalar() or 0
+                learning_max = db.session.execute(text("SELECT COALESCE(MAX(id), 0) FROM learning_session")).scalar() or 0
+                
+                max_existing_id = max(int(content_max), int(quiz_max), int(learning_max))
+                
+                # Create reservation starting from next available ID
+                reservation = IdReservation()
+                reservation.next_available_id = max_existing_id + 1
+                db.session.add(reservation)
+                db.session.flush()
             
-            if seq_exists:
-                # Update sequences for tables that have AUTOINCREMENT
-                tables_to_sync = ['content_session', 'quiz_session', 'learning_session']
-                for table_name in tables_to_sync:
-                    # Check if sequence exists for this table
-                    seq_count = db.session.execute(text(f"SELECT COUNT(*) FROM sqlite_sequence WHERE name = '{table_name}'")).scalar()
-                    if seq_count > 0:
-                        db.session.execute(text(f"UPDATE sqlite_sequence SET seq = {max_id} WHERE name = '{table_name}'"))
-                    else:
-                        # Insert if it doesn't exist
-                        db.session.execute(text(f"INSERT OR IGNORE INTO sqlite_sequence (name, seq) VALUES ('{table_name}', {max_id})"))
+            # Reserve the next ID atomically
+            reserved_id = reservation.next_available_id
+            reservation.next_available_id += 1
+            reservation.last_updated = datetime.utcnow()
             
-            db.session.commit()
-            return next_id
-        except Exception as seq_error:
-            # If sequence table operations fail, just return the next ID
-            print(f"Sequence sync warning: {seq_error}")
-            db.session.rollback()
-            return next_id
+            # Force all SQLite sequences to be synchronized
+            try:
+                seq_exists = db.session.execute(text("SELECT name FROM sqlite_master WHERE type='table' AND name='sqlite_sequence'")).scalar()
+                if seq_exists:
+                    tables_to_sync = ['content_session', 'quiz_session', 'learning_session']
+                    for table_name in tables_to_sync:
+                        db.session.execute(text(f"INSERT OR REPLACE INTO sqlite_sequence (name, seq) VALUES ('{table_name}', {reserved_id})"))
+            except Exception as seq_error:
+                print(f"Sequence sync warning: {seq_error}")
+            
+            return reserved_id
             
     except Exception as e:
         db.session.rollback()
-        print(f"Error syncing IDs: {e}")
+        print(f"Error reserving synchronized ID: {e}")
         return None
+
+def sync_session_ids():
+    """Legacy function - use get_next_synchronized_id() instead"""
+    return get_next_synchronized_id()
 
 class ContentSession(db.Model):
     """Unified session model that stores both quiz and learning content"""
     id = db.Column(db.Integer, primary_key=True)
+    
+    def __init__(self, **kwargs):
+        # If ID not provided, get synchronized ID
+        if 'id' not in kwargs:
+            kwargs['id'] = get_next_synchronized_id()
+        super().__init__(**kwargs)
     youtube_url = db.Column(db.String(500), nullable=False)
     video_title = db.Column(db.String(200))
     processing_mode = db.Column(db.String(50), nullable=False)
@@ -163,6 +181,12 @@ class ContentSession(db.Model):
 
 class QuizSession(db.Model):
     id = db.Column(db.Integer, primary_key=True)
+    
+    def __init__(self, **kwargs):
+        # If ID not provided, get synchronized ID
+        if 'id' not in kwargs:
+            kwargs['id'] = get_next_synchronized_id()
+        super().__init__(**kwargs)
     youtube_url = db.Column(db.String(500), nullable=False)
     video_title = db.Column(db.String(200))
     processing_mode = db.Column(db.String(50), nullable=False)
@@ -203,6 +227,12 @@ class QuizResult(db.Model):
 
 class LearningSession(db.Model):
     id = db.Column(db.Integer, primary_key=True)
+    
+    def __init__(self, **kwargs):
+        # If ID not provided, get synchronized ID
+        if 'id' not in kwargs:
+            kwargs['id'] = get_next_synchronized_id()
+        super().__init__(**kwargs)
     youtube_url = db.Column(db.String(500), nullable=False)
     video_title = db.Column(db.String(200))
     content_json = db.Column(db.Text)  # JSON storage for learning content

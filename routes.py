@@ -1,6 +1,6 @@
 from flask import render_template, request, redirect, url_for, flash, session, jsonify
 from app import app, db
-from models import ContentSession, QuizSession, QuizResult, LearningSession, sync_session_ids
+from models import ContentSession, QuizSession, QuizResult, LearningSession, sync_session_ids, get_next_synchronized_id
 from youtube_processor import YouTubeProcessor
 from quiz_generator import QuizGenerator
 from learning_generator import LearningGenerator
