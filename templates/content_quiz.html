@@ -85,7 +85,8 @@
                         <div id="learnContentBody">
                             <div class="text-center py-5">
                                 <div class="spinner-border text-primary mb-3"></div>
-                                <p>Loading learning content...</p>
+                                <p>Generating learning content...</p>
+                                <small class="text-muted">This may take 5-10 seconds</small>
                             </div>
                         </div>
                     </div>
@@ -300,8 +301,8 @@ function showLearnMode() {
 function loadLearningContent() {
     const learnBody = document.getElementById('learnContentBody');
     if (learnBody.innerHTML.includes('Loading learning content...')) {
-        // Fetch learning content via AJAX with proper headers
-        fetch('/content/learning/{{ content_session.id }}', {
+        // Always fetch fresh learning content with force parameter
+        fetch('/content/learning/{{ content_session.id }}?fresh=true', {
             headers: {
                 'X-Requested-With': 'XMLHttpRequest',
                 'Accept': 'text/html'

@@ -519,8 +519,8 @@ def content_learning(session_id):
     try:
         content_session = ContentSession.query.get_or_404(session_id)
         
-        # Generate learning content if not already generated or if retry requested
-        if not content_session.learning_generated or request.args.get('retry') == 'true':
+        # Always generate learning content fresh for now (treating each session as new)
+        if True:  # Force fresh generation for all sessions
             learning_gen = LearningGenerator()
             learning_data = learning_gen.generate_learning_content(content_session.youtube_url)
             
