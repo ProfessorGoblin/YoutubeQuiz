@@ -37,10 +37,9 @@ document.addEventListener('DOMContentLoaded', function() {
             });
     };
     
-    // Check completion every 3 seconds, start after 2 seconds
-    setTimeout(() => {
-        setInterval(checkCompletion, 3000);
-    }, 2000);
+    // Start checking immediately, then every 2 seconds
+    checkCompletion();
+    setInterval(checkCompletion, 2000);
 });
 </script>
 {% endblock %}

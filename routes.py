@@ -353,7 +353,7 @@ def check_quiz_status(session_id):
 
 @app.route('/check-status/learning/<int:session_id>')
 def check_learning_status(session_id):
-    """Check if learning generation is complete"""
+    """Check if learning generation is complete, generate if needed"""
     try:
         content_session = ContentSession.query.get_or_404(session_id)
         
@@ -363,7 +363,37 @@ def check_learning_status(session_id):
                 'redirect_url': url_for('quiz', session_id=session_id) + '?mode=learn'
             })
         else:
-            return jsonify({'complete': False})
+            # Generate learning content in the background
+            try:
+                learning_gen = LearningGenerator()
+                learning_data = learning_gen.generate_learning_content(content_session.youtube_url)
+                
+                if learning_data:
+                    content_session.set_learning_content(learning_data)
+                    content_session.learning_generated = True
+                    
+                    # Store coverage information if available
+                    processor = YouTubeProcessor()
+                    transcript = processor.get_transcript(content_session.youtube_url)
+                    if transcript and hasattr(processor, 'last_transcript_chars'):
+                        content_session.transcript_chars = processor.last_transcript_chars
+                        content_session.transcript_duration = getattr(processor, 'last_transcript_duration', None)
+                        content_session.video_duration = getattr(processor, 'last_video_duration', None)
+                        content_session.learning_chars_used = min(100000, len(transcript))
+                        content_session.quiz_chars_used = min(100000, len(transcript))
+                    
+                    db.session.commit()
+                    
+                    return jsonify({
+                        'complete': True,
+                        'redirect_url': url_for('quiz', session_id=session_id) + '?mode=learn'
+                    })
+                else:
+                    return jsonify({'complete': False, 'error': True})
+                    
+            except Exception as gen_error:
+                logging.error(f"Error generating learning content: {str(gen_error)}")
+                return jsonify({'complete': False, 'error': True})
             
     except Exception as e:
         logging.error(f"Error checking learning status: {str(e)}")
@@ -404,30 +434,7 @@ def generate_learning():
             db.session.add(content_session)
             db.session.commit()
         
-        # Generate learning content if not already generated
-        if not content_session.learning_generated:
-            learning_gen = LearningGenerator()
-            learning_data = learning_gen.generate_learning_content(youtube_url)
-            
-            if not learning_data:
-                flash('Could not generate learning content from video', 'error')
-                return redirect(url_for('index'))
-            
-            content_session.set_learning_content(learning_data)
-            
-            # Store coverage information if available
-            processor = YouTubeProcessor()
-            transcript = processor.get_transcript(youtube_url)
-            if transcript and hasattr(processor, 'last_transcript_chars'):
-                content_session.transcript_chars = processor.last_transcript_chars
-                content_session.transcript_duration = getattr(processor, 'last_transcript_duration', None)
-                content_session.video_duration = getattr(processor, 'last_video_duration', None)
-                content_session.learning_chars_used = min(100000, len(transcript))
-                content_session.quiz_chars_used = min(100000, len(transcript))
-            
-            db.session.commit()
-        
-        # Redirect to loading screen first
+        # Redirect to loading screen immediately, generation happens in background
         return redirect(url_for('loading_learning', session_id=content_session.id))
         
     except Exception as e:
