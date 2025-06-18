@@ -52,51 +52,6 @@ def generate_quiz():
         return redirect(url_for('index'))
 
 # Legacy route removed - now using clean URLs without session IDs
-        
-        # Handle difficulty change if specified in URL
-        if url_difficulty and content_session and url_difficulty.lower() != content_session.difficulty_level.lower():
-            content_session.difficulty_level = url_difficulty.lower()
-            db.session.commit()
-            
-            # Generate quiz for new difficulty if not cached
-            if not content_session.has_quiz_for_difficulty(url_difficulty.lower()):
-                logging.info(f"Generating quiz for new difficulty: {url_difficulty}")
-                quiz_gen = QuizGenerator()
-                questions = quiz_gen.generate_enhanced_direct(content_session.youtube_url, url_difficulty.lower())
-                
-                if questions:
-                    content_session.set_questions(questions, url_difficulty.lower())
-                    db.session.commit()
-                    logging.info(f"Generated {len(questions)} questions for {url_difficulty} difficulty")
-            
-            questions = content_session.get_questions(url_difficulty.lower())
-            
-        # Handle difficulty change for legacy QuizSession
-        elif url_difficulty and not content_session:
-            quiz_session = QuizSession.query.get_or_404(session_id)
-            if url_difficulty.lower() != quiz_session.difficulty_level.lower():
-                # For legacy sessions, create new quiz with different difficulty
-                quiz_gen = QuizGenerator()
-                questions = quiz_gen.generate_enhanced_direct(quiz_session.youtube_url, url_difficulty.lower())
-                
-                if questions:
-                    # Update the session difficulty and questions
-                    quiz_session.difficulty_level = url_difficulty.lower()
-                    quiz_session.set_questions(questions)
-                    db.session.commit()
-                    logging.info(f"Updated legacy session {session_id} to {url_difficulty} with {len(questions)} questions")
-        
-        return render_template('quiz.html', 
-                             quiz_session=quiz_session, 
-                             questions=questions,
-                             video_id=video_id,
-                             learning_content=learning_content,
-                             initial_mode=initial_mode)
-                             
-    except Exception as e:
-        logging.error(f"Error in quiz route: {str(e)}")
-        flash('Quiz session not found', 'error')
-        return redirect(url_for('index'))
 
 @app.route('/submit_quiz/<int:session_id>', methods=['POST'])
 def submit_quiz(session_id):
