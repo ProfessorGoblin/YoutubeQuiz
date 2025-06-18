@@ -64,7 +64,8 @@ def generate_quiz():
         db.session.add(quiz_session)
         db.session.commit()
         
-        return redirect(url_for('quiz', session_id=quiz_session.id) + '?mode=quiz')
+        # Redirect to loading screen first, then process in background
+        return redirect(url_for('loading_quiz', session_id=quiz_session.id))
         
     except Exception as e:
         logging.error(f"Error generating quiz: {str(e)}")
@@ -320,6 +321,54 @@ def internal_error(error):
     return render_template('500.html'), 500
 
 
+@app.route('/loading/quiz/<int:session_id>')
+def loading_quiz(session_id):
+    """Show loading screen while generating quiz content"""
+    session = QuizSession.query.get_or_404(session_id)
+    return render_template('loading.html', session=session, content_type='quiz')
+
+@app.route('/loading/learning/<int:session_id>')
+def loading_learning(session_id):
+    """Show loading screen while generating learning content"""
+    session = ContentSession.query.get_or_404(session_id)
+    return render_template('loading.html', session=session, content_type='learning')
+
+@app.route('/check-status/quiz/<int:session_id>')
+def check_quiz_status(session_id):
+    """Check if quiz generation is complete"""
+    try:
+        quiz_session = QuizSession.query.get_or_404(session_id)
+        
+        if quiz_session.questions_json:
+            return jsonify({
+                'complete': True,
+                'redirect_url': url_for('quiz', session_id=session_id) + '?mode=quiz'
+            })
+        else:
+            return jsonify({'complete': False})
+            
+    except Exception as e:
+        logging.error(f"Error checking quiz status: {str(e)}")
+        return jsonify({'complete': False, 'error': True})
+
+@app.route('/check-status/learning/<int:session_id>')
+def check_learning_status(session_id):
+    """Check if learning generation is complete"""
+    try:
+        content_session = ContentSession.query.get_or_404(session_id)
+        
+        if content_session.learning_generated:
+            return jsonify({
+                'complete': True,
+                'redirect_url': url_for('quiz', session_id=session_id) + '?mode=learn'
+            })
+        else:
+            return jsonify({'complete': False})
+            
+    except Exception as e:
+        logging.error(f"Error checking learning status: {str(e)}")
+        return jsonify({'complete': False, 'error': True})
+
 @app.route('/generate_learning', methods=['POST'])
 def generate_learning():
     """Process YouTube URL and generate learning content"""
@@ -374,12 +423,12 @@ def generate_learning():
                 content_session.transcript_duration = getattr(processor, 'last_transcript_duration', None)
                 content_session.video_duration = getattr(processor, 'last_video_duration', None)
                 content_session.learning_chars_used = min(100000, len(transcript))
-                content_session.quiz_chars_used = min(50000, len(transcript))
+                content_session.quiz_chars_used = min(100000, len(transcript))
             
             db.session.commit()
         
-        # Redirect to quiz page with learn mode active
-        return redirect(url_for('quiz', session_id=content_session.id) + '?mode=learn')
+        # Redirect to loading screen first
+        return redirect(url_for('loading_learning', session_id=content_session.id))
         
     except Exception as e:
         logging.error(f"Error in generate_learning: {str(e)}")

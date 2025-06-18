@@ -86,7 +86,7 @@ class QuizGenerator:
 
         **SOURCE CONTENT (from a video transcript):**
         ---
-        {transcript[:50000]}
+        {transcript[:100000]}
         ---
 
         **TASK INSTRUCTIONS:**

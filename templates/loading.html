@@ -1,0 +1,111 @@
+{% extends "base.html" %}
+
+{% block title %}Generating Content - YouTube Quiz Generator{% endblock %}
+
+{% block content %}
+<div class="container-fluid d-flex flex-column justify-content-center align-items-center min-vh-100" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);">
+    <div class="text-center">
+        <!-- Meme Image -->
+        <div class="mb-4">
+            <img src="https://media4.giphy.com/media/v1.Y2lkPTc5MGI3NjExNnlncG91NXI0eTg3OGloaDBrYnBveGlxeWI5YTRsbmluMjB4aGpkayZlcD12MV9pbnRlcm5hbF9naWZfYnlfaWQmY3Q9Zw/4NrWuucrAOu0U/giphy.gif" 
+                 alt="Loading..." 
+                 style="max-width: 300px; border-radius: 15px; box-shadow: 0 8px 25px rgba(0,0,0,0.3);">
+        </div>
+        
+        <!-- Loading Text -->
+        <div class="text-white mb-4">
+            <h2 class="fw-bold mb-3" id="loadingTitle">Generating Your Content...</h2>
+            <p class="lead" id="loadingSubtext">Analyzing video content with AI</p>
+        </div>
+        
+        <!-- Loading Spinner -->
+        <div class="spinner-border text-white" role="status" style="width: 3rem; height: 3rem;">
+            <span class="visually-hidden">Loading...</span>
+        </div>
+        
+        <!-- Progress Indicator -->
+        <div class="mt-4">
+            <div class="progress" style="height: 8px; width: 300px; background-color: rgba(255,255,255,0.2);">
+                <div class="progress-bar progress-bar-striped progress-bar-animated" 
+                     role="progressbar" 
+                     style="width: 0%; background: linear-gradient(90deg, #ff6b6b, #4ecdc4);"
+                     id="progressBar">
+                </div>
+            </div>
+            <small class="text-white-50 mt-2 d-block">This usually takes 30-60 seconds</small>
+        </div>
+    </div>
+</div>
+
+<script>
+// Progress animation and text rotation
+document.addEventListener('DOMContentLoaded', function() {
+    const progressBar = document.getElementById('progressBar');
+    const loadingTitle = document.getElementById('loadingTitle');
+    const loadingSubtext = document.getElementById('loadingSubtext');
+    
+    const messages = [
+        { title: "Analyzing Video Content...", sub: "Processing transcript with AI" },
+        { title: "Generating Questions...", sub: "Creating personalized quiz" },
+        { title: "Crafting Learning Content...", sub: "Building comprehensive study guide" },
+        { title: "Almost Ready...", sub: "Finalizing your experience" }
+    ];
+    
+    let messageIndex = 0;
+    let progress = 0;
+    
+    // Update progress and messages
+    const updateProgress = () => {
+        progress += Math.random() * 15 + 5;
+        if (progress > 95) progress = 95;
+        
+        progressBar.style.width = progress + '%';
+        
+        if (progress > 25 && messageIndex < 1) {
+            messageIndex = 1;
+            loadingTitle.textContent = messages[messageIndex].title;
+            loadingSubtext.textContent = messages[messageIndex].sub;
+        } else if (progress > 50 && messageIndex < 2) {
+            messageIndex = 2;
+            loadingTitle.textContent = messages[messageIndex].title;
+            loadingSubtext.textContent = messages[messageIndex].sub;
+        } else if (progress > 75 && messageIndex < 3) {
+            messageIndex = 3;
+            loadingTitle.textContent = messages[messageIndex].title;
+            loadingSubtext.textContent = messages[messageIndex].sub;
+        }
+    };
+    
+    // Update every 2 seconds
+    const interval = setInterval(updateProgress, 2000);
+    
+    // Check for completion and redirect
+    const checkCompletion = () => {
+        fetch(window.location.href.replace('/loading/', '/check-status/'))
+            .then(response => response.json())
+            .then(data => {
+                if (data.complete) {
+                    clearInterval(interval);
+                    progressBar.style.width = '100%';
+                    loadingTitle.textContent = "Complete!";
+                    loadingSubtext.textContent = "Redirecting to your content...";
+                    setTimeout(() => {
+                        window.location.href = data.redirect_url;
+                    }, 1000);
+                }
+            })
+            .catch(() => {
+                // If check fails, redirect after 60 seconds
+                setTimeout(() => {
+                    window.location.href = '/';
+                }, 60000);
+            });
+    };
+    
+    // Check completion every 3 seconds
+    setTimeout(() => {
+        setInterval(checkCompletion, 3000);
+    }, 5000);
+});
+</script>
+{% endblock %}
