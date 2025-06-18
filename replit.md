@@ -88,7 +88,8 @@ The application is configured for cloud deployment with:
 
 ```
 Changelog:
-- June 18, 2025. MAJOR FIX: Implemented comprehensive ID synchronization across all session types to prevent conflicts
+- June 18, 2025. REVERTED: Removed ID synchronization system that caused Method Not Allowed errors
+- June 18, 2025. Simplified to natural auto-increment IDs with conflict resolution for overlapping session IDs
 - June 18, 2025. Added proactive session creation to eliminate 404 errors and infinite loops
 - June 18, 2025. Removed broken video sessions causing endless generation failures
 - June 18, 2025. VERIFIED FIX: Database corruption completely resolved with comprehensive testing using 3 videos
