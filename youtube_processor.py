@@ -37,9 +37,28 @@ class YouTubeProcessor:
                 logging.error("Could not extract video ID from URL")
                 return None
             
+            # Get video info to check duration
+            video_info = self.get_video_info(youtube_url)
+            video_duration = video_info.get('duration', 'Unknown') if video_info else 'Unknown'
+            
             # Try to get transcript using youtube-transcript-api
             try:
                 transcript_list = YouTubeTranscriptApi.get_transcript(video_id)
+                
+                # Calculate transcript coverage
+                if transcript_list:
+                    first_timestamp = transcript_list[0]['start']
+                    last_entry = transcript_list[-1]
+                    last_timestamp = last_entry['start'] + last_entry.get('duration', 0)
+                    transcript_duration = last_timestamp - first_timestamp
+                    
+                    logging.info(f"Transcript coverage: {transcript_duration:.1f}s, Video duration: {video_duration}")
+                    logging.info(f"Transcript entries: {len(transcript_list)}")
+                    
+                    # Calculate coverage percentage if video duration is available
+                    if video_duration != 'Unknown' and isinstance(video_duration, (int, float)):
+                        coverage_percent = (transcript_duration / video_duration) * 100
+                        logging.info(f"Transcript coverage: {coverage_percent:.1f}% of video duration")
                 
                 # Combine all transcript entries into a single text
                 transcript_text = " ".join([entry['text'] for entry in transcript_list])
@@ -47,7 +66,12 @@ class YouTubeProcessor:
                 # Clean up the transcript
                 transcript_text = transcript_text.replace('\n', ' ').strip()
                 
+                # Count words and estimate tokens
+                word_count = len(transcript_text.split())
+                estimated_tokens = int(word_count * 1.3)  # Rough estimate: 1 token ≈ 0.75 words
+                
                 logging.info(f"Successfully extracted transcript for video {video_id}")
+                logging.info(f"Transcript stats: {len(transcript_text)} chars, {word_count} words, ~{estimated_tokens} tokens")
                 return transcript_text
                 
             except Exception as transcript_error:
@@ -61,8 +85,27 @@ class YouTubeProcessor:
                     for transcript in transcript_list:
                         if transcript.language_code.startswith('en'):
                             transcript_data = transcript.fetch()
+                            
+                            # Calculate coverage for auto-generated transcript
+                            if transcript_data:
+                                first_timestamp = transcript_data[0]['start']
+                                last_entry = transcript_data[-1]
+                                last_timestamp = last_entry['start'] + last_entry.get('duration', 0)
+                                transcript_duration = last_timestamp - first_timestamp
+                                
+                                logging.info(f"Auto-generated transcript coverage: {transcript_duration:.1f}s, Entries: {len(transcript_data)}")
+                                if video_duration != 'Unknown' and isinstance(video_duration, (int, float)):
+                                    coverage_percent = (transcript_duration / video_duration) * 100
+                                    logging.info(f"Auto-generated transcript coverage: {coverage_percent:.1f}% of video duration")
+                            
                             transcript_text = " ".join([entry['text'] for entry in transcript_data])
                             transcript_text = transcript_text.replace('\n', ' ').strip()
+                            
+                            # Count words and estimate tokens for auto-generated
+                            word_count = len(transcript_text.split())
+                            estimated_tokens = int(word_count * 1.3)
+                            logging.info(f"Auto-generated transcript stats: {len(transcript_text)} chars, {word_count} words, ~{estimated_tokens} tokens")
+                            
                             logging.info(f"Successfully extracted auto-generated English transcript for video {video_id}")
                             return transcript_text
                     

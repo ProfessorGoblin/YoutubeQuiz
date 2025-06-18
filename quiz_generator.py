@@ -66,6 +66,11 @@ class QuizGenerator:
         }}
         """
 
+        # Count tokens in the prompt for direct video analysis
+        prompt_words = len(prompt.split())
+        estimated_prompt_tokens = int(prompt_words * 1.3)
+        logging.info(f"Direct video analysis prompt: {len(prompt)} chars, {prompt_words} words, ~{estimated_prompt_tokens} tokens")
+        
         return self._generate_quiz_with_video(prompt, youtube_url)
 
     def generate_from_transcript(self, transcript: str,
@@ -115,6 +120,11 @@ class QuizGenerator:
         }}
         """
 
+        # Count tokens in the prompt
+        prompt_words = len(prompt.split())
+        estimated_prompt_tokens = int(prompt_words * 1.3)
+        logging.info(f"Quiz generation prompt: {len(prompt)} chars, {prompt_words} words, ~{estimated_prompt_tokens} tokens")
+        
         return self._generate_quiz_from_text(prompt)
 
     # ... (The rest of the class methods remain unchanged) ...
