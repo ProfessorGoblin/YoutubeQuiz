@@ -401,7 +401,11 @@
                             </div>
                             <div class="section-content markdown-content">
                                 <div id="learning-content-container">
-                                    {{ learning_content.raw_content | safe }}
+                                    {% if learning_content.get('processed_content') %}
+                                        {{ learning_content.processed_content | safe }}
+                                    {% else %}
+                                        {{ learning_content.raw_content | safe }}
+                                    {% endif %}
                                 </div>
                             </div>
                             <div class="action-buttons">
