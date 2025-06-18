@@ -47,7 +47,9 @@ class ContentSession(db.Model):
     def has_quiz_for_difficulty(self, difficulty):
         """Check if quiz exists for specific difficulty"""
         cache = self.get_quiz_cache()
-        return difficulty in cache and len(cache[difficulty]) > 0
+        has_cache = difficulty in cache and len(cache[difficulty]) > 0
+        print(f"DEBUG: Checking cache for difficulty '{difficulty}': cache={cache}, has_cache={has_cache}")
+        return has_cache
     
     def get_learning_content(self):
         """Parse learning content from JSON"""

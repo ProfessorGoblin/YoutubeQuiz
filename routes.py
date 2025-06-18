@@ -256,7 +256,9 @@ def content_quiz(session_id, difficulty=None):
         current_difficulty = content_session.difficulty_level
         
         # Check if quiz exists for current difficulty level
+        logging.info(f"Checking cache for session {session_id}, difficulty: {current_difficulty}")
         if not content_session.has_quiz_for_difficulty(current_difficulty):
+            logging.info(f"Cache miss - generating new quiz for difficulty: {current_difficulty}")
             processor = YouTubeProcessor()
             quiz_gen = QuizGenerator()
             
@@ -277,6 +279,8 @@ def content_quiz(session_id, difficulty=None):
             
             content_session.set_questions(questions, current_difficulty)
             db.session.commit()
+        else:
+            logging.info(f"Cache hit - using cached quiz for difficulty: {current_difficulty}")
         
         # Get quiz questions for current difficulty
         questions = content_session.get_questions(current_difficulty)
