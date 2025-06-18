@@ -395,14 +395,28 @@ async function switchDifficulty(difficulty, sessionId) {
         return;
     }
     
-    // Show loading spinner on clicked button
+    // Reset all difficulty buttons first
+    document.querySelectorAll('.difficulty-badge').forEach(badge => {
+        badge.classList.remove('active', 'btn-secondary');
+        badge.classList.add('btn-outline-secondary');
+        badge.disabled = false;
+        const text = badge.querySelector('.difficulty-text');
+        const spinner = badge.querySelector('.difficulty-spinner');
+        if (text) text.style.display = 'inline';
+        if (spinner) spinner.style.display = 'none';
+    });
+    
+    // Highlight clicked button and show loading
     const clickedButton = document.querySelector(`[data-difficulty="${difficulty}"]`);
+    clickedButton.classList.remove('btn-outline-secondary');
+    clickedButton.classList.add('btn-secondary', 'active');
+    clickedButton.disabled = true;
+    
     const difficultyText = clickedButton.querySelector('.difficulty-text');
     const difficultySpinner = clickedButton.querySelector('.difficulty-spinner');
     
     difficultyText.style.display = 'none';
     difficultySpinner.style.display = 'inline-block';
-    clickedButton.disabled = true;
     
     try {
         // Check if quiz is cached for this difficulty

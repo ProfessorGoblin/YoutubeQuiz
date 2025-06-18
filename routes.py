@@ -432,14 +432,24 @@ def content_learning(session_id):
 def quiz_cache_status(session_id, difficulty):
     """Check if quiz exists for specific difficulty level"""
     try:
-        content_session = ContentSession.query.get_or_404(session_id)
-        has_cache = content_session.has_quiz_for_difficulty(difficulty)
+        # Check both ContentSession and QuizSession for compatibility
+        content_session = ContentSession.query.get(session_id)
         
-        return {
+        if content_session:
+            has_cache = content_session.has_quiz_for_difficulty(difficulty)
+        else:
+            # For legacy quiz sessions, check if current difficulty matches
+            quiz_session = QuizSession.query.get(session_id)
+            if quiz_session and quiz_session.difficulty_level.lower() == difficulty.lower():
+                has_cache = True
+            else:
+                has_cache = False
+        
+        return jsonify({
             'has_cache': has_cache,
             'difficulty': difficulty,
             'session_id': session_id
-        }
+        })
     except Exception as e:
         logging.error(f"Error checking quiz cache status: {str(e)}")
-        return {'error': 'Failed to check cache status'}, 500
+        return jsonify({'error': 'Failed to check cache status', 'has_cache': False}), 500
