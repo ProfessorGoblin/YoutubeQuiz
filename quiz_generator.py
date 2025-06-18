@@ -4,7 +4,9 @@ import json
 import logging
 from typing import List, Dict, Optional
 
+
 class QuizGenerator:
+
     def __init__(self):
         """Initialize QuizGenerator with Gemini API"""
         api_key = os.getenv("GEMINI_API_KEY")
@@ -13,7 +15,8 @@ class QuizGenerator:
         genai.configure(api_key=api_key)
         self.model = genai.GenerativeModel('gemini-1.5-flash')
 
-    def generate_from_video_direct(self, youtube_url: str, difficulty: str) -> Optional[List[Dict]]:
+    def generate_from_video_direct(self, youtube_url: str,
+                                   difficulty: str) -> Optional[List[Dict]]:
         """Generate quiz directly from video analysis, enriching it with external knowledge."""
 
         question_count = self._get_question_count(difficulty)
@@ -22,7 +25,7 @@ class QuizGenerator:
         **Primary Goal:** Analyze the provided YouTube video to generate a high-quality quiz, then enrich the explanations with your knowledge to maximize learning value.
 
         **TASK INSTRUCTIONS:**
-        Analyze this entire YouTube video comprehensively and create EXACTLY {question_count} authentic quiz questions at the **{difficulty}** level.
+        Analyze this entire YouTube video comprehensively and create EXACTLY {question_count} authentic quiz questions at the **{difficulty}** level. If the video has any incorrect element, do not make a wrong quiz from it. Quiz needs to be learner first and need to complement the video with the right information,
         
         **CRITICAL REQUIREMENT:** Your response must contain exactly {question_count} questions - no more, no less. This is mandatory for the {difficulty} difficulty level.
 
@@ -65,7 +68,8 @@ class QuizGenerator:
 
         return self._generate_quiz_with_video(prompt, youtube_url)
 
-    def generate_from_transcript(self, transcript: str, difficulty: str) -> Optional[List[Dict]]:
+    def generate_from_transcript(self, transcript: str,
+                                 difficulty: str) -> Optional[List[Dict]]:
         """
         Generate quiz from a transcript, but frame all output as if analyzing the original video.
         """
@@ -115,7 +119,8 @@ class QuizGenerator:
 
     # ... (The rest of the class methods remain unchanged) ...
 
-    def generate_enhanced_direct(self, youtube_url: str, difficulty: str) -> Optional[List[Dict]]:
+    def generate_enhanced_direct(self, youtube_url: str,
+                                 difficulty: str) -> Optional[List[Dict]]:
         """
         Generate an enhanced quiz. It prioritizes using a transcript for textual accuracy, 
         but falls back to direct video analysis if a transcript is unavailable.
@@ -126,26 +131,35 @@ class QuizGenerator:
             transcript = processor.get_transcript(youtube_url)
 
             if transcript:
-                logging.info(f"Transcript found for {youtube_url}. Generating quiz from text.")
+                logging.info(
+                    f"Transcript found for {youtube_url}. Generating quiz from text."
+                )
                 return self.generate_from_transcript(transcript, difficulty)
             else:
-                logging.warning(f"No transcript available for {youtube_url}. Falling back to direct video analysis.")
+                logging.warning(
+                    f"No transcript available for {youtube_url}. Falling back to direct video analysis."
+                )
                 return self.generate_from_video_direct(youtube_url, difficulty)
         except ImportError:
-            logging.error("YouTubeProcessor could not be imported. Please ensure youtube_processor.py is available.")
+            logging.error(
+                "YouTubeProcessor could not be imported. Please ensure youtube_processor.py is available."
+            )
             logging.warning("Falling back to direct video analysis.")
             return self.generate_from_video_direct(youtube_url, difficulty)
         except Exception as e:
-            logging.error(f"An error occurred in generate_enhanced_direct: {e}")
+            logging.error(
+                f"An error occurred in generate_enhanced_direct: {e}")
             return None
 
-    def _generate_quiz_with_video(self, prompt: str, youtube_url: str) -> Optional[List[Dict]]:
+    def _generate_quiz_with_video(self, prompt: str,
+                                  youtube_url: str) -> Optional[List[Dict]]:
         """Helper function to call the Gemini API with a YouTube URL."""
         try:
             response = self.model.generate_content([youtube_url, prompt])
             return self._process_and_validate_response(response)
         except Exception as e:
-            logging.error(f"Error generating quiz with video '{youtube_url}': {e}")
+            logging.error(
+                f"Error generating quiz with video '{youtube_url}': {e}")
             return None
 
     def _generate_quiz_from_text(self, prompt: str) -> Optional[List[Dict]]:
@@ -169,7 +183,8 @@ class QuizGenerator:
         try:
             json_text = self._extract_json_from_response(response_text)
             if not json_text:
-                logging.error("Could not extract valid JSON from the response.")
+                logging.error(
+                    "Could not extract valid JSON from the response.")
                 return None
 
             quiz_data = json.loads(json_text)
@@ -179,34 +194,45 @@ class QuizGenerator:
                 logging.error("No 'questions' array found in the parsed JSON.")
                 return None
 
-            validated_questions = [q for q in questions if self._validate_question(q)]
+            validated_questions = [
+                q for q in questions if self._validate_question(q)
+            ]
 
             if not validated_questions:
                 logging.warning("All questions failed validation.")
                 return None
 
-            logging.info(f"Generated {len(validated_questions)} questions from API response")
+            logging.info(
+                f"Generated {len(validated_questions)} questions from API response"
+            )
             return validated_questions
 
         except json.JSONDecodeError as e:
-            logging.error(f"JSON parsing failed: {e}. Response text was: {response_text}")
+            logging.error(
+                f"JSON parsing failed: {e}. Response text was: {response_text}"
+            )
             return None
 
     def _validate_question(self, q: Dict) -> bool:
         """Validate the structure and content of a single question dictionary."""
         if not isinstance(q, dict): return False
-        required_fields = ['question', 'options', 'correct_answer', 'explanation']
+        required_fields = [
+            'question', 'options', 'correct_answer', 'explanation'
+        ]
         if not all(field in q for field in required_fields):
             logging.warning(f"Invalid question format, missing fields: {q}")
             return False
 
         options = q.get('options', {})
-        if not isinstance(options, dict) or list(options.keys()) != ['A', 'B', 'C', 'D']:
-             logging.warning(f"Invalid options format: {options}")
-             return False
+        if not isinstance(options, dict) or list(
+                options.keys()) != ['A', 'B', 'C', 'D']:
+            logging.warning(f"Invalid options format: {options}")
+            return False
 
         if q.get('correct_answer') not in options:
-            logging.warning(f"Correct answer '{q.get('correct_answer')}' not in options: {list(options.keys())}")
+            logging.warning(
+                f"Correct answer '{q.get('correct_answer')}' not in options: {list(options.keys())}"
+            )
             return False
         return True
 
@@ -216,7 +242,7 @@ class QuizGenerator:
         end_index = text.rfind('}')
 
         if start_index != -1 and end_index != -1 and end_index > start_index:
-            return text[start_index:end_index+1]
+            return text[start_index:end_index + 1]
 
         import re
         match = re.search(r'```json\s*(\{.*?\})\s*```', text, re.DOTALL)
