@@ -4,6 +4,7 @@ from models import ContentSession, QuizSession, QuizResult, LearningSession
 from youtube_processor import YouTubeProcessor
 from quiz_generator import QuizGenerator
 from learning_generator import LearningGenerator
+from markdown_processor import process_markdown_content
 import logging
 
 @app.route('/')
@@ -308,6 +309,11 @@ def content_learning(session_id):
         
         # Get learning content
         learning_content = content_session.get_learning_content()
+        
+        # Process markdown content for proper rendering
+        if learning_content and learning_content.get('raw_content'):
+            processed_content = process_markdown_content(learning_content['raw_content'])
+            learning_content['processed_content'] = processed_content
         
         # Extract video ID for embedding
         processor = YouTubeProcessor()
