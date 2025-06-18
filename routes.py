@@ -1,8 +1,9 @@
 from flask import render_template, request, redirect, url_for, flash, session, jsonify
 from app import app, db
-from models import QuizSession, QuizResult
+from models import QuizSession, QuizResult, LearningSession
 from youtube_processor import YouTubeProcessor
 from quiz_generator import QuizGenerator
+from learning_generator import LearningGenerator
 import logging
 
 @app.route('/')
@@ -163,3 +164,61 @@ def not_found_error(error):
 def internal_error(error):
     db.session.rollback()
     return render_template('500.html'), 500
+
+
+@app.route('/generate_learning', methods=['POST'])
+def generate_learning():
+    """Process YouTube URL and generate learning content"""
+    try:
+        youtube_url = request.form.get('youtube_url')
+        
+        if not youtube_url:
+            flash('Please provide a YouTube URL', 'error')
+            return redirect(url_for('index'))
+        
+        # Generate learning content
+        learning_gen = LearningGenerator()
+        learning_data = learning_gen.generate_learning_content(youtube_url)
+        
+        if not learning_data:
+            flash('Could not generate learning content from video', 'error')
+            return redirect(url_for('index'))
+        
+        # Create learning session
+        learning_session = LearningSession(
+            youtube_url=youtube_url,
+            video_title=learning_data.get('video_info', {}).get('title', 'YouTube Video'),
+        )
+        learning_session.set_content(learning_data)
+        
+        db.session.add(learning_session)
+        db.session.commit()
+        
+        return redirect(url_for('learn', session_id=learning_session.id))
+        
+    except Exception as e:
+        logging.error(f"Error in generate_learning: {str(e)}")
+        flash('An error occurred while generating learning content', 'error')
+        return redirect(url_for('index'))
+
+
+@app.route('/learn/<int:session_id>')
+def learn(session_id):
+    """Display learning content"""
+    try:
+        learning_session = LearningSession.query.get_or_404(session_id)
+        learning_content = learning_session.get_content()
+        
+        # Extract video ID for embedding
+        processor = YouTubeProcessor()
+        video_id = processor._extract_video_id(learning_session.youtube_url)
+        
+        return render_template('learn.html', 
+                             learning_session=learning_session,
+                             learning_content=learning_content,
+                             video_id=video_id)
+        
+    except Exception as e:
+        logging.error(f"Error displaying learning content: {str(e)}")
+        flash('Learning session not found', 'error')
+        return redirect(url_for('index'))

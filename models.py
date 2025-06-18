@@ -40,3 +40,24 @@ class QuizResult(db.Model):
     def set_user_answers(self, answers):
         """Store user answers as JSON"""
         self.user_answers = json.dumps(answers)
+
+
+class LearningSession(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    youtube_url = db.Column(db.String(500), nullable=False)
+    video_title = db.Column(db.String(200))
+    content_json = db.Column(db.Text)  # JSON storage for learning content
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    
+    def get_content(self):
+        """Parse learning content from JSON"""
+        if self.content_json:
+            try:
+                return json.loads(self.content_json)
+            except json.JSONDecodeError:
+                return {}
+        return {}
+    
+    def set_content(self, content):
+        """Store learning content as JSON"""
+        self.content_json = json.dumps(content)
