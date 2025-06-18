@@ -410,29 +410,22 @@ def generate_learning():
             flash('Please provide a YouTube URL', 'error')
             return redirect(url_for('index'))
         
-        # Check for existing content session
-        content_session = ContentSession.query.filter_by(
-            youtube_url=youtube_url,
-            difficulty_level=difficulty_level
-        ).first()
+        # Process YouTube video
+        processor = YouTubeProcessor()
+        video_info = processor.get_video_info(youtube_url)
         
-        if not content_session:
-            # Process YouTube video
-            processor = YouTubeProcessor()
-            video_info = processor.get_video_info(youtube_url)
-            
-            if not video_info:
-                flash('Invalid YouTube URL or video not accessible', 'error')
-                return redirect(url_for('index'))
-            
-            # Create new unified content session
-            content_session = ContentSession()
-            content_session.youtube_url = youtube_url
-            content_session.video_title = video_info.get('title', 'Unknown')
-            content_session.processing_mode = 'enhanced_direct'
-            content_session.difficulty_level = difficulty_level
-            db.session.add(content_session)
-            db.session.commit()
+        if not video_info:
+            flash('Invalid YouTube URL or video not accessible', 'error')
+            return redirect(url_for('index'))
+        
+        # Create new unified content session for each request
+        content_session = ContentSession()
+        content_session.youtube_url = youtube_url
+        content_session.video_title = video_info.get('title', 'Unknown')
+        content_session.processing_mode = 'enhanced_direct'
+        content_session.difficulty_level = difficulty_level
+        db.session.add(content_session)
+        db.session.commit()
         
         # Redirect to loading screen immediately, generation happens in background
         return redirect(url_for('loading_learning', session_id=content_session.id))
