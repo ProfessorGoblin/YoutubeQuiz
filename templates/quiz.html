@@ -99,10 +99,10 @@
             <!-- Mode Tabs - Positioned above quiz content -->
             <div class="mode-tabs-container mb-3" style="background: white; padding: 1rem; border-bottom: 1px solid #e9ecef;">
                 <div class="d-flex gap-2">
-                    <button class="btn btn-outline-primary mode-tab" onclick="showLearnMode()">
+                    <button class="btn btn-outline-primary mode-tab">
                         <i class="fas fa-book-open me-2"></i>Learn
                     </button>
-                    <button class="btn btn-primary mode-tab active" onclick="showQuizMode()">
+                    <button class="btn btn-primary mode-tab active">
                         <i class="fas fa-question-circle me-2"></i>Quiz
                     </button>
                 </div>
@@ -574,16 +574,18 @@ function showLearnMode() {
         tab.classList.add('btn-outline-primary');
     });
     
-    // Find and activate the Learn button
-    const learnButton = document.querySelector('.mode-tab[onclick="showLearnMode()"]');
-    if (learnButton) {
-        learnButton.classList.remove('btn-outline-primary');
-        learnButton.classList.add('btn-primary', 'active');
+    // Update tab buttons using first/last child approach
+    const tabs = document.querySelectorAll('.mode-tab');
+    if (tabs.length >= 2) {
+        tabs[0].classList.remove('btn-outline-primary');
+        tabs[0].classList.add('btn-primary', 'active');
     }
     
     // Show learn content, hide quiz content
-    document.getElementById('learnContent').style.display = 'block';
-    document.getElementById('quizContent').style.display = 'none';
+    const learnContent = document.getElementById('learnContent');
+    const quizContent = document.getElementById('quizContent');
+    if (learnContent) learnContent.style.display = 'block';
+    if (quizContent) quizContent.style.display = 'none';
 }
 
 function showQuizMode() {
@@ -595,16 +597,18 @@ function showQuizMode() {
         tab.classList.add('btn-outline-primary');
     });
     
-    // Find and activate the Quiz button
-    const quizButton = document.querySelector('.mode-tab[onclick="showQuizMode()"]');
-    if (quizButton) {
-        quizButton.classList.remove('btn-outline-primary');
-        quizButton.classList.add('btn-primary', 'active');
+    // Update tab buttons using first/last child approach
+    const tabs = document.querySelectorAll('.mode-tab');
+    if (tabs.length >= 2) {
+        tabs[1].classList.remove('btn-outline-primary');
+        tabs[1].classList.add('btn-primary', 'active');
     }
     
     // Show quiz content, hide learn content
-    document.getElementById('quizContent').style.display = 'block';
-    document.getElementById('learnContent').style.display = 'none';
+    const learnContent = document.getElementById('learnContent');
+    const quizContent = document.getElementById('quizContent');
+    if (quizContent) quizContent.style.display = 'block';
+    if (learnContent) learnContent.style.display = 'none';
 }
 
 document.addEventListener('DOMContentLoaded', function() {
@@ -620,6 +624,7 @@ document.addEventListener('DOMContentLoaded', function() {
     initializeQuizForm();
     
     // Remove mode parameter from URL without refreshing
+    const urlParams = new URLSearchParams(window.location.search);
     if (urlParams.has('mode')) {
         const newUrl = window.location.pathname;
         window.history.replaceState({}, document.title, newUrl);
