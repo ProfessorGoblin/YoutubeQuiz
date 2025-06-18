@@ -901,16 +901,23 @@ function showQuizMode() {
 document.addEventListener('DOMContentLoaded', function() {
     console.log('Quiz page loaded, initializing interactions...');
     
-    // Hide loading overlay after page content is ready
-    setTimeout(() => {
-        const loadingOverlay = document.getElementById('pageLoadingOverlay');
-        if (loadingOverlay) {
+    // Hide loading overlay immediately if content is already loaded
+    const loadingOverlay = document.getElementById('pageLoadingOverlay');
+    const hasQuestions = document.querySelectorAll('.question-card').length > 0;
+    const hasLearningContent = document.querySelector('.markdown-content');
+    
+    if (loadingOverlay && (hasQuestions || hasLearningContent)) {
+        // Content is already available, hide loading immediately
+        loadingOverlay.style.display = 'none';
+    } else if (loadingOverlay) {
+        // Content is still loading, show with timeout
+        setTimeout(() => {
             loadingOverlay.classList.add('fade-out');
             setTimeout(() => {
                 loadingOverlay.style.display = 'none';
             }, 500);
-        }
-    }, 1000); // Small delay to ensure content is ready
+        }, 500);
+    }
     
     // Initialize tab switching
     initializeTabSwitching();
