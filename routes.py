@@ -53,121 +53,46 @@ def generate_quiz():
 def quiz(session_id):
     """Display quiz questions with embedded video and learning content"""
     try:
-        # Try to find in ContentSession first (unified approach)
-        content_session = ContentSession.query.get(session_id)
+        # Try QuizSession first (for quiz generation)
+        quiz_session = QuizSession.query.get(session_id)
         
-        if content_session:
-            # Use unified content session
+        if quiz_session:
+            # Check if quiz is ready
+            if not quiz_session.questions_json:
+                return redirect(url_for('loading_quiz', session_id=session_id))
+            
+            # Quiz is ready, display it
+            questions = quiz_session.get_questions()
+            learning_content = None
+            
+        else:
+            # Try ContentSession for unified approach
+            content_session = ContentSession.query.get(session_id)
+            if not content_session:
+                flash('Session not found', 'error')
+                return redirect(url_for('index'))
+            
             quiz_session = content_session
-            
-            # Generate content in parallel if needed
-            import concurrent.futures
-            import threading
-            
-            learning_data = None
-            questions = None
             
             # Determine what needs to be generated
             need_learning = not content_session.learning_generated
             need_quiz = not content_session.has_quiz_for_difficulty(content_session.difficulty_level)
             
+            # Redirect to loading screen if content is not ready
             if need_learning or need_quiz:
-                logging.info(f"Generating content in parallel - Learning: {need_learning}, Quiz: {need_quiz}")
-                
-                def generate_learning():
-                    if need_learning:
-                        learning_gen = LearningGenerator()
-                        return learning_gen.generate_learning_content(content_session.youtube_url)
-                    return None
-                
-                def generate_quiz():
-                    if need_quiz:
-                        quiz_gen = QuizGenerator()
-                        return quiz_gen.generate_enhanced_direct(content_session.youtube_url, content_session.difficulty_level)
-                    return None
-                
-                # Execute in parallel using ThreadPoolExecutor
-                with concurrent.futures.ThreadPoolExecutor(max_workers=2) as executor:
-                    future_learning = executor.submit(generate_learning) if need_learning else None
-                    future_quiz = executor.submit(generate_quiz) if need_quiz else None
-                    
-                    # Wait for results
-                    if future_learning:
-                        try:
-                            learning_data = future_learning.result(timeout=30)
-                            if learning_data:
-                                content_session.set_learning_content(learning_data)
-                                content_session.learning_generated = True
-                                logging.info(f"Learning content generated and saved for session {session_id}")
-                            else:
-                                logging.warning(f"Failed to generate learning content for session {session_id}")
-                        except Exception as e:
-                            logging.error(f"Error generating learning content: {str(e)}")
-                    
-                    if future_quiz:
-                        try:
-                            questions = future_quiz.result(timeout=30)
-                            if questions:
-                                content_session.set_questions(questions, content_session.difficulty_level)
-                                logging.info(f"Quiz questions generated and saved for session {session_id}")
-                            else:
-                                logging.warning(f"Failed to generate quiz questions for session {session_id}")
-                        except Exception as e:
-                            logging.error(f"Error generating quiz questions: {str(e)}")
-                
-                # Commit all changes at once
-                db.session.commit()
+                if need_quiz:
+                    return redirect(url_for('loading_quiz', session_id=session_id))
+                elif need_learning:
+                    return redirect(url_for('loading_learning', session_id=session_id))
             
             # Get the final data
             questions = content_session.get_questions(content_session.difficulty_level)
             learning_content = content_session.get_learning_content()
             
-            # Process learning content for proper markdown rendering
-            if learning_content and learning_content.get('content'):
-                from markdown_processor import process_markdown_content
-                learning_content['content'] = process_markdown_content(learning_content['content'])
-            
-        else:
-            # Fallback to old QuizSession for existing quizzes
-            quiz_session = QuizSession.query.get_or_404(session_id)
-            questions = quiz_session.get_questions()
-            
-            # Check if we already have learning content stored in LearningSession
-            from models import LearningSession
-            existing_learning = LearningSession.query.filter_by(youtube_url=quiz_session.youtube_url).first()
-            
-            if existing_learning and existing_learning.get_content():
-                learning_content = existing_learning.get_content()
-                logging.info(f"Using existing learning content for session {session_id}")
-            else:
-                # Generate new learning content for legacy quiz sessions
-                logging.info(f"Legacy quiz session {session_id}, generating learning content")
-                learning_gen = LearningGenerator()
-                learning_data = learning_gen.generate_learning_content(quiz_session.youtube_url)
-                
-                if learning_data:
-                    # Process the markdown content for proper display
-                    from markdown_processor import process_markdown_content
-                    if 'content' in learning_data:
-                        learning_data['content'] = process_markdown_content(learning_data['content'])
-                        logging.info(f"Learning content structure: {list(learning_data.keys())}")
-                        logging.info(f"Content length: {len(learning_data['content']) if learning_data['content'] else 0}")
-                    
-                    # Store in LearningSession for future use
-                    if not existing_learning:
-                        new_learning_session = LearningSession()
-                        new_learning_session.youtube_url = quiz_session.youtube_url
-                        new_learning_session.video_title = quiz_session.video_title
-                        new_learning_session.set_content(learning_data)
-                        db.session.add(new_learning_session)
-                        db.session.commit()
-                        logging.info(f"Stored learning content in new LearningSession")
-                    
-                    learning_content = learning_data
-                    logging.info(f"Learning content generated and processed for legacy session {session_id}")
-                else:
-                    learning_content = None
-                    logging.warning(f"Failed to generate learning content for legacy session {session_id}")
+        # Process learning content for proper markdown rendering
+        if learning_content and learning_content.get('content'):
+            from markdown_processor import process_markdown_content
+            learning_content['content'] = process_markdown_content(learning_content['content'])
         
         # Extract video ID for embedding
         processor = YouTubeProcessor()
