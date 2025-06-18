@@ -53,15 +53,9 @@
                     </a>
                 </div>
                 {% endif %}
-            </div>
-        </div>
-        
-        <!-- Content Section (Scrollable Right Panel) -->
-        <div class="col-lg-6">
-            <div class="content-section" style="height: 100vh; overflow-y: auto; padding-right: 15px; padding-top: 1rem;">
-
-                <!-- Mode Tabs -->
-                <div class="mode-tabs mb-4">
+                
+                <!-- Mode Tabs positioned below video -->
+                <div class="mode-tabs mt-3">
                     <div class="d-flex gap-2">
                         <a href="{{ url_for('content_learning', session_id=content_session.id) }}" 
                            class="btn btn-outline-primary mode-tab">
@@ -72,6 +66,12 @@
                         </button>
                     </div>
                 </div>
+            </div>
+        </div>
+        
+        <!-- Content Section (Scrollable Right Panel) -->
+        <div class="col-lg-6">
+            <div class="content-section" style="height: 100vh; overflow-y: auto; padding-right: 15px; padding-top: 1rem;">
 
                 <!-- Quiz Content Container -->
                 <div id="quizContent" class="content-container">
