@@ -44,18 +44,6 @@
                     </iframe>
                 </div>
                 
-                <!-- Mode Tabs positioned directly below video -->
-                <div class="mode-tabs mt-3 mb-3" style="flex-shrink: 0;">
-                    <div class="d-flex gap-2">
-                        <a href="{{ url_for('content_learning', session_id=content_session.id) }}" 
-                           class="btn btn-outline-primary mode-tab">
-                            <i class="fas fa-book-open me-2"></i>Learn
-                        </a>
-                        <button class="btn btn-primary mode-tab active">
-                            <i class="fas fa-question-circle me-2"></i>Quiz
-                        </button>
-                    </div>
-                </div>
                 {% else %}
                 <div class="video-placeholder" style="height: 350px; display: flex; flex-direction: column; justify-content: center; align-items: center; background: #f8f9fa; border-radius: 8px;">
                     <i class="fab fa-youtube display-4 text-muted"></i>
@@ -64,19 +52,6 @@
                         <i class="fas fa-external-link-alt me-1"></i>
                         Open in Youtube
                     </a>
-                </div>
-                
-                <!-- Mode Tabs positioned below video placeholder -->
-                <div class="mode-tabs mt-3 mb-3" style="flex-shrink: 0;">
-                    <div class="d-flex gap-2">
-                        <a href="{{ url_for('content_learning', session_id=content_session.id) }}" 
-                           class="btn btn-outline-primary mode-tab">
-                            <i class="fas fa-book-open me-2"></i>Learn
-                        </a>
-                        <button class="btn btn-primary mode-tab active">
-                            <i class="fas fa-question-circle me-2"></i>Quiz
-                        </button>
-                    </div>
                 </div>
                 {% endif %}
             </div>

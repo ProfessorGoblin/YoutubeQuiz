@@ -412,6 +412,28 @@
         margin-bottom: 0.5rem;
     }
 
+    /* Mode Tab Styling */
+    .mode-tab {
+        font-weight: 500;
+        border-radius: 8px;
+        padding: 0.5rem 1rem;
+        transition: all 0.2s ease;
+        text-decoration: none;
+    }
+
+    .mode-tab.active {
+        background-color: var(--ka-blue) !important;
+        border-color: var(--ka-blue) !important;
+        color: white !important;
+    }
+
+    .mode-tab:hover:not(.active) {
+        background-color: var(--ka-blue);
+        border-color: var(--ka-blue);
+        color: white;
+        text-decoration: none;
+    }
+
     /* Difficulty Selection Styling */
     .difficulty-option {
         padding: 1.5rem 1rem !important;
@@ -564,6 +586,19 @@
         
         <!-- Content Section -->
         <div class="col-lg-6">
+            <!-- Mode Tabs - Positioned above learning content -->
+            <div class="mode-tabs-container mb-3" style="background: white; padding: 1rem; border-bottom: 1px solid #e9ecef;">
+                <div class="d-flex gap-2">
+                    <button class="btn btn-primary mode-tab active">
+                        <i class="fas fa-book-open me-2"></i>Learn
+                    </button>
+                    <a href="{{ url_for('content_quiz', session_id=content_session.id) }}" 
+                       class="btn btn-outline-primary mode-tab">
+                        <i class="fas fa-question-circle me-2"></i>Quiz
+                    </a>
+                </div>
+            </div>
+            
             <div class="content-section">
                 <!-- Content Header with Navigation -->
                 <div class="content-header mb-4">
