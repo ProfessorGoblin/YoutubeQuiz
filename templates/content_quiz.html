@@ -85,8 +85,7 @@
                         <div id="learnContentBody">
                             <div class="text-center py-5">
                                 <div class="spinner-border text-primary mb-3"></div>
-                                <p>Generating learning content...</p>
-                                <small class="text-muted">This may take 5-10 seconds</small>
+                                <p>Loading learning content...</p>
                             </div>
                         </div>
                     </div>
@@ -301,21 +300,23 @@ function showLearnMode() {
 function loadLearningContent() {
     const learnBody = document.getElementById('learnContentBody');
     if (learnBody.innerHTML.includes('Loading learning content...')) {
-        // Always fetch fresh learning content with force parameter
-        fetch('/content/learning/{{ content_session.id }}?fresh=true', {
-            headers: {
-                'X-Requested-With': 'XMLHttpRequest',
-                'Accept': 'text/html'
-            }
-        })
+        // Fetch learning content via AJAX
+        fetch('/content/learning/{{ content_session.id }}')
             .then(response => response.text())
             .then(html => {
-                // Response should already be the content fragment
-                learnBody.innerHTML = html;
+                // Extract just the learning content from the response
+                const parser = new DOMParser();
+                const doc = parser.parseFromString(html, 'text/html');
+                const learningContent = doc.querySelector('.markdown-content');
+                if (learningContent) {
+                    learnBody.innerHTML = learningContent.outerHTML;
+                } else {
+                    learnBody.innerHTML = '<p class="text-muted">Learning content not available.</p>';
+                }
             })
             .catch(error => {
                 console.error('Error loading learning content:', error);
-                learnBody.innerHTML = '<div class="text-center text-danger py-4"><i class="fas fa-exclamation-triangle mb-2"></i><br>Error loading learning content<br><small>Please try again.</small></div>';
+                learnBody.innerHTML = '<p class="text-danger">Error loading learning content. Please try again.</p>';
             });
     }
 }

@@ -7,8 +7,7 @@
     <div class="text-center">
         <!-- Meme Image -->
         <div class="mb-4">
-            <img id="memeImage" 
-                 src="https://media4.giphy.com/media/v1.Y2lkPTc5MGI3NjExNnlncG91NXI0eTg3OGloaDBrYnBveGlxeWI5YTRsbmluMjB4aGpkayZlcD12MV9pbnRlcm5hbF9naWZfYnlfaWQmY3Q9Zw/4NrWuucrAOu0U/giphy.gif" 
+            <img src="https://media4.giphy.com/media/v1.Y2lkPTc5MGI3NjExNnlncG91NXI0eTg3OGloaDBrYnBveGlxeWI5YTRsbmluMjB4aGpkayZlcD12MV9pbnRlcm5hbF9naWZfYnlfaWQmY3Q9Zw/4NrWuucrAOu0U/giphy.gif" 
                  alt="Loading..." 
                  style="max-width: 300px; border-radius: 15px; box-shadow: 0 8px 25px rgba(0,0,0,0.3);">
         </div>
@@ -33,7 +32,7 @@
                      id="progressBar">
                 </div>
             </div>
-            <small class="text-white-50 mt-2 d-block">This usually takes 5-10 seconds</small>
+            <small class="text-white-50 mt-2 d-block">This usually takes 30-60 seconds</small>
         </div>
     </div>
 </div>
@@ -44,22 +43,16 @@ document.addEventListener('DOMContentLoaded', function() {
     const progressBar = document.getElementById('progressBar');
     const loadingTitle = document.getElementById('loadingTitle');
     const loadingSubtext = document.getElementById('loadingSubtext');
-    const memeImage = document.getElementById('memeImage');
     
     const messages = [
         { title: "Analyzing Video Content...", sub: "Processing transcript with AI" },
-        { title: "Generating Questions...", sub: "Creating quiz" },
+        { title: "Generating Questions...", sub: "Creating personalized quiz" },
         { title: "Crafting Learning Content...", sub: "Building comprehensive study guide" },
         { title: "Almost Ready...", sub: "Finalizing your experience" }
     ];
     
     let messageIndex = 0;
     let progress = 0;
-    
-    // Switch to second meme after 5 seconds
-    setTimeout(() => {
-        memeImage.src = 'https://media.giphy.com/media/mRh4cLIYhrs9G/giphy.gif';
-    }, 5000);
     
     // Update progress and messages
     const updateProgress = () => {
@@ -88,14 +81,17 @@ document.addEventListener('DOMContentLoaded', function() {
     
     // Check for completion and redirect
     const checkCompletion = () => {
-        fetch('/check-status')
+        const currentPath = window.location.pathname;
+        const checkUrl = currentPath.replace('/loading/', '/check-status/');
+        
+        fetch(checkUrl)
             .then(response => response.json())
             .then(data => {
                 if (data.complete) {
                     clearInterval(interval);
                     progressBar.style.width = '100%';
                     loadingTitle.textContent = "Complete!";
-                    loadingSubtext.textContent = "Redirecting now...";
+                    loadingSubtext.textContent = "Redirecting to your content...";
                     setTimeout(() => {
                         window.location.href = data.redirect_url;
                     }, 1000);
@@ -109,9 +105,10 @@ document.addEventListener('DOMContentLoaded', function() {
             });
     };
     
-    // Start checking completion immediately, then every 3 seconds
-    checkCompletion();
-    setInterval(checkCompletion, 3000);
+    // Check completion every 3 seconds
+    setTimeout(() => {
+        setInterval(checkCompletion, 3000);
+    }, 5000);
 });
 </script>
 {% endblock %}
