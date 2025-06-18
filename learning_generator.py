@@ -63,51 +63,59 @@ TRANSCRIPT (trimmed for token limit):
 Generate structured, user-facing learning content with *all* of the following sections, in order:
 ---
 
-### 📌 QUICK SUMMARY  
-Write a **2–3 sentence snapshot** that answers "What's this video about and why should I care?".
----
+📌 QUICK SUMMARY
 
+Provide a concise 2–3 sentence overview clearly addressing:
 
-### 🎯 LEARNING OBJECTIVES  
-List **3–5 specific outcomes** in the learner's voice, starting with strong verbs (understand, apply, analyse, create, evaluate).  
-Format as bullet points with **bold headings** followed by explanatory text:
-- **Understand** the core components and architecture of the protocol
-- **Apply** the protocol to integrate AI with external data sources  
-- **Analyse** benefits in real-world scenarios like database analysis
+What is this video primarily about?
 
----
+Why should learners care about it?
 
-## 📘 Learning Content  
-Comprehensive study material generated from the video, with proper section-wise summary. Cover the video thoroughly and complement it with externally available knowledge.
-Format with **bold section headings** followed by bullet-pointed explanations:
-- **What is the Protocol?** Brief introduction and core purpose  
-- **Architecture Components** Key elements and how they work together
-- **Practical Applications** Real-world use cases and examples
+🎯 LEARNING OBJECTIVES
 
----
+List 3–5 actionable objectives in the learner’s voice, starting with strong verbs (e.g., understand, apply, analyze, create, evaluate):
+ Example: 
+Objective 1: Brief explanatory sentence.
 
-### 💡 KEY INSIGHTS  
-Surface **3–6 "aha!" takeaways**—practical, memorable, or counter-intuitive points.  
-Bulleted list; keep each to one crisp sentence.
-Example format for each ouctome:  
-- Title
-- Explainers
+Objective 2: Brief explanatory sentence.
 
----
+Objective 3: Brief explanatory sentence.
 
-### 🔗 FURTHER LEARNING  
-Recommend **3–5 credible resources**. For each:  
-- **Title / one-line descriptor**  
-- **URL**  
-- **Why it matters** (≤ 15 words)
+📘 DETAILED LEARNING CONTENT
 
----
+Generate comprehensive, structured content that thoroughly covers the video material and enriches it with practical context and examples. Use the following guidelines:
 
-#### Formatting Rules  
-- Use clean **Markdown** (### headers, **bold**, bullets).  
-- Keep tone warm, concise, jargon-free (explain terms if you must use them).  
-- Never output raw code artefacts or object references (e.g., `<str object at…>`).  
-- Ensure line breaks between bullets for readability on mobile.
+Core Concepts: Clearly identify and briefly explain each key idea or principle covered in the video.
+
+How It Works: Break down any processes, mechanisms, or frameworks described.
+
+Practical Examples: Provide real-world scenarios or use cases that demonstrate the concepts in action.
+
+💡 KEY INSIGHTS
+
+Highlight 3–6 standout insights that are particularly practical, surprising, or essential for understanding. Format each insight concisely:
+
+Insight Title: One crisp, memorable sentence explanation.
+
+🔗 FURTHER LEARNING
+
+Suggest 3–5 credible, relevant to the video content and latest updated resources to deepen understanding. Format each resource clearly:
+
+Title: One-line descriptor
+
+URL: Provide direct link
+
+Why it matters: Concise rationale (max 15 words)
+
+📝 FORMATTING & TONE RULES
+
+Use clear, structured Markdown formatting (### headers, bold, bullet points).
+
+Maintain a warm, engaging, and concise tone. Avoid jargon; if unavoidable, provide simple explanations.
+
+Ensure spacing between bullet points for easy readability, especially on mobile devices.
+
+Never include raw code, object references, or technical artefacts (e.g., <str object at…>).
 
 """
 
@@ -241,6 +249,24 @@ Recommend **3–5 credible resources**. For each:
             # Skip lines that are just standalone numbers
             if re.match(r'^\s*\d+\s*$', line):
                 continue
+                
+            # Handle existing "Title:" and "Explainers:" prefixes first
+            stripped_line = line.strip()
+            if stripped_line.startswith('Title:'):
+                # Convert "Title: Something" to "**Something**"
+                title_text = stripped_line[6:].strip()
+                cleaned_lines.append(f"**{title_text}**")
+                continue
+            elif stripped_line.startswith('• Explainers:'):
+                # Convert "• Explainers: Something" to "• Something"
+                explainer_text = stripped_line[13:].strip()
+                cleaned_lines.append(f"• {explainer_text}")
+                continue
+            elif stripped_line.startswith('Explainers:'):
+                # Convert "Explainers: Something" to "• Something"
+                explainer_text = stripped_line[11:].strip()
+                cleaned_lines.append(f"• {explainer_text}")
+                continue
 
             # Remove numbering from all lines except those that are clearly lists
             if re.match(r'^\s*\d+\.\s+', line):
@@ -248,9 +274,14 @@ Recommend **3–5 credible resources**. For each:
                 if match:
                     number = int(match.group(1))
                     text = match.group(2)
-                    
+
                     # Check if this is a heading (contains keywords like "What is", "How to", etc.)
-                    if any(keyword in text for keyword in ['What is', 'How does', 'Architecture of', 'Components:', 'Practical Example', 'Ecosystem', 'Future of', 'Key Insights', 'Apply &', 'Further Learning']):
+                    if any(keyword in text for keyword in [
+                            'What is', 'How does', 'Architecture of',
+                            'Components:', 'Practical Example', 'Ecosystem',
+                            'Future of', 'Key Insights', 'Apply &',
+                            'Further Learning'
+                    ]):
                         # This is a heading - remove numbering and make it a proper heading
                         if not text.startswith('#'):
                             cleaned_lines.append(f"## {text}")
@@ -269,13 +300,19 @@ Recommend **3–5 credible resources**. For each:
                     if stripped_line.startswith('#'):
                         cleaned_lines.append(line)
                     # Check if it's a section header without #
-                    elif any(keyword in stripped_line for keyword in ['Learning Objectives', 'Quick Summary', 'CORE CONCEPTS', 'Check Your Understanding', 'Apply & Reflect', 'Further Learning']):
+                    elif any(keyword in stripped_line for keyword in [
+                            'Learning Objectives', 'Quick Summary',
+                            'CORE CONCEPTS', 'Check Your Understanding',
+                            'Apply & Reflect', 'Further Learning'
+                    ]):
                         if not stripped_line.startswith('#'):
                             cleaned_lines.append(f"## {stripped_line}")
                         else:
                             cleaned_lines.append(line)
                     # Regular content - check if it needs to be a bullet point
-                    elif not stripped_line.startswith('•') and not stripped_line.startswith('-') and len(stripped_line) > 20:
+                    elif not stripped_line.startswith(
+                            '•') and not stripped_line.startswith('-') and len(
+                                stripped_line) > 20:
                         # If it's not already a bullet point and seems like content, make it one
                         cleaned_lines.append(f"• {stripped_line}")
                     else:
