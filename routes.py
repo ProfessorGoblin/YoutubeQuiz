@@ -365,6 +365,17 @@ def generate_learning():
                 return redirect(url_for('index'))
             
             content_session.set_learning_content(learning_data)
+            
+            # Store coverage information if available
+            processor = YouTubeProcessor()
+            transcript = processor.get_transcript(youtube_url)
+            if transcript and hasattr(processor, 'last_transcript_chars'):
+                content_session.transcript_chars = processor.last_transcript_chars
+                content_session.transcript_duration = getattr(processor, 'last_transcript_duration', None)
+                content_session.video_duration = getattr(processor, 'last_video_duration', None)
+                content_session.learning_chars_used = min(6000, len(transcript))
+                content_session.quiz_chars_used = min(8000, len(transcript))
+            
             db.session.commit()
         
         # Redirect to quiz page with learn mode active

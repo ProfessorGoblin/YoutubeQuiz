@@ -296,4 +296,31 @@ document.addEventListener('DOMContentLoaded', function() {
     }
 });
 </script>
+
+<!-- Coverage Information -->
+<div class="container mt-4 mb-3">
+    <div class="row">
+        <div class="col-12">
+            <div class="card" style="background: var(--gray-50); border: 1px solid var(--gray-200);">
+                <div class="card-body py-2 px-3">
+                    <small class="text-muted">
+                        <i class="fas fa-info-circle me-1"></i>
+                        <strong>Coverage Info:</strong>
+                        {% if content_session.transcript_chars %}
+                            {% set coverage = content_session.get_coverage_info() %}
+                            Quiz: {{ coverage.quiz_status }} | 
+                            Learning: {{ coverage.learning_status }}
+                            {% if coverage.time_coverage and coverage.time_coverage.video_duration %}
+                                | Transcript covers {{ "%.1f"|format(coverage.time_coverage.video_coverage_percent) }}% of video duration
+                            {% endif %}
+                        {% else %}
+                            Processing coverage information...
+                        {% endif %}
+                    </small>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
 {% endblock %}
