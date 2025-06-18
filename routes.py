@@ -325,13 +325,13 @@ def internal_error(error):
 def loading_quiz(session_id):
     """Show loading screen while generating quiz content"""
     session = QuizSession.query.get_or_404(session_id)
-    return render_template('loading.html', session=session, content_type='quiz')
+    return render_template('loading_simple.html', session=session, content_type='quiz')
 
 @app.route('/loading/learning/<int:session_id>')
 def loading_learning(session_id):
     """Show loading screen while generating learning content"""
     session = ContentSession.query.get_or_404(session_id)
-    return render_template('loading.html', session=session, content_type='learning')
+    return render_template('loading_simple.html', session=session, content_type='learning')
 
 @app.route('/check-status/quiz/<int:session_id>')
 def check_quiz_status(session_id):

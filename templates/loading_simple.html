@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+
+{% block title %}Generating Content - YouTube Quiz Generator{% endblock %}
+
+{% block content %}
+<div class="container-fluid d-flex flex-column justify-content-center align-items-center min-vh-100" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);">
+    <div class="text-center">
+        <!-- Just the Meme -->
+        <div class="mb-4">
+            <img src="https://media4.giphy.com/media/v1.Y2lkPTc5MGI3NjExNnlncG91NXI0eTg3OGloaDBrYnBveGlxeWI5YTRsbmluMjB4aGpkayZlcD12MV9pbnRlcm5hbF9naWZfYnlfaWQmY3Q9Zw/4NrWuucrAOu0U/giphy.gif" 
+                 alt="Loading..." 
+                 style="max-width: 300px; border-radius: 15px; box-shadow: 0 8px 25px rgba(0,0,0,0.3);">
+        </div>
+    </div>
+</div>
+
+<script>
+// Simple redirect after content generation
+document.addEventListener('DOMContentLoaded', function() {
+    // Check for completion and redirect
+    const checkCompletion = () => {
+        const currentPath = window.location.pathname;
+        const checkUrl = currentPath.replace('/loading/', '/check-status/');
+        
+        fetch(checkUrl)
+            .then(response => response.json())
+            .then(data => {
+                if (data.complete) {
+                    window.location.href = data.redirect_url;
+                }
+            })
+            .catch(() => {
+                // If check fails, redirect after 60 seconds
+                setTimeout(() => {
+                    window.location.href = '/';
+                }, 60000);
+            });
+    };
+    
+    // Check completion every 3 seconds, start after 2 seconds
+    setTimeout(() => {
+        setInterval(checkCompletion, 3000);
+    }, 2000);
+});
+</script>
+{% endblock %}

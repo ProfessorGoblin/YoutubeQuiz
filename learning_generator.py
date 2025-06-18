@@ -11,9 +11,8 @@ class LearningGenerator:
         """Initialize LearningGenerator with Gemini API"""
         self.api_key = os.environ.get("GEMINI_API_KEY")
         if not self.api_key:
-            raise ValueError(
-                "GEMINI_API_KEY environment variable is required")
-        
+            raise ValueError("GEMINI_API_KEY environment variable is required")
+
         genai.configure(api_key=self.api_key)
         self.model = genai.GenerativeModel('gemini-1.5-flash')
 
@@ -35,8 +34,7 @@ class LearningGenerator:
                 return None
 
             # Generate learning content using Gemini
-            learning_data = self._generate_with_gemini(
-                transcript, video_info)
+            learning_data = self._generate_with_gemini(transcript, video_info)
 
             if learning_data:
                 # Add video info and transcript metadata
@@ -96,16 +94,6 @@ Highlight 3–6 standout insights that are particularly practical, surprising, o
 
 Insight Title: One crisp, memorable sentence explanation.
 
-🔗 FURTHER LEARNING
-
-Suggest 3–5 credible, relevant to the video content only. Avoid generic content like Merills principles or generic things in AI. Keep the content relevant to the video. Share latest updated resources to deepen understanding. Format each resource clearly:
-
-Title: One-line descriptor
-
-URL: Provide direct link
-
-Why it matters: Concise rationale (max 15 words)
-
 
 """
 
@@ -119,9 +107,10 @@ Why it matters: Concise rationale (max 15 words)
 
             # Parse the structured content
             learning_data = self._parse_learning_content(content)
-            
+
             if not learning_data:
-                logging.error("Failed to parse learning content from Gemini response")
+                logging.error(
+                    "Failed to parse learning content from Gemini response")
                 return None
 
             logging.info("Successfully generated learning content with Gemini")
@@ -136,12 +125,14 @@ Why it matters: Concise rationale (max 15 words)
         try:
             # Debug raw content before cleaning
             print(f"DEBUG: Raw content preview: {repr(content[:500])}")
-            
+
             # Clean the content to remove unwanted numbering artifacts
             cleaned_content = self._clean_content_numbering(content)
-            
+
             # Debug cleaned content
-            print(f"DEBUG: Cleaned content preview: {repr(cleaned_content[:500])}")
+            print(
+                f"DEBUG: Cleaned content preview: {repr(cleaned_content[:500])}"
+            )
 
             # Return structured data with content properly formatted
             learning_data = {
@@ -192,18 +183,23 @@ Why it matters: Concise rationale (max 15 words)
         # Remove "Title:" and "Content:" prefixes from bullet points - handle exact format from Perplexity
         # Match **Title: text** and extract just the text part
         content = re.sub(r'•\s*\*\*Title:\s*([^*]+?)\*\*', r'• \1', content)
-        # Match **Content:** and remove it entirely  
+        # Match **Content:** and remove it entirely
         content = re.sub(r'•\s*\*\*Content:\*\*\s*', '• ', content)
         # Fallback patterns for non-bold versions
         content = re.sub(r'•\s*Title:\s*([^\n]+)', r'• \1', content)
         content = re.sub(r'•\s*Content:\s*', '• ', content)
-        
+
         # Fix learning objectives formatting - remove bold from entire objective text, keep only label bold
-        content = re.sub(r'•\s*\*\*Objective\s+(\d+):\s*(.*?)\*\*', r'• **Objective \1:** \2', content)
-        
+        content = re.sub(r'•\s*\*\*Objective\s+(\d+):\s*(.*?)\*\*',
+                         r'• **Objective \1:** \2', content)
+
         # Handle objectives that might span multiple lines
-        content = re.sub(r'•\s*\*\*Objective\s+(\d+):\*\*\s*(.*?)(?=\n•|\n\n|\Z)', r'• **Objective \1:** \2', content, flags=re.DOTALL)
-        
+        content = re.sub(
+            r'•\s*\*\*Objective\s+(\d+):\*\*\s*(.*?)(?=\n•|\n\n|\Z)',
+            r'• **Objective \1:** \2',
+            content,
+            flags=re.DOTALL)
+
         # Split content into lines for processing
         lines = content.split('\n')
         cleaned_lines = []
