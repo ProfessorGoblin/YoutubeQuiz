@@ -82,31 +82,65 @@ def quiz(session_id):
             # Use unified content session
             quiz_session = content_session
             
-            # Generate learning content if not already generated
-            if not content_session.learning_generated:
-                logging.info(f"Generating learning content for session {session_id}")
-                learning_gen = LearningGenerator()
-                learning_data = learning_gen.generate_learning_content(content_session.youtube_url)
-                
-                if learning_data:
-                    content_session.set_learning_content(learning_data)
-                    content_session.learning_generated = True
-                    db.session.commit()
-                    logging.info(f"Learning content generated and saved for session {session_id}")
-                else:
-                    logging.warning(f"Failed to generate learning content for session {session_id}")
+            # Generate content in parallel if needed
+            import concurrent.futures
+            import threading
             
-            # Get or generate quiz questions for default difficulty
-            if not content_session.has_quiz_for_difficulty(content_session.difficulty_level):
-                logging.info(f"Generating quiz questions for session {session_id}, difficulty: {content_session.difficulty_level}")
-                quiz_gen = QuizGenerator()
-                questions = quiz_gen.generate_enhanced_direct(content_session.youtube_url, content_session.difficulty_level)
-                
-                if questions:
-                    content_session.set_questions(questions, content_session.difficulty_level)
-                    db.session.commit()
-                    logging.info(f"Quiz questions generated and saved for session {session_id}")
+            learning_data = None
+            questions = None
             
+            # Determine what needs to be generated
+            need_learning = not content_session.learning_generated
+            need_quiz = not content_session.has_quiz_for_difficulty(content_session.difficulty_level)
+            
+            if need_learning or need_quiz:
+                logging.info(f"Generating content in parallel - Learning: {need_learning}, Quiz: {need_quiz}")
+                
+                def generate_learning():
+                    if need_learning:
+                        learning_gen = LearningGenerator()
+                        return learning_gen.generate_learning_content(content_session.youtube_url)
+                    return None
+                
+                def generate_quiz():
+                    if need_quiz:
+                        quiz_gen = QuizGenerator()
+                        return quiz_gen.generate_enhanced_direct(content_session.youtube_url, content_session.difficulty_level)
+                    return None
+                
+                # Execute in parallel using ThreadPoolExecutor
+                with concurrent.futures.ThreadPoolExecutor(max_workers=2) as executor:
+                    future_learning = executor.submit(generate_learning) if need_learning else None
+                    future_quiz = executor.submit(generate_quiz) if need_quiz else None
+                    
+                    # Wait for results
+                    if future_learning:
+                        try:
+                            learning_data = future_learning.result(timeout=30)
+                            if learning_data:
+                                content_session.set_learning_content(learning_data)
+                                content_session.learning_generated = True
+                                logging.info(f"Learning content generated and saved for session {session_id}")
+                            else:
+                                logging.warning(f"Failed to generate learning content for session {session_id}")
+                        except Exception as e:
+                            logging.error(f"Error generating learning content: {str(e)}")
+                    
+                    if future_quiz:
+                        try:
+                            questions = future_quiz.result(timeout=30)
+                            if questions:
+                                content_session.set_questions(questions, content_session.difficulty_level)
+                                logging.info(f"Quiz questions generated and saved for session {session_id}")
+                            else:
+                                logging.warning(f"Failed to generate quiz questions for session {session_id}")
+                        except Exception as e:
+                            logging.error(f"Error generating quiz questions: {str(e)}")
+                
+                # Commit all changes at once
+                db.session.commit()
+            
+            # Get the final data
             questions = content_session.get_questions(content_session.difficulty_level)
             learning_content = content_session.get_learning_content()
             
