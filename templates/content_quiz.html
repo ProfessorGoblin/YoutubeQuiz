@@ -300,23 +300,21 @@ function showLearnMode() {
 function loadLearningContent() {
     const learnBody = document.getElementById('learnContentBody');
     if (learnBody.innerHTML.includes('Loading learning content...')) {
-        // Fetch learning content via AJAX
-        fetch('/content/learning/{{ content_session.id }}')
+        // Fetch learning content via AJAX with proper headers
+        fetch('/content/learning/{{ content_session.id }}', {
+            headers: {
+                'X-Requested-With': 'XMLHttpRequest',
+                'Accept': 'text/html'
+            }
+        })
             .then(response => response.text())
             .then(html => {
-                // Extract just the learning content from the response
-                const parser = new DOMParser();
-                const doc = parser.parseFromString(html, 'text/html');
-                const learningContent = doc.querySelector('.markdown-content');
-                if (learningContent) {
-                    learnBody.innerHTML = learningContent.outerHTML;
-                } else {
-                    learnBody.innerHTML = '<p class="text-muted">Learning content not available.</p>';
-                }
+                // Response should already be the content fragment
+                learnBody.innerHTML = html;
             })
             .catch(error => {
                 console.error('Error loading learning content:', error);
-                learnBody.innerHTML = '<p class="text-danger">Error loading learning content. Please try again.</p>';
+                learnBody.innerHTML = '<div class="text-center text-danger py-4"><i class="fas fa-exclamation-triangle mb-2"></i><br>Error loading learning content<br><small>Please try again.</small></div>';
             });
     }
 }

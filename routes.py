@@ -545,6 +545,15 @@ def content_learning(session_id):
         processor = YouTubeProcessor()
         video_id = processor._extract_video_id(content_session.youtube_url)
         
+        # Check if this is an AJAX request (for loading content in unified page)
+        if request.headers.get('X-Requested-With') == 'XMLHttpRequest' or 'application/json' in request.headers.get('Accept', ''):
+            # Return just the learning content as HTML fragment
+            if learning_content and learning_content.get('raw_content'):
+                processed_content = learning_content.get('processed_content', learning_content.get('raw_content', ''))
+                return f'<div class="markdown-content">{processed_content}</div>'
+            else:
+                return '<div class="text-center text-muted py-4"><i class="fas fa-exclamation-triangle mb-2"></i><br>Learning content not available<br><small>Unable to generate learning content for this video.</small></div>'
+        
         # Calculate transcript token count for display
         transcript_token_count = None
         transcript = processor.get_transcript(content_session.youtube_url)
