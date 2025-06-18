@@ -76,11 +76,21 @@
                 <div id="learningContent" class="content-container">
                     <div class="learning-section">
                         <div class="learning-header mb-4">
-                            <h3 class="mb-0" style="color: var(--gray-17); font-weight: 600; font-size: 24px;">
-                                <i class="fas fa-book-open me-2" style="color: var(--ka-blue);"></i>
-                                Learning Content
-                            </h3>
-                            <p class="text-muted mt-2" style="font-size: 14px;">
+                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                <h3 class="mb-0" style="color: var(--gray-17); font-weight: 600; font-size: 24px;">
+                                    <i class="fas fa-book-open me-2" style="color: var(--ka-blue);"></i>
+                                    Learning Content
+                                </h3>
+                                {% if learning_content.token_count %}
+                                <div class="transcript-info">
+                                    <span class="badge bg-info" style="font-size: 12px;">
+                                        <i class="fas fa-file-text me-1"></i>
+                                        {{ learning_content.token_count }} tokens
+                                    </span>
+                                </div>
+                                {% endif %}
+                            </div>
+                            <p class="text-muted" style="font-size: 14px;">
                                 Comprehensive study material generated from the video content
                             </p>
                         </div>

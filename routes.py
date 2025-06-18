@@ -317,6 +317,12 @@ def content_learning(session_id):
         # Get learning content
         learning_content = content_session.get_learning_content()
         
+        # Add token count to learning content if not present
+        if learning_content and 'token_count' not in learning_content:
+            transcript = processor.get_transcript(content_session.youtube_url)
+            if transcript:
+                learning_content['token_count'] = len(transcript.split())
+        
         # Extract video ID for embedding
         processor = YouTubeProcessor()
         video_id = processor._extract_video_id(content_session.youtube_url)
