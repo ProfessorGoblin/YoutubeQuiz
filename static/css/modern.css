@@ -532,24 +532,71 @@ body {
 
 /* Features Section */
 .features-section {
-    background: var(--light-gray);
-    padding: 4rem 0;
-    margin-top: 4rem;
+    background: var(--gray-97);
+    padding: var(--spacing-xl) 0 4rem 0;
+    margin-top: var(--spacing-xl);
+    border-top: 1px solid var(--gray-85);
 }
 
 .feature-card {
     background: var(--white);
     border-radius: var(--border-radius);
-    padding: 2rem;
-    box-shadow: var(--shadow-sm);
-    border: 1px solid var(--border-light);
+    padding: var(--spacing-xl);
+    box-shadow: var(--shadow-1);
+    border: 1px solid var(--gray-85);
     height: 100%;
     text-align: center;
+    transition: all 0.3s ease;
+    position: relative;
+    overflow: hidden;
+}
+
+.feature-card:hover {
+    transform: translateY(-4px);
+    box-shadow: var(--shadow-2);
+    border-color: var(--ka-blue);
+}
+
+.feature-card::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 3px;
+    background: linear-gradient(90deg, var(--ka-blue) 0%, var(--ka-green) 50%, var(--ka-orange) 100%);
+    opacity: 0;
+    transition: opacity 0.3s ease;
+}
+
+.feature-card:hover::before {
+    opacity: 1;
 }
 
 .feature-icon {
-    color: var(--primary-blue);
-    margin-bottom: 1rem;
+    margin-bottom: var(--spacing-lg);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    height: 80px;
+}
+
+.feature-card h4 {
+    color: var(--gray-17);
+    font-weight: 600;
+    margin-bottom: var(--spacing-md);
+    font-size: 1.25rem;
+    line-height: 1.3;
+}
+
+.feature-card p {
+    color: var(--gray-41);
+    font-size: 15px;
+    line-height: 1.6;
+    margin-bottom: 0;
+    max-width: 280px;
+    margin-left: auto;
+    margin-right: auto;
 }
 
 /* Responsive Design */
@@ -583,6 +630,30 @@ body {
     
     .question-text {
         font-size: 15px;
+    }
+    
+    .features-section {
+        padding: var(--spacing-lg) 0 var(--spacing-xl) 0;
+        margin-top: var(--spacing-lg);
+    }
+    
+    .feature-card {
+        padding: var(--spacing-lg);
+        margin-bottom: var(--spacing-lg);
+    }
+    
+    .feature-card h4 {
+        font-size: 1.1rem;
+    }
+    
+    .feature-card p {
+        font-size: 14px;
+        max-width: none;
+    }
+    
+    .feature-icon {
+        height: 60px;
+        margin-bottom: var(--spacing-md);
     }
 }
 

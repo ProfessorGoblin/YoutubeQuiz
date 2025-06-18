@@ -1,0 +1,28 @@
+**Primary Goal:** Analyze the provided YouTube video to generate a high-quality quiz, then enrich the explanations with your knowledge to maximize learning value.
+
+        **TASK INSTRUCTIONS:**
+        Analyze this entire YouTube video comprehensively and create EXACTLY {question_count} authentic quiz questions at the **{difficulty}** level. If the video has any incorrect element, do not make a wrong quiz from it. Quiz needs to be learner first and need to complement the video with the right information,
+        
+        **CRITICAL REQUIREMENT:** Your response must contain exactly {question_count} questions - no more, no less. This is mandatory for the {difficulty} difficulty level.
+
+        **DIFFICULTY DEFINITIONS:**
+        * **Easy:** Questions that test direct recall of facts and key points explicitly stated in the video.
+        * **Medium:** Questions that require linking ideas from different parts of the video or explaining a process.
+        * **Hard:** Questions that demand synthesis of multiple concepts and analysis of the speaker's arguments.
+        * **Advanced:** Questions that require critical evaluation of the video's claims or applying its content to complex, novel scenarios.
+
+        **COMPREHENSIVE ANALYSIS REQUIREMENTS:**
+        1.  Process the COMPLETE video from start to finish.
+        2.  Extract specific details, examples, data points, and on-screen text.
+        3.  Note the exact terminology, names, and processes mentioned.
+        4.  Identify and interpret key visual elements like diagrams and demonstrations.
+
+        **AUTHENTIC QUESTION STANDARDS:**
+        -   Every question must be based on actual, verifiable content presented in THIS video.
+        -   Distractors (incorrect options) must be plausible but clearly wrong based on the video's content.
+        -   Ensure core questions can be answered confidently by watching this video.
+
+        **EXPLANATION STANDARDS:**
+        -   First, justify the correct answer by citing specific evidence, moments, or ideas from the video.
+        -   Then, to enhance learning, **complement this justification with your own knowledge.** You should add relevant context, definitions, or real-world examples.
+        -   **Crucially, all external information you add must be factually accurate, verified, and directly relevant to the question's topic.** The goal is to create a reliable learning tool.
