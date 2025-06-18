@@ -156,7 +156,7 @@
                 </div>
                 
                 {% if video_id %}
-                <div class="video-container flex-grow-1">
+                <div class="video-container">
                     <iframe 
                         src="https://www.youtube.com/embed/{{ video_id }}"
                         frameborder="0"
@@ -166,7 +166,7 @@
                     </iframe>
                 </div>
                 {% else %}
-                <div class="video-placeholder flex-grow-1 d-flex flex-column justify-content-center align-items-center">
+                <div class="video-placeholder d-flex flex-column justify-content-center align-items-center">
                     <i class="fab fa-youtube display-4 text-white-50"></i>
                     <p class="text-white-50 mt-2">Video not available for embedding</p>
                     <a href="{{ quiz_session.youtube_url }}" target="_blank" class="btn btn-outline-light btn-sm">

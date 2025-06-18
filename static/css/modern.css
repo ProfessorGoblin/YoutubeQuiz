@@ -232,11 +232,12 @@ body {
     position: relative;
     width: 100%;
     max-width: 350px;
-    height: 150px; /* Much smaller fixed height */
+    height: 200px !important; /* Force compact height */
     border-radius: var(--border-radius);
     overflow: hidden;
     background: #000;
     margin: 0 auto;
+    padding: 0 !important;
 }
 
 .youtube-embed {
@@ -254,7 +255,9 @@ body {
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    min-height: 300px;
+    height: 200px !important;
+    max-width: 350px;
+    margin: 0 auto;
     background: var(--gray-97);
     border-radius: var(--border-radius);
     color: var(--gray-41);
