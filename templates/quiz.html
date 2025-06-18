@@ -114,21 +114,21 @@
                             </div>
                         </div>
                         
-                        <div class="answer-options ms-5">
+                        <div class="answer-options">
                             {% for option_key, option_text in question.options.items() %}
-                            <div class="form-check option-item mb-3">
-                                <input class="form-check-input" 
-                                       type="radio" 
+                            <div class="option-card mb-3" style="border: 2px solid #e5e7eb; border-radius: 8px; padding: 16px; cursor: pointer; transition: all 0.2s ease;" 
+                                 onclick="selectOption(this, '{{ outer_loop.index0 }}', '{{ option_key }}')">
+                                <div class="d-flex align-items-start">
+                                    <span class="option-letter me-3" style="background-color: #f3f4f6; color: #374151; border-radius: 4px; width: 32px; height: 32px; display: flex; align-items: center; justify-content: center; font-weight: bold; font-size: 14px; flex-shrink: 0;">{{ option_key }}</span>
+                                    <span class="option-text" style="color: #374151; font-size: 15px; line-height: 1.5; flex-grow: 1;">{{ option_text }}</span>
+                                </div>
+                                <input type="radio" 
                                        name="question_{{ outer_loop.index0 }}" 
-                                       id="q{{ outer_loop.index0 }}_{{ option_key }}"
                                        value="{{ option_key }}"
                                        data-question="{{ outer_loop.index }}"
                                        data-correct="{{ question.correct_answer }}"
-                                       required>
-                                <label class="form-check-label option-label d-flex align-items-center" for="q{{ outer_loop.index0 }}_{{ option_key }}" style="cursor: pointer;">
-                                    <span class="option-letter me-3" style="background-color: var(--gray-7); color: var(--gray-17); border-radius: 4px; width: 32px; height: 32px; display: flex; align-items: center; justify-content: center; font-weight: bold; font-size: 14px;">{{ option_key }}</span>
-                                    <span class="option-text" style="color: var(--gray-17); font-size: 15px; line-height: 1.4;">{{ option_text }}</span>
-                                </label>
+                                       required
+                                       style="display: none;">
                             </div>
                             {% endfor %}
                         </div>
@@ -180,6 +180,28 @@
 
 {% block scripts %}
 <script>
+// Function to handle card-based option selection
+function selectOption(cardElement, questionIndex, optionKey) {
+    // Remove selection from other options in this question
+    const questionContainer = cardElement.closest('.question-card');
+    const allOptions = questionContainer.querySelectorAll('.option-card');
+    allOptions.forEach(option => {
+        option.style.borderColor = '#e5e7eb';
+        option.style.backgroundColor = '#ffffff';
+    });
+    
+    // Highlight selected option
+    cardElement.style.borderColor = '#3b82f6';
+    cardElement.style.backgroundColor = '#eff6ff';
+    
+    // Set the radio button
+    const radioInput = cardElement.querySelector('input[type="radio"]');
+    radioInput.checked = true;
+    
+    // Trigger change event for progress tracking
+    radioInput.dispatchEvent(new Event('change'));
+}
+
 document.addEventListener('DOMContentLoaded', function() {
     console.log('Quiz page loaded, initializing interactions...');
     
