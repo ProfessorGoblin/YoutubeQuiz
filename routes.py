@@ -115,21 +115,43 @@ def quiz(session_id):
             quiz_session = QuizSession.query.get_or_404(session_id)
             questions = quiz_session.get_questions()
             
-            # Generate learning content for legacy quiz sessions
-            logging.info(f"Legacy quiz session {session_id}, generating learning content")
-            learning_gen = LearningGenerator()
-            learning_data = learning_gen.generate_learning_content(quiz_session.youtube_url)
+            # Check if we already have learning content stored in LearningSession
+            from models import LearningSession
+            existing_learning = LearningSession.query.filter_by(youtube_url=quiz_session.youtube_url).first()
             
-            if learning_data:
-                # Process the markdown content for proper display
-                from markdown_processor import process_markdown_content
-                if 'content' in learning_data:
-                    learning_data['content'] = process_markdown_content(learning_data['content'])
-                learning_content = learning_data
-                logging.info(f"Learning content generated and processed for legacy session {session_id}")
+            if existing_learning and existing_learning.get_content():
+                learning_content = existing_learning.get_content()
+                logging.info(f"Using existing learning content for session {session_id}")
             else:
-                learning_content = None
-                logging.warning(f"Failed to generate learning content for legacy session {session_id}")
+                # Generate new learning content for legacy quiz sessions
+                logging.info(f"Legacy quiz session {session_id}, generating learning content")
+                learning_gen = LearningGenerator()
+                learning_data = learning_gen.generate_learning_content(quiz_session.youtube_url)
+                
+                if learning_data:
+                    # Process the markdown content for proper display
+                    from markdown_processor import process_markdown_content
+                    if 'content' in learning_data:
+                        learning_data['content'] = process_markdown_content(learning_data['content'])
+                        logging.info(f"Learning content structure: {list(learning_data.keys())}")
+                        logging.info(f"Content length: {len(learning_data['content']) if learning_data['content'] else 0}")
+                    
+                    # Store in LearningSession for future use
+                    if not existing_learning:
+                        new_learning_session = LearningSession(
+                            youtube_url=quiz_session.youtube_url,
+                            video_title=quiz_session.video_title
+                        )
+                        new_learning_session.set_content(learning_data)
+                        db.session.add(new_learning_session)
+                        db.session.commit()
+                        logging.info(f"Stored learning content in new LearningSession")
+                    
+                    learning_content = learning_data
+                    logging.info(f"Learning content generated and processed for legacy session {session_id}")
+                else:
+                    learning_content = None
+                    logging.warning(f"Failed to generate learning content for legacy session {session_id}")
         
         # Extract video ID for embedding
         processor = YouTubeProcessor()
