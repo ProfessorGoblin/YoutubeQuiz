@@ -88,6 +88,8 @@ The application is configured for cloud deployment with:
 
 ```
 Changelog:
+- June 18, 2025. Added comprehensive transcript coverage monitoring and token counting
+- June 18, 2025. Enhanced content formatting with "Title:" and "Content:" prefix removal
 - June 18, 2025. Fixed YouTube branding consistency across all templates and toast messages
 - June 18, 2025. Added "Choose random" button with video URL auto-population
 - June 18, 2025. Fixed difficulty switching to maintain /quiz/ URL structure
