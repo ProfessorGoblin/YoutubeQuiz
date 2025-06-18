@@ -412,7 +412,58 @@
         margin-bottom: 0.5rem;
     }
 
+    /* Difficulty Selection Styling */
+    .difficulty-option {
+        padding: 1.5rem 1rem !important;
+        border-radius: 12px !important;
+        transition: all 0.2s ease !important;
+        text-align: center;
+        border: 2px solid #e5e7eb !important;
+        background: white !important;
+        color: #374151 !important;
+        position: relative;
+    }
+
+    .difficulty-option:hover {
+        border-color: var(--ka-blue) !important;
+        background: #f8fafc !important;
+        transform: translateY(-2px);
+        box-shadow: 0 4px 12px rgba(59, 130, 246, 0.15);
+    }
+
+    .difficulty-option:active {
+        transform: translateY(0);
+    }
+
+    .difficulty-option i {
+        font-size: 1.5rem;
+        color: var(--ka-blue);
+    }
+
+    .difficulty-option .difficulty-name {
+        font-size: 1rem;
+        margin-bottom: 0.25rem;
+    }
+
+    .difficulty-option:disabled {
+        opacity: 0.7;
+        cursor: not-allowed;
+        transform: none !important;
+    }
+
     @media (max-width: 768px) {
+        .difficulty-option {
+            padding: 1rem 0.75rem !important;
+            margin-bottom: 0.5rem;
+        }
+        
+        .difficulty-option i {
+            font-size: 1.25rem;
+        }
+        
+        .difficulty-option .difficulty-name {
+            font-size: 0.9rem;
+        }
         .learning-container {
             padding: 1rem;
         }
@@ -603,14 +654,45 @@
                     <!-- Quiz Tab -->
                     <div class="tab-pane fade" id="quiz-content" role="tabpanel" aria-labelledby="quiz-tab">
                         <div class="quiz-content-wrapper">
-                            <div class="text-center py-5">
-                                <i class="fas fa-question-circle" style="font-size: 4rem; color: var(--ka-blue); margin-bottom: 1rem;"></i>
-                                <h4 style="color: var(--gray-17); margin-bottom: 1rem;">Switch to Quiz Mode</h4>
+                            <div class="text-center py-4">
+                                <i class="fas fa-question-circle" style="font-size: 3rem; color: var(--ka-blue); margin-bottom: 1rem;"></i>
+                                <h4 style="color: var(--gray-17); margin-bottom: 1rem;">Take a Quiz</h4>
                                 <p style="color: var(--gray-600); margin-bottom: 2rem;">Test your knowledge with an interactive quiz based on this video content.</p>
-                                <a href="{{ url_for('content_quiz', session_id=content_session.id) }}" class="btn btn-primary btn-lg">
-                                    <i class="fas fa-play me-2"></i>
-                                    Start Quiz
-                                </a>
+                                
+                                <!-- Difficulty Selection -->
+                                <div class="difficulty-selection mb-4">
+                                    <h6 class="mb-3" style="color: var(--gray-17); font-weight: 500;">Choose Difficulty Level:</h6>
+                                    <div class="row g-3 justify-content-center">
+                                        <div class="col-6 col-md-3">
+                                            <button class="difficulty-option w-100 btn btn-outline-primary" onclick="startQuiz('easy')">
+                                                <i class="fas fa-seedling mb-2 d-block"></i>
+                                                <div class="difficulty-name fw-bold">Easy</div>
+                                                <small class="text-muted">6 Questions</small>
+                                            </button>
+                                        </div>
+                                        <div class="col-6 col-md-3">
+                                            <button class="difficulty-option w-100 btn btn-outline-primary" onclick="startQuiz('medium')">
+                                                <i class="fas fa-balance-scale mb-2 d-block"></i>
+                                                <div class="difficulty-name fw-bold">Medium</div>
+                                                <small class="text-muted">8 Questions</small>
+                                            </button>
+                                        </div>
+                                        <div class="col-6 col-md-3">
+                                            <button class="difficulty-option w-100 btn btn-outline-primary" onclick="startQuiz('hard')">
+                                                <i class="fas fa-fire mb-2 d-block"></i>
+                                                <div class="difficulty-name fw-bold">Hard</div>
+                                                <small class="text-muted">10 Questions</small>
+                                            </button>
+                                        </div>
+                                        <div class="col-6 col-md-3">
+                                            <button class="difficulty-option w-100 btn btn-outline-primary" onclick="startQuiz('advanced')">
+                                                <i class="fas fa-rocket mb-2 d-block"></i>
+                                                <div class="difficulty-name fw-bold">Advanced</div>
+                                                <small class="text-muted">12 Questions</small>
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
                             </div>
                         </div>
                     </div>
@@ -656,10 +738,17 @@ function copyContent() {
     });
 }
 
-// Switch to Quiz Function
-function switchToQuiz() {
-    // Navigate to quiz page instead of showing tab content
-    window.location.href = "{{ url_for('content_quiz', session_id=content_session.id) }}";
+// Start Quiz with Selected Difficulty
+function startQuiz(difficulty) {
+    const button = event.target.closest('button');
+    const originalContent = button.innerHTML;
+    
+    // Show loading state
+    button.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Starting ' + difficulty.charAt(0).toUpperCase() + difficulty.slice(1) + '...';
+    button.disabled = true;
+    
+    // Navigate to quiz with selected difficulty
+    window.location.href = `/content/quiz/{{ content_session.id }}/${difficulty}`;
 }
 
 // Auto-refresh for loading states
