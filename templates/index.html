@@ -1,208 +1,273 @@
 {% extends "base.html" %}
 
-{% block title %}YouTube Quiz Generator - Transform Videos into Interactive Learning{% endblock %}
+{% block title %}YouTube Quiz Generator - Transform Videos into Learning{% endblock %}
 
 {% block content %}
 <div class="container">
-    <div class="main-wrapper">
-        <!-- Header -->
-        <div class="header-section">
-            <div class="logo-container">
-                <i class="fab fa-youtube youtube-logo"></i>
+    <!-- Hero Section -->
+    <div class="hero-section text-center">
+        <div class="hero-content">
+            <div class="hero-icon mb-4">
+                <i class="fab fa-youtube" style="font-size: 48px; color: #ff0000;"></i>
             </div>
-            <h1 class="main-title">YouTube Quiz Generator</h1>
-            <p class="main-subtitle">Transform any YouTube video into an interactive learning experience with AI-generated quizzes</p>
+            
+            <h1 class="hero-title">
+                YouTube Quiz Generator
+            </h1>
+            
+            <p class="hero-subtitle">
+                Transform any YouTube video into an interactive learning experience with AI-generated quizzes
+            </p>
         </div>
-
-        <!-- Main Form Card -->
-        <div class="form-card">
-            <form method="POST" id="contentForm">
+    </div>
+        
+        <!-- Quiz Generation Form -->
+        <div class="quiz-form-container">
+            <form method="POST" id="contentForm" class="quiz-form">
+                <!-- Hidden Processing Mode (auto-selected) -->
                 <input type="hidden" name="processing_mode" value="enhanced_direct">
                 
-                <!-- URL Input Section -->
-                <div class="input-section">
-                    <label for="youtubeUrl" class="input-label">YouTube Video URL</label>
-                    <div class="input-group">
-                        <div class="input-icon">
-                            <i class="fab fa-youtube"></i>
-                        </div>
-                        <input 
-                            type="url" 
-                            id="youtubeUrl"
-                            name="youtube_url" 
-                            class="url-input"
-                            placeholder="https://www.youtube.com/watch?v=..." 
-                            required
-                        >
+                <!-- YouTube URL Input -->
+                <div class="url-input-section mb-4">
+                    <h3 class="section-title mb-3">YouTube Video URL</h3>
+                    <div class="input-group input-group-lg">
+                        <span class="input-group-text">
+                            <i class="fab fa-youtube" style="color: #ff0000;"></i>
+                        </span>
+                        <input type="url" 
+                               class="form-control" 
+                               name="youtube_url" 
+                               placeholder="https://www.youtube.com/watch?v=..." 
+                               required>
                     </div>
                 </div>
-
+                
                 <!-- Engagement Options -->
-                <div class="engagement-section">
-                    <h3 class="section-title">How would you like to engage with this video?</h3>
+                <div class="engagement-section mb-4">
+                    <h3 class="section-title mb-4 text-center">
+                        How would you like to engage with this video?
+                    </h3>
+                    <p class="text-center text-muted mb-4">Choose one to start with</p>
                     
-                    <div class="options-grid">
-                        <button type="button" class="option-card quiz-option" onclick="selectQuiz()">
-                            <div class="option-icon quiz-icon">
-                                <i class="fas fa-brain"></i>
-                            </div>
-                            <div class="option-content">
-                                <h4>Quiz</h4>
-                                <p>Test knowledge</p>
-                            </div>
+                    <!-- Primary and Secondary CTAs -->
+                    <div class="action-buttons d-flex gap-3 justify-content-center mb-4">
+                        <button type="button" class="btn btn-primary btn-lg px-5 py-3" id="quizBtn" onclick="selectQuiz()">
+                            <i class="fas fa-brain me-2"></i>
+                            Quiz
                         </button>
-                        
-                        <button type="button" class="option-card learn-option" onclick="selectLearn()">
-                            <div class="option-icon learn-icon">
-                                <i class="fas fa-book-open"></i>
-                            </div>
-                            <div class="option-content">
-                                <h4>Learn</h4>
-                                <p>Study content</p>
-                            </div>
+                        <button type="button" class="btn btn-outline-secondary btn-lg px-5 py-3" id="learnBtn" onclick="selectLearn()">
+                            <i class="fas fa-book-open me-2"></i>
+                            Learn
                         </button>
                     </div>
-                </div>
-
-                <!-- Difficulty Selection -->
-                <div class="difficulty-section" id="difficultySection" style="display: none;">
-                    <h4 class="section-subtitle">Choose your challenge level</h4>
-                    <div class="difficulty-options">
-                        <label class="difficulty-item">
-                            <input type="radio" name="difficulty_level" value="Easy">
-                            <div class="difficulty-badge easy-badge">
-                                <i class="fas fa-seedling"></i>
-                                <span class="difficulty-name">Easy</span>
-                                <span class="difficulty-count">6 Questions</span>
+                    
+                    <!-- Difficulty Selection (Hidden by default) -->
+                    <div class="difficulty-section" id="difficultySection" style="display: none;">
+                        <p style="color: #000000; margin-bottom: 16px; text-align: center;">Choose your challenge level</p>
+                        <div class="row g-3">
+                            <div class="col-3">
+                                <input type="radio" class="btn-check" name="difficulty_level" id="easy" value="Easy">
+                                <label class="difficulty-btn w-100 h-100" for="easy">
+                                    <div class="difficulty-level">
+                                        <i class="fas fa-seedling mb-2" style="color: var(--ka-green);"></i>
+                                        <div class="fw-bold">Easy</div>
+                                        <small class="text-muted">6 Questions</small>
+                                    </div>
+                                </label>
                             </div>
-                        </label>
+                            <div class="col-3">
+                                <input type="radio" class="btn-check" name="difficulty_level" id="medium" value="Medium" checked>
+                                <label class="difficulty-btn w-100 h-100" for="medium">
+                                    <div class="difficulty-level">
+                                        <i class="fas fa-fire mb-2" style="color: var(--ka-orange);"></i>
+                                        <div class="fw-bold">Medium</div>
+                                        <small class="text-muted">8 Questions</small>
+                                    </div>
+                                </label>
+                            </div>
+                            <div class="col-3">
+                                <input type="radio" class="btn-check" name="difficulty_level" id="hard" value="Hard">
+                                <label class="difficulty-btn w-100 h-100" for="hard">
+                                    <div class="difficulty-level">
+                                        <i class="fas fa-mountain mb-2" style="color: var(--ka-red);"></i>
+                                        <div class="fw-bold">Hard</div>
+                                        <small class="text-muted">10 Questions</small>
+                                    </div>
+                                </label>
+                            </div>
+                            <div class="col-3">
+                                <input type="radio" class="btn-check" name="difficulty_level" id="advanced" value="Advanced">
+                                <label class="difficulty-btn w-100 h-100" for="advanced">
+                                    <div class="difficulty-level">
+                                        <i class="fas fa-crown mb-2" style="color: var(--ka-purple);"></i>
+                                        <div class="fw-bold">Advanced</div>
+                                        <small class="text-muted">12 Questions</small>
+                                    </div>
+                                </label>
+                            </div>
+                        </div>
                         
-                        <label class="difficulty-item">
-                            <input type="radio" name="difficulty_level" value="Medium" checked>
-                            <div class="difficulty-badge medium-badge">
-                                <i class="fas fa-balance-scale"></i>
-                                <span class="difficulty-name">Medium</span>
-                                <span class="difficulty-count">8 Questions</span>
-                            </div>
-                        </label>
-                        
-                        <label class="difficulty-item">
-                            <input type="radio" name="difficulty_level" value="Hard">
-                            <div class="difficulty-badge hard-badge">
-                                <i class="fas fa-fire"></i>
-                                <span class="difficulty-name">Hard</span>
-                                <span class="difficulty-count">10 Questions</span>
-                            </div>
-                        </label>
-                        
-                        <label class="difficulty-item">
-                            <input type="radio" name="difficulty_level" value="Advanced">
-                            <div class="difficulty-badge advanced-badge">
-                                <i class="fas fa-crown"></i>
-                                <span class="difficulty-name">Advanced</span>
-                                <span class="difficulty-count">12 Questions</span>
-                            </div>
-                        </label>
+                        <!-- Start Quiz Button -->
+                        <div class="text-center mt-4">
+                            <button type="button" class="btn btn-success btn-lg px-5 py-3" id="startQuizBtn" onclick="submitForm('quiz')">
+                                <i class="fas fa-play me-2"></i>
+                                Start Quiz
+                            </button>
+                        </div>
                     </div>
-                </div>
-
-                <!-- Submit Button -->
-                <div class="submit-section" id="submitSection" style="display: none;">
-                    <button type="submit" class="submit-btn">
-                        <i class="fas fa-play"></i>
-                        <span>Start Learning Experience</span>
-                    </button>
                 </div>
             </form>
+        </div>
+    </div>
+    
+    <!-- Features Section -->
+    <div class="features-section py-5">
+        <div class="row g-4 justify-content-center">
+            <div class="col-md-5">
+                <div class="feature-card text-center p-4">
+                    <div class="feature-icon mb-3">
+                        <i class="fas fa-graduation-cap fs-1 text-success"></i>
+                    </div>
+                    <h4 class="text-dark mb-3">Enhanced Learning</h4>
+                    <p class="text-dark">Transform any YouTube video into comprehensive learning modules with structured content, key insights, and expert knowledge to accelerate your understanding</p>
+                </div>
+            </div>
+            
+            <div class="col-md-5">
+                <div class="feature-card text-center p-4">
+                    <div class="feature-icon mb-3">
+                        <i class="fas fa-brain fs-1 text-primary"></i>
+                    </div>
+                    <h4 class="text-dark mb-3">Assessments</h4>
+                    <p class="text-dark">Test your knowledge with AI-generated quizzes that adapt to different difficulty levels and provide detailed explanations for every answer</p>
+                </div>
+            </div>
         </div>
     </div>
 </div>
 
 <script>
-function validateUrl() {
-    const urlInput = document.getElementById('youtubeUrl');
-    const url = urlInput.value.trim();
-    
-    if (!url) {
-        showAlert('Please enter a YouTube URL first!', 'warning');
-        urlInput.focus();
-        return false;
-    }
-    
-    const youtubeRegex = /^(https?:\/\/)?(www\.)?(youtube\.com|youtu\.be)\/.+/;
-    if (!youtubeRegex.test(url)) {
-        showAlert('Please enter a valid YouTube URL!', 'error');
-        urlInput.focus();
-        return false;
-    }
-    
-    return true;
-}
-
 function selectQuiz() {
-    if (!validateUrl()) return;
+    // Hide difficulty section if Learn was previously selected
+    resetSelection();
     
-    // Show difficulty and submit sections
-    document.getElementById('difficultySection').style.display = 'block';
-    document.getElementById('submitSection').style.display = 'block';
+    // Show difficulty selection section with smooth animation
+    const difficultySection = document.getElementById('difficultySection');
     
-    // Update selected state
-    document.querySelectorAll('.option-card').forEach(card => card.classList.remove('selected'));
-    document.querySelector('.quiz-option').classList.add('selected');
+    // Show difficulty section with fade-in effect
+    difficultySection.style.display = 'block';
+    difficultySection.style.opacity = '0';
+    difficultySection.style.transform = 'translateY(-10px)';
+    
+    setTimeout(() => {
+        difficultySection.style.transition = 'all 0.3s ease';
+        difficultySection.style.opacity = '1';
+        difficultySection.style.transform = 'translateY(0)';
+    }, 10);
+    
+    // Scroll to difficulty section
+    setTimeout(() => {
+        difficultySection.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }, 100);
 }
 
 function selectLearn() {
-    if (!validateUrl()) return;
+    // Hide difficulty section and submit Learn directly
+    resetSelection();
+    submitForm('learn');
+}
+
+function resetSelection() {
+    // Hide difficulty section
+    const difficultySection = document.getElementById('difficultySection');
+    difficultySection.style.display = 'none';
     
-    // Hide difficulty and submit directly
-    document.getElementById('difficultySection').style.display = 'none';
-    document.getElementById('submitSection').style.display = 'none';
+    // Reset button states
+    const quizBtn = document.getElementById('quizBtn');
+    const learnBtn = document.getElementById('learnBtn');
     
-    // Update selected state
-    document.querySelectorAll('.option-card').forEach(card => card.classList.remove('selected'));
-    document.querySelector('.learn-option').classList.add('selected');
+    quizBtn.classList.remove('btn-success');
+    quizBtn.classList.add('btn-primary');
     
-    // Submit for learn mode
+    learnBtn.classList.remove('btn-success');
+    learnBtn.classList.add('btn-outline-secondary');
+}
+
+function submitForm(mode) {
     const form = document.getElementById('contentForm');
-    form.action = '{{ url_for("generate_learning") }}';
-    form.submit();
-}
-
-function showAlert(message, type) {
-    // Remove existing alerts
-    const existingAlert = document.querySelector('.alert-message');
-    if (existingAlert) existingAlert.remove();
+    const youtubeUrl = form.youtube_url.value;
+    const processingMode = form.processing_mode.value;
     
-    // Create new alert
-    const alert = document.createElement('div');
-    alert.className = `alert-message alert-${type}`;
-    alert.innerHTML = `
-        <div class="alert-content">
-            <i class="fas fa-${type === 'error' ? 'exclamation-triangle' : 'info-circle'}"></i>
-            <span>${message}</span>
-        </div>
-        <button onclick="this.parentElement.remove()" class="alert-close">×</button>
-    `;
-    
-    document.querySelector('.form-card').insertBefore(alert, document.querySelector('.input-section'));
-    
-    setTimeout(() => {
-        if (alert.parentElement) alert.remove();
-    }, 4000);
-}
-
-// Form submission
-document.getElementById('contentForm').addEventListener('submit', function(e) {
-    if (!validateUrl()) {
-        e.preventDefault();
+    if (!youtubeUrl) {
+        alert('Please enter a Youtube URL');
         return;
     }
     
-    this.action = '{{ url_for("generate_quiz") }}';
+    // Create a new form for submission
+    const submitForm = document.createElement('form');
+    submitForm.method = 'POST';
+    submitForm.style.display = 'none';
     
-    const submitBtn = document.querySelector('.submit-btn');
-    submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i><span>Creating your experience...</span>';
-    submitBtn.disabled = true;
-});
+    // Add URL input
+    const urlInput = document.createElement('input');
+    urlInput.type = 'hidden';
+    urlInput.name = 'youtube_url';
+    urlInput.value = youtubeUrl;
+    submitForm.appendChild(urlInput);
+    
+    if (mode === 'learn') {
+        // Learn mode - direct submission with default difficulty
+        submitForm.action = '/generate_learning';
+        
+        const difficultyInput = document.createElement('input');
+        difficultyInput.type = 'hidden';
+        difficultyInput.name = 'difficulty_level';
+        difficultyInput.value = 'Medium'; // Default for learning
+        submitForm.appendChild(difficultyInput);
+        
+    } else if (mode === 'quiz') {
+        // Quiz mode - get selected difficulty level
+        const selectedDifficulty = document.querySelector('input[name="difficulty_level"]:checked');
+        if (!selectedDifficulty) {
+            alert('Please select a difficulty level');
+            return;
+        }
+        
+        submitForm.action = '/generate_quiz';
+        
+        const difficultyInput = document.createElement('input');
+        difficultyInput.type = 'hidden';
+        difficultyInput.name = 'difficulty_level';
+        difficultyInput.value = selectedDifficulty.value;
+        submitForm.appendChild(difficultyInput);
+        
+        const modeInput = document.createElement('input');
+        modeInput.type = 'hidden';
+        modeInput.name = 'processing_mode';
+        modeInput.value = processingMode;
+        submitForm.appendChild(modeInput);
+    }
+    
+    // Show loading state
+    const buttons = document.querySelectorAll('.action-buttons .btn');
+    const startQuizBtn = document.getElementById('startQuizBtn');
+    
+    buttons.forEach(btn => {
+        btn.disabled = true;
+        if (btn.textContent.includes(mode === 'learn' ? 'Learn' : 'Quiz')) {
+            btn.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i>Generating...';
+        }
+    });
+    
+    // Enhanced loading state for Start Quiz button
+    if (startQuizBtn && mode === 'quiz') {
+        startQuizBtn.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i>Generating Quiz...';
+        startQuizBtn.disabled = true;
+        startQuizBtn.classList.add('btn-loading');
+    }
+    
+    document.body.appendChild(submitForm);
+    submitForm.submit();
+}
 </script>
 {% endblock %}

@@ -6,18 +6,26 @@
     <title>{% block title %}Youtube: Quiz Generator{% endblock %}</title>
     
     <!-- Google Fonts -->
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Lato:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <!-- Bootstrap CSS -->
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <!-- Font Awesome Icons -->
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
     <!-- Khan Academy Style CSS -->
-    <link href="{{ url_for('static', filename='css/clean.css') }}" rel="stylesheet">
+    <link href="{{ url_for('static', filename='css/modern.css') }}" rel="stylesheet">
     
     {% block head %}{% endblock %}
 </head>
 <body>
-
+    <!-- Navigation -->
+    <nav class="navbar navbar-expand-lg" style="background: var(--white); border-bottom: 1px solid var(--gray-90); padding: var(--spacing-md) 0;">
+        <div class="container">
+            <a class="navbar-brand d-flex align-items-center" href="{{ url_for('index') }}" style="color: var(--gray-17); text-decoration: none;">
+                <i class="fab fa-youtube me-2" style="color: #ff0000; font-size: 24px;"></i>
+                <span style="font-weight: 600; font-size: 18px;">Youtube: Quiz Generator</span>
+            </a>
+        </div>
+    </nav>
 
     <!-- Flash Messages -->
     {% with messages = get_flashed_messages(with_categories=true) %}
@@ -39,10 +47,10 @@
     </main>
 
     <!-- Footer -->
-    <footer class="bg-dark text-center py-4 mt-5">
+    <footer class="text-center py-4 mt-5">
         <div class="container">
-            <p class="text-light mb-0">
-                Created by <a href="https://www.linkedin.com/in/prateekgauba" target="_blank" class="text-white text-decoration-none fw-medium">@Prateek</a>
+            <p class="text-light opacity-75">
+                &copy; 2024 YouTube Quiz Generator. Transform any YouTube video into an interactive learning experience.
             </p>
         </div>
     </footer>
