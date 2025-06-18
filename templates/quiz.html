@@ -421,10 +421,13 @@ function showAnswerFeedback(radioInput) {
 // Difficulty switching function - clean AJAX approach
 async function switchDifficulty(difficulty) {
     const sessionId = {{ quiz_session.id }};
+    console.log(`Switching to difficulty: ${difficulty}`);
     
     // Don't switch if already on this difficulty
     const currentDifficulty = document.querySelector('.difficulty-badge.active')?.dataset.difficulty;
+    console.log(`Current difficulty: ${currentDifficulty}`);
     if (currentDifficulty === difficulty.toLowerCase()) {
+        console.log('Already on this difficulty, skipping switch');
         return;
     }
     
@@ -437,25 +440,34 @@ async function switchDifficulty(difficulty) {
     const clickedButton = document.querySelector(`[data-difficulty="${difficulty}"]`);
     clickedButton.classList.remove('btn-outline-secondary');
     clickedButton.classList.add('btn-secondary', 'active');
+    console.log('Updated button states');
     
     try {
         // First check if quiz exists for this difficulty
+        console.log('Checking cache status...');
         const cacheResponse = await fetch(`/api/quiz-cache-status/${sessionId}/${difficulty}`);
         const cacheStatus = await cacheResponse.json();
+        console.log('Cache status:', cacheStatus);
         
         if (!cacheStatus.has_cache) {
+            console.log('Generating new quiz...');
             // Generate quiz if not cached
-            await fetch(`/api/generate-quiz/${sessionId}/${difficulty}`, {
+            const generateResponse = await fetch(`/api/generate-quiz/${sessionId}/${difficulty}`, {
                 method: 'POST'
             });
+            console.log('Generate response:', generateResponse.status);
         }
         
         // Get the quiz content
+        console.log('Fetching quiz content...');
         const contentResponse = await fetch(`/api/quiz-content/${sessionId}/${difficulty}`);
         const quizData = await contentResponse.json();
+        console.log('Quiz data received:', quizData);
         
         // Update the page content
+        console.log('Updating display...');
         updateQuizDisplay(quizData, difficulty);
+        console.log('Display updated successfully');
         
     } catch (error) {
         console.error('Error switching difficulty:', error);
@@ -464,16 +476,24 @@ async function switchDifficulty(difficulty) {
 }
 
 function updateQuizDisplay(quizData, difficulty) {
+    console.log('updateQuizDisplay called with:', { difficulty, questionCount: quizData.questions?.length });
+    
     // Update difficulty badge in header
     const difficultyBadge = document.querySelector('.badge.bg-primary');
+    console.log('Difficulty badge element:', difficultyBadge);
     if (difficultyBadge) {
-        difficultyBadge.textContent = difficulty.charAt(0).toUpperCase() + difficulty.slice(1);
+        const newText = difficulty.charAt(0).toUpperCase() + difficulty.slice(1);
+        difficultyBadge.textContent = newText;
+        console.log('Updated difficulty badge to:', newText);
     }
     
     // Update question count badge
     const questionCountBadge = document.querySelector('.badge.bg-secondary');
+    console.log('Question count badge element:', questionCountBadge);
     if (questionCountBadge) {
-        questionCountBadge.textContent = `${quizData.questions.length} Questions`;
+        const newCount = `${quizData.questions.length} Questions`;
+        questionCountBadge.textContent = newCount;
+        console.log('Updated question count to:', newCount);
     }
     
     // Update quiz form with new questions
