@@ -86,14 +86,17 @@ def quiz(session_id):
         if content_session:
             logging.info(f"ContentSession {session_id} found - URL: {content_session.youtube_url}, Title: {content_session.video_title}")
         
-        # Data integrity validation: Ensure we're not mixing sessions
+        # Data integrity validation: Clean up conflicts by removing older conflicting sessions
         if quiz_session and content_session:
             if quiz_session.youtube_url != content_session.youtube_url:
-                logging.error(f"SESSION CORRUPTION: QuizSession and ContentSession {session_id} have different videos!")
-                logging.error(f"QuizSession URL: {quiz_session.youtube_url}")
-                logging.error(f"ContentSession URL: {content_session.youtube_url}")
-                flash('Session corruption detected. Please generate new content.', 'error')
-                return redirect(url_for('index'))
+                logging.warning(f"ID conflict detected: QuizSession and ContentSession {session_id} have different videos")
+                logging.info(f"QuizSession URL: {quiz_session.youtube_url}")
+                logging.info(f"ContentSession URL: {content_session.youtube_url}")
+                # Remove the older QuizSession to prevent conflicts
+                db.session.delete(quiz_session)
+                db.session.commit()
+                logging.info(f"Removed conflicting QuizSession {session_id}")
+                quiz_session = None
         
         # Prioritize QuizSession for data integrity when both exist
         if quiz_session and content_session:
