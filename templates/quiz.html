@@ -2,6 +2,28 @@
 
 {% block title %}Quiz: {{ quiz_session.video_title }}{% endblock %}
 
+{% block extra_css %}
+<style>
+    @keyframes spin {
+        0% { transform: rotate(0deg); }
+        100% { transform: rotate(360deg); }
+    }
+    
+    .difficulty-badge {
+        position: relative;
+        min-width: 80px;
+    }
+    
+    .difficulty-badge:disabled {
+        opacity: 0.7;
+    }
+    
+    .loading-spinner {
+        animation: spin 1s linear infinite;
+    }
+</style>
+{% endblock %}
+
 {% block content %}
 <div class="container-fluid py-4">
     <div class="row h-100">
@@ -92,13 +114,25 @@
                                 {% for level in ['easy', 'medium', 'hard', 'advanced'] %}
                                 <button type="button" class="btn btn-outline-secondary difficulty-badge 
                                        {% if quiz_session.difficulty_level.lower() == level %}active{% endif %}" 
-                                       data-difficulty="{{ level }}">
-                                    {{ level.title() }}
+                                       data-difficulty="{{ level }}"
+                                       onclick="switchDifficulty('{{ level }}', {{ quiz_session.id }})">
+                                    <span class="difficulty-text">{{ level.title() }}</span>
+                                    <span class="difficulty-spinner" style="display: none;">
+                                        <i class="fas fa-spinner fa-spin"></i>
+                                    </span>
                                 </button>
                                 {% endfor %}
                             </div>
                         </div>
                     </div>
+                </div>
+                
+                <!-- Loading State for Difficulty Switch -->
+                <div id="difficultyLoadingState" style="display: none;" class="text-center py-5">
+                    <div class="loading-spinner mb-3" style="width: 40px; height: 40px; border: 4px solid #e5e7eb; border-top: 4px solid var(--ka-blue); border-radius: 50%; animation: spin 1s linear infinite; margin: 0 auto;"></div>
+                    <h4 style="color: var(--ka-blue); margin-bottom: 1rem;">Generating Quiz Questions</h4>
+                    <p style="color: #6b7280;">Creating <span id="loadingDifficultyText"></span> level questions from your video...</p>
+                    <p style="color: #9ca3af; font-size: 0.9rem;">This may take up to 30 seconds</p>
                 </div>
                 
                 <form method="POST" action="{{ url_for('submit_quiz', session_id=quiz_session.id) }}" id="quizForm">
@@ -243,6 +277,32 @@ function showAnswerFeedback(radioInput) {
             feedbackTag.style.display = 'inline-block';
         }
     });
+}
+
+// Difficulty switching function
+function switchDifficulty(difficulty, sessionId) {
+    console.log('Switching to difficulty:', difficulty);
+    
+    // Show loading spinner on clicked button
+    const clickedButton = document.querySelector(`[data-difficulty="${difficulty}"]`);
+    const difficultyText = clickedButton.querySelector('.difficulty-text');
+    const difficultySpinner = clickedButton.querySelector('.difficulty-spinner');
+    
+    difficultyText.style.display = 'none';
+    difficultySpinner.style.display = 'inline-block';
+    clickedButton.disabled = true;
+    
+    // Show loading state for quiz content
+    const quizForm = document.getElementById('quizForm');
+    const loadingState = document.getElementById('difficultyLoadingState');
+    const loadingDifficultyText = document.getElementById('loadingDifficultyText');
+    
+    quizForm.style.display = 'none';
+    loadingState.style.display = 'block';
+    loadingDifficultyText.textContent = difficulty;
+    
+    // Navigate to difficulty-specific URL
+    window.location.href = `/content/quiz/${sessionId}/${difficulty}`;
 }
 
 document.addEventListener('DOMContentLoaded', function() {

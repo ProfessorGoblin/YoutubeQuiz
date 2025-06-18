@@ -242,43 +242,51 @@ def learn(session_id):
         return redirect(url_for('index'))
 
 @app.route('/content/quiz/<int:session_id>')
-def content_quiz(session_id):
-    """Display quiz using unified content session"""
+@app.route('/content/quiz/<int:session_id>/<difficulty>')
+def content_quiz(session_id, difficulty=None):
+    """Display quiz using unified content session with optional difficulty switching"""
     try:
         content_session = ContentSession.query.get_or_404(session_id)
         
-        # Generate quiz content if not already generated
-        if not content_session.quiz_generated:
+        # If difficulty is specified and different from current, update the session
+        if difficulty and difficulty != content_session.difficulty_level:
+            content_session.difficulty_level = difficulty
+            db.session.commit()
+        
+        current_difficulty = content_session.difficulty_level
+        
+        # Check if quiz exists for current difficulty level
+        if not content_session.has_quiz_for_difficulty(current_difficulty):
             processor = YouTubeProcessor()
             quiz_gen = QuizGenerator()
             
             if content_session.processing_mode == 'enhanced_direct':
-                questions = quiz_gen.generate_enhanced_direct(content_session.youtube_url, content_session.difficulty_level)
+                questions = quiz_gen.generate_enhanced_direct(content_session.youtube_url, current_difficulty)
             elif content_session.processing_mode == 'transcript':
                 transcript = processor.get_transcript(content_session.youtube_url)
                 if not transcript:
                     flash('Could not extract transcript from video', 'error')
                     return redirect(url_for('index'))
-                questions = quiz_gen.generate_from_transcript(transcript, content_session.difficulty_level)
+                questions = quiz_gen.generate_from_transcript(transcript, current_difficulty)
             else:  # direct_video
-                questions = quiz_gen.generate_from_video_direct(content_session.youtube_url, content_session.difficulty_level)
+                questions = quiz_gen.generate_from_video_direct(content_session.youtube_url, current_difficulty)
             
             if not questions:
                 flash('Could not generate quiz questions', 'error')
                 return redirect(url_for('index'))
             
-            content_session.set_questions(questions)
+            content_session.set_questions(questions, current_difficulty)
             db.session.commit()
         
-        # Get quiz questions
-        questions = content_session.get_questions()
+        # Get quiz questions for current difficulty
+        questions = content_session.get_questions(current_difficulty)
         
         # Extract video ID for embedding
         processor = YouTubeProcessor()
         video_id = processor._extract_video_id(content_session.youtube_url)
         
-        return render_template('content_quiz.html', 
-                             content_session=content_session,
+        return render_template('quiz.html', 
+                             quiz_session=content_session,
                              questions=questions,
                              video_id=video_id)
         

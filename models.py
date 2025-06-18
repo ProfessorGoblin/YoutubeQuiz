@@ -10,8 +10,8 @@ class ContentSession(db.Model):
     processing_mode = db.Column(db.String(50), nullable=False)
     difficulty_level = db.Column(db.String(20), nullable=False)
     
-    # Quiz content
-    questions_json = db.Column(db.Text)
+    # Quiz content - store all difficulty levels
+    quiz_cache_json = db.Column(db.Text)  # Store all difficulty levels as JSON
     quiz_generated = db.Column(db.Boolean, default=False)
     
     # Learning content  
@@ -20,16 +20,34 @@ class ContentSession(db.Model):
     
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
     
-    def get_questions(self):
-        """Parse questions from JSON"""
-        if self.questions_json:
-            return json.loads(self.questions_json)
-        return []
+    def get_quiz_cache(self):
+        """Get all cached quizzes for different difficulty levels"""
+        if self.quiz_cache_json:
+            return json.loads(self.quiz_cache_json)
+        return {}
     
-    def set_questions(self, questions):
-        """Store questions as JSON"""
-        self.questions_json = json.dumps(questions)
+    def get_questions(self, difficulty=None):
+        """Parse questions from cache for specific difficulty"""
+        if difficulty is None:
+            difficulty = self.difficulty_level
+        
+        cache = self.get_quiz_cache()
+        return cache.get(difficulty, [])
+    
+    def set_questions(self, questions, difficulty=None):
+        """Store questions in cache for specific difficulty"""
+        if difficulty is None:
+            difficulty = self.difficulty_level
+            
+        cache = self.get_quiz_cache()
+        cache[difficulty] = questions
+        self.quiz_cache_json = json.dumps(cache)
         self.quiz_generated = True
+    
+    def has_quiz_for_difficulty(self, difficulty):
+        """Check if quiz exists for specific difficulty"""
+        cache = self.get_quiz_cache()
+        return difficulty in cache and len(cache[difficulty]) > 0
     
     def get_learning_content(self):
         """Parse learning content from JSON"""
