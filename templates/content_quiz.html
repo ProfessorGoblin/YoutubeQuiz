@@ -84,7 +84,20 @@
         
         <!-- Content Section (Scrollable Right Panel) -->
         <div class="col-lg-6">
-            <div class="content-section" style="height: 100vh; overflow-y: auto; padding-right: 15px; padding-top: 1rem;">
+            <!-- Mode Tabs - Positioned above quiz content -->
+            <div class="mode-tabs-container mb-3" style="background: white; padding: 1rem; border-bottom: 1px solid #e9ecef;">
+                <div class="d-flex gap-2">
+                    <a href="{{ url_for('content_learning', session_id=content_session.id) }}" 
+                       class="btn btn-outline-primary mode-tab">
+                        <i class="fas fa-book-open me-2"></i>Learn
+                    </a>
+                    <button class="btn btn-primary mode-tab active">
+                        <i class="fas fa-question-circle me-2"></i>Quiz
+                    </button>
+                </div>
+            </div>
+            
+            <div class="content-section" style="height: calc(100vh - 80px); overflow-y: auto; padding-right: 15px;">
 
                 <!-- Quiz Content Container -->
                 <div id="quizContent" class="content-container">
