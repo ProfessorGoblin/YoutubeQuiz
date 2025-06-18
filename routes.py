@@ -221,6 +221,7 @@ def quiz():
         # Extract video ID for embedding
         processor = YouTubeProcessor()
         video_id = processor._extract_video_id(content_session.youtube_url)
+        logging.info(f"Quiz route - Video ID: {video_id}, URL: {content_session.youtube_url}")
         
         return render_template('content_quiz.html', 
                              content_session=content_session,
