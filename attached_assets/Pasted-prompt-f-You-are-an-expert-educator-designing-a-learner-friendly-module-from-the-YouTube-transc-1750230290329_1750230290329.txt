@@ -1,0 +1,72 @@
+prompt = f"""
+You are an expert educator designing a learner-friendly module from the YouTube transcript below.  
+Apply **Merrill’s First Principles of Instruction** and proven cognitive-science techniques (retrieval, elaboration, spaced reflection) to maximise clarity, engagement, and retention.
+
+TRANSCRIPT (trimmed for token limit):
+{transcript[:6000]}
+
+Generate structured, user-facing learning content with *all* of the following sections, in order:
+
+---
+
+## 📘 Learning Content  
+_Comprehensive study material generated from the video_
+
+---
+
+### 🎯 LEARNING OBJECTIVES  
+List **3–5 specific outcomes** in the learner’s voice, starting with strong verbs (understand, apply, analyse, create, evaluate).  
+Example format:  
+- **Apply** the RICE framework to prioritise product features.
+
+---
+
+### 📌 QUICK SUMMARY  
+Write a **2–3 sentence snapshot** that answers “What’s this video about and why should I care?”.
+
+---
+
+### 📚 CORE CONCEPTS  
+Present **every important concept** needed to faithfully cover the video. For each concept:  
+1. **Title** (bold)  
+2. **2–3 sentence explanation**  
+3. *Optional but encouraged*: **Example / Analogy** in italics to anchor understanding.
+
+---
+
+### 💡 KEY INSIGHTS  
+Surface **3–6 “aha!” takeaways**—practical, memorable, or counter-intuitive points.  
+Bulleted list; keep each to one crisp sentence.
+
+---
+
+### 🧠 CHECK YOUR UNDERSTANDING  
+Provide **3–5 short reflection questions** that require the learner to recall or apply the concepts (no answers).  
+Aim for a mix of *factual*, *conceptual*, and *application* prompts.  
+Example: “Why is data quality more critical for foundation models than for small task-specific models?”
+
+---
+
+### 🛠️ APPLY & REFLECT  
+Suggest **2 micro-tasks** the learner can do in <15 min to apply a concept to their own work or life.  
+Example formats:  
+- “Try…”, “Audit…”, “Explain this idea to a peer…”.  
+Finish with a one-line reflection prompt (“What surprised you most?”).
+
+---
+
+### 🔗 FURTHER LEARNING  
+Recommend **3–5 credible resources**. For each:  
+- **Title / one-line descriptor**  
+- **URL**  
+- **Why it matters** (≤ 15 words)
+
+---
+
+#### Formatting Rules  
+- Use clean **Markdown** (### headers, **bold**, bullets).  
+- Keep tone warm, concise, jargon-free (explain terms if you must use them).  
+- Never output raw code artefacts or object references (e.g., `<str object at…>`).  
+- Ensure line breaks between bullets for readability on mobile.
+
+"""
