@@ -528,36 +528,61 @@ function updateQuizDisplay(quizData, difficulty) {
     let questionsHTML = '';
     quizData.questions.forEach((question, index) => {
         questionsHTML += `
-            <div class="question-card mb-4">
-                <div class="question-header">
-                    <span class="question-number">${index + 1}</span>
-                    <h5 class="question-text">${question.question}</h5>
+        <div class="question-card mb-4" style="background: white; border-radius: 12px; padding: 24px; box-shadow: 0 2px 8px rgba(0,0,0,0.1); border: 1px solid #e5e7eb;">
+            <div class="d-flex align-items-start mb-3">
+                <div class="question-number-circle me-3" style="background-color: var(--ka-blue); color: white; border-radius: 50%; width: 40px; height: 40px; display: flex; align-items: center; justify-content: center; font-weight: bold; font-size: 16px; flex-shrink: 0;">
+                    ${index + 1}
                 </div>
-                <div class="options-container">
-        `;
+                <div class="flex-grow-1">
+                    <h5 class="question-text mb-0" style="color: var(--gray-17); font-size: 16px; line-height: 1.5;">${question.question}</h5>
+                </div>
+            </div>
+            
+            <div class="answer-options">`;
         
         Object.entries(question.options).forEach(([key, value]) => {
             questionsHTML += `
-                <div class="form-check option-item">
-                    <input class="form-check-input" type="radio" name="question_${index}" 
-                           id="q${index}_${key}" value="${key}">
-                    <label class="form-check-label" for="q${index}_${key}">
-                        <span class="option-letter">${key}</span>
-                        <span class="option-text">${value}</span>
-                    </label>
-                </div>
-            `;
+                <div class="option-card mb-3" style="border: 2px solid #e5e7eb; border-radius: 8px; padding: 16px; cursor: pointer; transition: all 0.2s ease;" 
+                     onclick="selectOption(this, '${index}', '${key}')">
+                    <div class="d-flex align-items-start justify-content-between">
+                        <div class="d-flex align-items-start">
+                            <span class="option-letter me-3" style="background-color: #f3f4f6; color: #374151; border-radius: 4px; width: 32px; height: 32px; display: flex; align-items: center; justify-content: center; font-weight: bold; font-size: 14px; flex-shrink: 0;">${key}</span>
+                            <span class="option-text" style="color: #374151; font-size: 15px; line-height: 1.5; flex-grow: 1;">${value}</span>
+                        </div>
+                        <span class="feedback-tag" style="display: none; padding: 4px 8px; border-radius: 12px; font-size: 12px; font-weight: bold; white-space: nowrap;"></span>
+                    </div>
+                    <input type="radio" 
+                           name="question_${index}" 
+                           value="${key}"
+                           data-question="${index + 1}"
+                           data-correct="${question.correct_answer}"
+                           required
+                           style="display: none;">
+                </div>`;
         });
         
         questionsHTML += `
+            </div>
+            
+            <!-- Answer explanation (hidden initially) -->
+            <div class="answer-explanation" id="explanation_${index + 1}" style="display: none;">
+                <div class="explanation-content">
+                    <div class="correct-answer mb-2">
+                        <i class="fas fa-check-circle text-success me-2"></i>
+                        <strong>Correct Answer: ${question.correct_answer}</strong>
+                    </div>
+                    <div class="explanation-text">
+                        <i class="fas fa-info-circle text-info me-2"></i>
+                        ${question.explanation || "No explanation available for this question."}
+                    </div>
                 </div>
             </div>
-        `;
+        </div>`;
     });
     
     questionsHTML += `
-        <div class="text-center mt-4">
-            <button type="submit" class="btn btn-primary btn-lg px-5" style="background-color: var(--ka-blue); border-color: var(--ka-blue);">
+        <div class="text-center mt-5">
+            <button type="submit" class="btn btn-primary btn-lg px-5 py-3" style="background-color: var(--ka-blue); border-color: var(--ka-blue); font-size: 18px; font-weight: 600;">
                 <i class="fas fa-check-circle me-2"></i>Submit Quiz
             </button>
         </div>
@@ -565,6 +590,9 @@ function updateQuizDisplay(quizData, difficulty) {
     
     // Update the form content
     quizForm.innerHTML = questionsHTML;
+    
+    // Reinitialize form functionality
+    initializeQuizForm();
 }
 
 // Loading state functions for difficulty switching
