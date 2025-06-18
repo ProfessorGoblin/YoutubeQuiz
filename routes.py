@@ -181,6 +181,52 @@ def results(result_id):
         flash('Results not found', 'error')
         return redirect(url_for('index'))
 
+@app.route('/generate_learning', methods=['POST'])
+def generate_learning():
+    """Process YouTube URL and generate learning content"""
+    try:
+        youtube_url = request.form.get('youtube_url')
+        
+        if not youtube_url:
+            flash('Please provide a YouTube URL', 'error')
+            return redirect(url_for('index'))
+        
+        # Process YouTube video
+        processor = YouTubeProcessor()
+        video_info = processor.get_video_info(youtube_url)
+        
+        if not video_info:
+            flash('Invalid YouTube URL or video not accessible', 'error')
+            return redirect(url_for('index'))
+        
+        # Generate hash-based session ID for learning content
+        session_id = QuizSession.generate_hash_id(youtube_url)
+        
+        # Create learning session
+        learning_session = LearningSession()
+        learning_session.id = session_id
+        learning_session.youtube_url = youtube_url
+        learning_session.video_title = video_info.get('title', 'Unknown')
+        
+        # Generate learning content
+        learning_gen = LearningGenerator()
+        learning_data = learning_gen.generate_learning_content(youtube_url)
+        
+        if not learning_data:
+            flash('Could not generate learning content', 'error')
+            return redirect(url_for('index'))
+        
+        learning_session.set_content(learning_data)
+        db.session.add(learning_session)
+        db.session.commit()
+        
+        return redirect(url_for('learn', session_id=session_id))
+        
+    except Exception as e:
+        logging.error(f"Error generating learning content: {str(e)}")
+        flash('An error occurred while generating learning content. Please try again.', 'error')
+        return redirect(url_for('index'))
+
 @app.route('/loading/quiz/<session_id>')
 def loading_quiz(session_id):
     """Show loading screen while generating quiz content"""

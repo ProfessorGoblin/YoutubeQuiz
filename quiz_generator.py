@@ -241,19 +241,63 @@ class QuizGenerator:
 
     def _extract_json_from_response(self, text: str) -> Optional[str]:
         """Robustly extracts a JSON object from a string, cleaning it if necessary."""
+        import re
+        
+        # First try to find JSON within code blocks
+        code_block_patterns = [
+            r'```json\s*(\{.*?\})\s*```',
+            r'```\s*(\{.*?\})\s*```',
+            r'`(\{.*?\})`'
+        ]
+        
+        for pattern in code_block_patterns:
+            match = re.search(pattern, text, re.DOTALL)
+            if match:
+                json_text = match.group(1).strip()
+                try:
+                    # Test if it's valid JSON
+                    json.loads(json_text)
+                    return json_text
+                except json.JSONDecodeError:
+                    continue
+        
+        # Try to find JSON object boundaries
         start_index = text.find('{')
         end_index = text.rfind('}')
-
+        
         if start_index != -1 and end_index != -1 and end_index > start_index:
-            return text[start_index:end_index + 1]
-
-        import re
-        match = re.search(r'```json\s*(\{.*?\})\s*```', text, re.DOTALL)
-        if match:
-            return match.group(1).strip()
-
-        logging.warning("Could not find any JSON object in the response text.")
+            json_text = text[start_index:end_index + 1]
+            try:
+                # Test if it's valid JSON
+                json.loads(json_text)
+                return json_text
+            except json.JSONDecodeError:
+                # Try to clean up common issues
+                json_text = self._clean_json_text(json_text)
+                try:
+                    json.loads(json_text)
+                    return json_text
+                except json.JSONDecodeError:
+                    pass
+        
+        logging.error(f"Could not extract valid JSON from response. Response preview: {text[:200]}...")
         return None
+    
+    def _clean_json_text(self, json_text: str) -> str:
+        """Clean common JSON formatting issues"""
+        import re
+        
+        # Remove trailing commas
+        json_text = re.sub(r',(\s*[}\]])', r'\1', json_text)
+        
+        # Fix unescaped quotes in strings
+        json_text = re.sub(r'(?<!\\)"([^"]*)"(?=\s*:)', r'"\1"', json_text)
+        
+        # Remove comments
+        json_text = re.sub(r'//.*?\n', '', json_text)
+        json_text = re.sub(r'/\*.*?\*/', '', json_text, flags=re.DOTALL)
+        
+        return json_text
 
     def _get_question_count(self, difficulty: str) -> int:
         """Get the number of questions to generate based on difficulty."""
