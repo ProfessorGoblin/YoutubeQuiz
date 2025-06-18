@@ -1,6 +1,31 @@
 from app import db
 from datetime import datetime
 import json
+from sqlalchemy import text
+
+def sync_session_ids():
+    """Synchronize ID sequences across all session types to prevent conflicts"""
+    try:
+        # Get the maximum ID from all session tables
+        content_max = db.session.execute(text("SELECT COALESCE(MAX(id), 0) FROM content_session")).scalar()
+        quiz_max = db.session.execute(text("SELECT COALESCE(MAX(id), 0) FROM quiz_session")).scalar()
+        learning_max = db.session.execute(text("SELECT COALESCE(MAX(id), 0) FROM learning_session")).scalar()
+        
+        # Find the highest ID across all tables
+        max_id = max(content_max, quiz_max, learning_max)
+        next_id = max_id + 1
+        
+        # Update all sequences to the next available ID
+        db.session.execute(text(f"UPDATE sqlite_sequence SET seq = {max_id} WHERE name = 'content_session'"))
+        db.session.execute(text(f"UPDATE sqlite_sequence SET seq = {max_id} WHERE name = 'quiz_session'"))
+        db.session.execute(text(f"UPDATE sqlite_sequence SET seq = {max_id} WHERE name = 'learning_session'"))
+        
+        db.session.commit()
+        return next_id
+    except Exception as e:
+        db.session.rollback()
+        print(f"Error syncing IDs: {e}")
+        return None
 
 class ContentSession(db.Model):
     """Unified session model that stores both quiz and learning content"""

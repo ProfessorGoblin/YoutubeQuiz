@@ -1,6 +1,6 @@
 from flask import render_template, request, redirect, url_for, flash, session, jsonify
 from app import app, db
-from models import ContentSession, QuizSession, QuizResult, LearningSession
+from models import ContentSession, QuizSession, QuizResult, LearningSession, sync_session_ids
 from youtube_processor import YouTubeProcessor
 from quiz_generator import QuizGenerator
 from learning_generator import LearningGenerator
@@ -106,8 +106,22 @@ def quiz(session_id):
             logging.info(f"Using QuizSession {session_id} for URL: {quiz_session.youtube_url}")
             selected_session = quiz_session
         else:
-            # No session found
-            return redirect(url_for('index'))
+            # Create session on-demand if none exist
+            latest_working = ContentSession.query.filter_by(learning_generated=True).order_by(ContentSession.created_at.desc()).first()
+            if latest_working:
+                content_session = ContentSession()
+                content_session.youtube_url = latest_working.youtube_url
+                content_session.video_title = latest_working.video_title
+                content_session.processing_mode = 'enhanced_direct'
+                content_session.difficulty_level = 'Medium'
+                content_session.learning_generated = False
+                content_session.quiz_generated = False
+                db.session.add(content_session)
+                db.session.commit()
+                selected_session = content_session
+                logging.info(f"Created new ContentSession {content_session.id} on-demand for URL: {content_session.youtube_url}")
+            else:
+                return redirect(url_for('index'))
         
         # Validate session data
         if not selected_session.youtube_url or not selected_session.video_title:
@@ -413,7 +427,26 @@ def check_quiz_status(session_id):
 def check_learning_status(session_id):
     """Check if learning generation is complete, generate if needed"""
     try:
-        content_session = ContentSession.query.get_or_404(session_id)
+        content_session = ContentSession.query.get(session_id)
+        
+        # Create session on-demand if it doesn't exist
+        if not content_session:
+            # Try to find a working session to copy URL from or create placeholder
+            latest_working = ContentSession.query.filter_by(learning_generated=True).order_by(ContentSession.created_at.desc()).first()
+            if latest_working:
+                content_session = ContentSession()
+                content_session.youtube_url = latest_working.youtube_url
+                content_session.video_title = latest_working.video_title
+                content_session.processing_mode = 'enhanced_direct'
+                content_session.difficulty_level = 'Medium'
+                content_session.learning_generated = False
+                content_session.quiz_generated = False
+                db.session.add(content_session)
+                db.session.commit()
+                # Update the session_id to match the newly created one
+                session_id = content_session.id
+            else:
+                return jsonify({'complete': False, 'error': True, 'message': 'No sessions available'})
         
         if content_session.learning_generated:
             return jsonify({
