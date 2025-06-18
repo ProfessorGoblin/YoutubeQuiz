@@ -247,14 +247,79 @@ def content_learning(session_id):
         if learning_content and learning_content.get('content'):
             learning_content['content'] = process_markdown_content(learning_content['content'])
         
+        # Extract video ID for embedding
+        video_id = None
+        if learning_session.youtube_url:
+            import re
+            match = re.search(r'(?:v=|\/)([0-9A-Za-z_-]{11}).*', learning_session.youtube_url)
+            if match:
+                video_id = match.group(1)
+        
         return render_template('content_learning.html',
-                             learning_session=learning_session,
+                             content_session=learning_session,
                              learning_content=learning_content,
+                             video_id=video_id,
                              session_id=session_id)
         
     except Exception as e:
         logging.error(f"Error displaying learning content: {str(e)}")
         flash('Learning content not found', 'error')
+        return redirect(url_for('index'))
+
+@app.route('/content/quiz/<session_id>')
+def content_quiz(session_id):
+    """Display quiz using unified content session with optional difficulty switching"""
+    try:
+        # Try to find existing quiz session first
+        quiz_session = QuizSession.query.get(session_id)
+        
+        if not quiz_session:
+            # If no quiz session exists, redirect to generate one
+            flash('Quiz session not found. Please generate a new quiz.', 'error')
+            return redirect(url_for('index'))
+        
+        # Get quiz questions
+        questions = quiz_session.get_questions()
+        
+        if not questions:
+            flash('No questions found for this quiz session', 'error')
+            return redirect(url_for('index'))
+        
+        # Generate fresh learning content for each video
+        learning_content = None
+        try:
+            learning_gen = LearningGenerator()
+            learning_data = learning_gen.generate_learning_content(quiz_session.youtube_url)
+            
+            if learning_data:
+                learning_content = learning_data
+                
+                # Process learning content for proper markdown rendering
+                if learning_content and learning_content.get('content'):
+                    learning_content['content'] = process_markdown_content(learning_content['content'])
+        except Exception as e:
+            logging.error(f"Error generating learning content: {str(e)}")
+            learning_content = None
+        
+        # Extract video ID for embedding
+        video_id = None
+        if quiz_session.youtube_url:
+            import re
+            match = re.search(r'(?:v=|\/)([0-9A-Za-z_-]{11}).*', quiz_session.youtube_url)
+            if match:
+                video_id = match.group(1)
+        
+        # Render the unified quiz page with both quiz and learning content
+        return render_template('content_quiz.html', 
+                             content_session=quiz_session,
+                             questions=questions,
+                             learning_content=learning_content,
+                             video_id=video_id,
+                             session_id=session_id)
+        
+    except Exception as e:
+        logging.error(f"Error in content_quiz route: {str(e)}")
+        flash('Quiz session not found', 'error')
         return redirect(url_for('index'))
 
 @app.route('/loading/quiz/<session_id>')
