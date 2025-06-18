@@ -107,7 +107,7 @@
                     <div class="question-card mb-4">
                         <div class="question-header mb-3">
                             <div class="d-flex align-items-start">
-                                <span class="question-number me-3" style="background-color: var(--ka-blue); color: white; border-radius: 50%; width: 40px; height: 40px; display: flex; align-items: center; justify-content: center; font-weight: bold; flex-shrink: 0;">{{ outer_loop.index }}</span>
+                                <span class="question-number me-3" style="background-color: var(--ka-blue); color: white; border-radius: 50%; width: 32px; height: 32px; display: flex; align-items: center; justify-content: center; font-weight: bold; font-size: 14px; flex-shrink: 0;">{{ outer_loop.index }}</span>
                                 <div class="question-content flex-grow-1">
                                     <h5 class="question-text mb-0" style="color: var(--gray-17); font-size: 16px; line-height: 1.5;">{{ question.question }}</h5>
                                 </div>
@@ -118,9 +118,12 @@
                             {% for option_key, option_text in question.options.items() %}
                             <div class="option-card mb-3" style="border: 2px solid #e5e7eb; border-radius: 8px; padding: 16px; cursor: pointer; transition: all 0.2s ease;" 
                                  onclick="selectOption(this, '{{ outer_loop.index0 }}', '{{ option_key }}')">
-                                <div class="d-flex align-items-start">
-                                    <span class="option-letter me-3" style="background-color: #f3f4f6; color: #374151; border-radius: 4px; width: 32px; height: 32px; display: flex; align-items: center; justify-content: center; font-weight: bold; font-size: 14px; flex-shrink: 0;">{{ option_key }}</span>
-                                    <span class="option-text" style="color: #374151; font-size: 15px; line-height: 1.5; flex-grow: 1;">{{ option_text }}</span>
+                                <div class="d-flex align-items-start justify-content-between">
+                                    <div class="d-flex align-items-start">
+                                        <span class="option-letter me-3" style="background-color: #f3f4f6; color: #374151; border-radius: 4px; width: 32px; height: 32px; display: flex; align-items: center; justify-content: center; font-weight: bold; font-size: 14px; flex-shrink: 0;">{{ option_key }}</span>
+                                        <span class="option-text" style="color: #374151; font-size: 15px; line-height: 1.5; flex-grow: 1;">{{ option_text }}</span>
+                                    </div>
+                                    <span class="feedback-tag" style="display: none; padding: 4px 8px; border-radius: 12px; font-size: 12px; font-weight: bold; white-space: nowrap;"></span>
                                 </div>
                                 <input type="radio" 
                                        name="question_{{ outer_loop.index0 }}" 
@@ -188,6 +191,11 @@ function selectOption(cardElement, questionIndex, optionKey) {
     allOptions.forEach(option => {
         option.style.borderColor = '#e5e7eb';
         option.style.backgroundColor = '#ffffff';
+        // Hide feedback tags
+        const feedbackTag = option.querySelector('.feedback-tag');
+        if (feedbackTag) {
+            feedbackTag.style.display = 'none';
+        }
     });
     
     // Highlight selected option
@@ -198,8 +206,43 @@ function selectOption(cardElement, questionIndex, optionKey) {
     const radioInput = cardElement.querySelector('input[type="radio"]');
     radioInput.checked = true;
     
+    // Show immediate feedback
+    showAnswerFeedback(radioInput);
+    
     // Trigger change event for progress tracking
     radioInput.dispatchEvent(new Event('change'));
+}
+
+// Function to show answer feedback
+function showAnswerFeedback(radioInput) {
+    const selectedOption = radioInput.value;
+    const correctAnswer = radioInput.dataset.correct;
+    const questionContainer = radioInput.closest('.question-card');
+    const allOptions = questionContainer.querySelectorAll('.option-card');
+    
+    allOptions.forEach(optionCard => {
+        const optionRadio = optionCard.querySelector('input[type="radio"]');
+        const optionValue = optionRadio.value;
+        const feedbackTag = optionCard.querySelector('.feedback-tag');
+        
+        if (optionValue === correctAnswer) {
+            // Always highlight correct answer in green
+            optionCard.style.borderColor = '#10b981';
+            optionCard.style.backgroundColor = '#ecfdf5';
+            feedbackTag.textContent = 'Correct';
+            feedbackTag.style.backgroundColor = '#10b981';
+            feedbackTag.style.color = 'white';
+            feedbackTag.style.display = 'inline-block';
+        } else if (optionValue === selectedOption) {
+            // Highlight user's incorrect answer in red
+            optionCard.style.borderColor = '#ef4444';
+            optionCard.style.backgroundColor = '#fef2f2';
+            feedbackTag.textContent = 'Your answer';
+            feedbackTag.style.backgroundColor = '#ef4444';
+            feedbackTag.style.color = 'white';
+            feedbackTag.style.display = 'inline-block';
+        }
+    });
 }
 
 document.addEventListener('DOMContentLoaded', function() {
