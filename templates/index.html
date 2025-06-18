@@ -21,14 +21,13 @@
         </div>
     </div>
         
-        <!-- Quiz Generation Form -->
+        <!-- YouTube URL Input -->
         <div class="quiz-form-container">
             <form method="POST" id="contentForm" class="quiz-form">
                 <!-- Hidden Processing Mode (auto-selected) -->
                 <input type="hidden" name="processing_mode" value="enhanced_direct">
                 
-                <!-- YouTube URL Input -->
-                <div class="url-input-section mb-4">
+                <div class="url-input-section mb-5">
                     <h3 class="section-title mb-3">YouTube Video URL</h3>
                     <div class="input-group input-group-lg">
                         <span class="input-group-text">
@@ -41,25 +40,38 @@
                                required>
                     </div>
                 </div>
+            </form>
+        </div>
+        
+        <!-- Engagement Selection -->
+        <div class="engagement-container">
+            <div class="engagement-section">
+                <h2 class="engagement-title mb-3">
+                    How would you like to engage with this video?
+                </h2>
+                <p class="engagement-subtitle mb-4">Choose one to start with</p>
                 
-                <!-- Engagement Options -->
-                <div class="engagement-section mb-4">
-                    <h3 class="section-title mb-4 text-center">
-                        How would you like to engage with this video?
-                    </h3>
-                    <p class="text-center text-muted mb-4">Choose one to start with</p>
-                    
-                    <!-- Primary and Secondary CTAs -->
-                    <div class="action-buttons d-flex gap-3 justify-content-center mb-4">
-                        <button type="button" class="btn btn-primary btn-lg px-5 py-3" id="quizBtn" onclick="selectQuiz()">
-                            <i class="fas fa-brain me-2"></i>
-                            Quiz
-                        </button>
-                        <button type="button" class="btn btn-outline-secondary btn-lg px-5 py-3" id="learnBtn" onclick="selectLearn()">
-                            <i class="fas fa-book-open me-2"></i>
-                            Learn
-                        </button>
-                    </div>
+                <!-- Primary Action Buttons -->
+                <div class="action-buttons-row mb-4">
+                    <button type="button" class="action-btn action-btn-primary" id="quizBtn" onclick="selectQuiz()">
+                        <div class="action-icon">
+                            <i class="fas fa-brain"></i>
+                        </div>
+                        <div class="action-content">
+                            <h4>Quiz</h4>
+                            <p>Test your knowledge with interactive questions</p>
+                        </div>
+                    </button>
+                    <button type="button" class="action-btn action-btn-secondary" id="learnBtn" onclick="selectLearn()">
+                        <div class="action-icon">
+                            <i class="fas fa-book-open"></i>
+                        </div>
+                        <div class="action-content">
+                            <h4>Learn</h4>
+                            <p>Explore comprehensive learning content</p>
+                        </div>
+                    </button>
+                </div>
                     
                     <!-- Difficulty Selection (Hidden by default) -->
                     <div class="difficulty-section" id="difficultySection" style="display: none;">
