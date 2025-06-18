@@ -47,6 +47,7 @@
                     <h3 class="section-title mb-4 text-center">
                         How would you like to engage with this video?
                     </h3>
+                    <p class="text-center text-muted mb-4">Choose one to start with</p>
                     
                     <!-- Primary and Secondary CTAs -->
                     <div class="action-buttons d-flex gap-3 justify-content-center mb-4">
@@ -54,7 +55,7 @@
                             <i class="fas fa-brain me-2"></i>
                             Quiz
                         </button>
-                        <button type="button" class="btn btn-outline-secondary btn-lg px-5 py-3" onclick="submitForm('learn')">
+                        <button type="button" class="btn btn-outline-secondary btn-lg px-5 py-3" id="learnBtn" onclick="selectLearn()">
                             <i class="fas fa-book-open me-2"></i>
                             Learn
                         </button>
@@ -157,6 +158,9 @@
 
 <script>
 function selectQuiz() {
+    // Hide difficulty section if Learn was previously selected
+    resetSelection();
+    
     // Show difficulty selection section with smooth animation
     const difficultySection = document.getElementById('difficultySection');
     
@@ -175,6 +179,28 @@ function selectQuiz() {
     setTimeout(() => {
         difficultySection.scrollIntoView({ behavior: 'smooth', block: 'center' });
     }, 100);
+}
+
+function selectLearn() {
+    // Hide difficulty section and submit Learn directly
+    resetSelection();
+    submitForm('learn');
+}
+
+function resetSelection() {
+    // Hide difficulty section
+    const difficultySection = document.getElementById('difficultySection');
+    difficultySection.style.display = 'none';
+    
+    // Reset button states
+    const quizBtn = document.getElementById('quizBtn');
+    const learnBtn = document.getElementById('learnBtn');
+    
+    quizBtn.classList.remove('btn-success');
+    quizBtn.classList.add('btn-primary');
+    
+    learnBtn.classList.remove('btn-success');
+    learnBtn.classList.add('btn-outline-secondary');
 }
 
 function submitForm(mode) {
