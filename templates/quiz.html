@@ -442,14 +442,43 @@ async function switchDifficulty(difficulty, sessionId) {
             loadingDifficultyText.textContent = difficulty;
         }
         
-        // Update the current page URL without reloading
-        const currentUrl = new URL(window.location);
-        currentUrl.searchParams.set('difficulty', difficulty);
-        window.history.replaceState({}, '', currentUrl);
-        
-        // For now, do a simple page reload but maintain the same URL structure
-        // This ensures we stay on /quiz/ and don't break the design
-        window.location.reload();
+        // Simple approach: fetch content and update container only
+        try {
+            const response = await fetch(`/api/quiz-content/${sessionId}/${difficulty}`);
+            
+            if (!response.ok) {
+                // Generate quiz if not cached
+                const generateResponse = await fetch(`/api/generate-quiz/${sessionId}/${difficulty}`, {
+                    method: 'POST'
+                });
+                
+                if (generateResponse.ok) {
+                    const contentResponse = await fetch(`/api/quiz-content/${sessionId}/${difficulty}`);
+                    const quizData = await contentResponse.json();
+                    updateQuizContent(quizData, difficulty);
+                } else {
+                    throw new Error('Failed to generate quiz');
+                }
+            } else {
+                const quizData = await response.json();
+                updateQuizContent(quizData, difficulty);
+            }
+        } catch (fetchError) {
+            console.log('Using simple container refresh approach');
+            
+            // Hide loading state and show main content with updated difficulty
+            const quizForm = document.getElementById('quizForm');
+            const loadingState = document.getElementById('difficultyLoadingState');
+            
+            loadingState.style.display = 'none';
+            quizForm.style.display = 'block';
+            
+            // Update difficulty badge
+            const difficultyBadge = document.querySelector('.badge.bg-primary');
+            if (difficultyBadge) {
+                difficultyBadge.textContent = difficulty.charAt(0).toUpperCase() + difficulty.slice(1);
+            }
+        }
         
     } catch (error) {
         console.error('Error switching difficulty:', error);
@@ -569,8 +598,74 @@ function initializeQuizForm() {
     }
 }
 
+function initializeTabSwitching() {
+    // Remove onclick attributes and add clean event listeners
+    const learnTab = document.querySelector('.mode-tab:first-child');
+    const quizTab = document.querySelector('.mode-tab:last-child');
+    
+    if (learnTab) {
+        learnTab.removeAttribute('onclick');
+        learnTab.addEventListener('click', function(e) {
+            e.preventDefault();
+            showLearnMode();
+        });
+    }
+    if (quizTab) {
+        quizTab.removeAttribute('onclick');
+        quizTab.addEventListener('click', function(e) {
+            e.preventDefault();
+            showQuizMode();
+        });
+    }
+}
+
+function showLearnMode() {
+    console.log('Switching to Learn mode');
+    
+    // Update tab buttons
+    document.querySelectorAll('.mode-tab').forEach(tab => {
+        tab.classList.remove('btn-primary', 'active');
+        tab.classList.add('btn-outline-primary');
+    });
+    
+    // Find and activate the Learn button
+    const learnButton = document.querySelector('.mode-tab[onclick="showLearnMode()"]');
+    if (learnButton) {
+        learnButton.classList.remove('btn-outline-primary');
+        learnButton.classList.add('btn-primary', 'active');
+    }
+    
+    // Show learn content, hide quiz content
+    document.getElementById('learnContent').style.display = 'block';
+    document.getElementById('quizContent').style.display = 'none';
+}
+
+function showQuizMode() {
+    console.log('Switching to Quiz mode');
+    
+    // Update tab buttons
+    document.querySelectorAll('.mode-tab').forEach(tab => {
+        tab.classList.remove('btn-primary', 'active');
+        tab.classList.add('btn-outline-primary');
+    });
+    
+    // Find and activate the Quiz button
+    const quizButton = document.querySelector('.mode-tab[onclick="showQuizMode()"]');
+    if (quizButton) {
+        quizButton.classList.remove('btn-outline-primary');
+        quizButton.classList.add('btn-primary', 'active');
+    }
+    
+    // Show quiz content, hide learn content
+    document.getElementById('quizContent').style.display = 'block';
+    document.getElementById('learnContent').style.display = 'none';
+}
+
 document.addEventListener('DOMContentLoaded', function() {
     console.log('Quiz page loaded, initializing interactions...');
+    
+    // Initialize tab switching
+    initializeTabSwitching();
     
     // Check for initial mode from URL parameter
     const urlParams = new URLSearchParams(window.location.search);
@@ -581,6 +676,9 @@ document.addEventListener('DOMContentLoaded', function() {
     } else {
         showQuizMode();
     }
+    
+    // Initialize quiz form
+    initializeQuizForm();
     
     // Remove mode parameter from URL without refreshing
     if (urlParams.has('mode')) {
