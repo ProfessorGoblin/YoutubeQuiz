@@ -6,6 +6,7 @@ from quiz_generator import QuizGenerator
 from learning_generator import LearningGenerator
 from markdown_processor import process_markdown_content
 import logging
+import threading
 
 @app.route('/')
 def index():
@@ -240,10 +241,15 @@ def internal_error(error):
     return render_template('500.html'), 500
 
 
-@app.route('/loading/quiz/<int:session_id>')
-def loading_quiz(session_id):
+@app.route('/loading/quiz')
+def loading_quiz():
     """Show loading screen and trigger background processing"""
-    session = QuizSession.query.get_or_404(session_id)
+    session_id = session.get('current_quiz_session')
+    if not session_id:
+        flash('Session expired. Please try again.', 'error')
+        return redirect(url_for('index'))
+    
+    quiz_session = QuizSession.query.get_or_404(session_id)
     
     # Start background processing if not already done
     if not session.questions_json:
@@ -397,29 +403,28 @@ def generate_learning():
             flash('Please provide a YouTube URL', 'error')
             return redirect(url_for('index'))
         
-        # Always create a new session to avoid conflicts
-        content_session = None
+        # Always create a new session - no caching or reuse
+        processor = YouTubeProcessor()
+        video_info = processor.get_video_info(youtube_url)
         
-        if not content_session:
-            # Process YouTube video
-            processor = YouTubeProcessor()
-            video_info = processor.get_video_info(youtube_url)
-            
-            if not video_info:
-                flash('Invalid YouTube URL or video not accessible', 'error')
-                return redirect(url_for('index'))
-            
-            # Create new unified content session
-            content_session = ContentSession()
-            content_session.youtube_url = youtube_url
-            content_session.video_title = video_info.get('title', 'Unknown')
-            content_session.processing_mode = 'enhanced_direct'
-            content_session.difficulty_level = difficulty_level
-            db.session.add(content_session)
-            db.session.commit()
+        if not video_info:
+            flash('Invalid YouTube URL or video not accessible', 'error')
+            return redirect(url_for('index'))
+        
+        # Create new unified content session
+        content_session = ContentSession()
+        content_session.youtube_url = youtube_url
+        content_session.video_title = video_info.get('title', 'Unknown')
+        content_session.processing_mode = 'enhanced_direct'
+        content_session.difficulty_level = difficulty_level
+        db.session.add(content_session)
+        db.session.commit()
+        
+        # Store session ID in user's session for temporary tracking
+        session['current_content_session'] = content_session.id
         
         # Always redirect to loading screen for immediate feedback
-        return redirect(url_for('loading_learning', session_id=content_session.id))
+        return redirect(url_for('loading_learning'))
         
     except Exception as e:
         logging.error(f"Error in generate_learning: {str(e)}")
