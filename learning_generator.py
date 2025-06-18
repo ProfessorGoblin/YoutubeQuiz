@@ -234,9 +234,12 @@ Why it matters: Concise rationale (max 15 words)
         import re
 
         # Remove "Title:" and "Content:" prefixes from bullet points - handle exact format from Perplexity
-        content = re.sub(r'•\s*\*\*Title:\*\*\s*', '• ', content)
+        # Match **Title: text** and extract just the text part
+        content = re.sub(r'•\s*\*\*Title:\s*([^*]+?)\*\*', r'• \1', content)
+        # Match **Content:** and remove it entirely  
         content = re.sub(r'•\s*\*\*Content:\*\*\s*', '• ', content)
-        content = re.sub(r'•\s*Title:\s*', '• ', content)
+        # Fallback patterns for non-bold versions
+        content = re.sub(r'•\s*Title:\s*([^\n]+)', r'• \1', content)
         content = re.sub(r'•\s*Content:\s*', '• ', content)
         
         # Fix learning objectives formatting - remove bold from entire objective text, keep only label bold
