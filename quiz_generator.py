@@ -178,20 +178,19 @@ class QuizGenerator:
             return None
 
         response_text = response.text.strip()
-        logging.info(f"Raw API response snippet: {response_text[:250]}...")
+        logging.info("Received response from Gemini API")
 
         try:
             json_text = self._extract_json_from_response(response_text)
             if not json_text:
-                logging.error(
-                    "Could not extract valid JSON from the response.")
+                logging.error("Could not extract valid JSON from response")
                 return None
 
             quiz_data = json.loads(json_text)
             questions = quiz_data.get('questions', [])
 
             if not questions:
-                logging.error("No 'questions' array found in the parsed JSON.")
+                logging.error("No questions array found in parsed JSON")
                 return None
 
             validated_questions = [
@@ -199,18 +198,14 @@ class QuizGenerator:
             ]
 
             if not validated_questions:
-                logging.warning("All questions failed validation.")
+                logging.warning("All questions failed validation")
                 return None
 
-            logging.info(
-                f"Generated {len(validated_questions)} questions from API response"
-            )
+            logging.info(f"Generated {len(validated_questions)} questions from API response")
             return validated_questions
 
         except json.JSONDecodeError as e:
-            logging.error(
-                f"JSON parsing failed: {e}. Response text was: {response_text}"
-            )
+            logging.error("JSON parsing failed during quiz generation")
             return None
 
     def _validate_question(self, q: Dict) -> bool:
@@ -220,19 +215,17 @@ class QuizGenerator:
             'question', 'options', 'correct_answer', 'explanation'
         ]
         if not all(field in q for field in required_fields):
-            logging.warning(f"Invalid question format, missing fields: {q}")
+            logging.warning("Invalid question format, missing required fields")
             return False
 
         options = q.get('options', {})
         if not isinstance(options, dict) or list(
                 options.keys()) != ['A', 'B', 'C', 'D']:
-            logging.warning(f"Invalid options format: {options}")
+            logging.warning("Invalid options format in question")
             return False
 
         if q.get('correct_answer') not in options:
-            logging.warning(
-                f"Correct answer '{q.get('correct_answer')}' not in options: {list(options.keys())}"
-            )
+            logging.warning("Correct answer not found in available options")
             return False
         return True
 

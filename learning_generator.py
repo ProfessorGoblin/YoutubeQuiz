@@ -158,10 +158,8 @@ Never include raw code, object references, or technical artefacts (e.g., <str ob
             result = response.json()
             content = result['choices'][0]['message']['content']
 
-            # Debug raw content
-            print(
-                f"DEBUG: Raw Perplexity content (first 500 chars):\n{repr(content[:500])}"
-            )
+            # Log content generation success without exposing data
+            logging.info("Successfully received content from Perplexity API")
 
             # Parse the structured content
             learning_data = self._parse_learning_content(content)
@@ -180,10 +178,10 @@ Never include raw code, object references, or technical artefacts (e.g., <str ob
             return learning_data
 
         except requests.exceptions.RequestException as e:
-            logging.error(f"Perplexity API request failed: {str(e)}")
+            logging.error("Perplexity API request failed")
             return None
         except Exception as e:
-            logging.error(f"Error in Perplexity content generation: {str(e)}")
+            logging.error("Error generating learning content")
             return None
 
     def _parse_learning_content(self, content: str) -> Dict:
