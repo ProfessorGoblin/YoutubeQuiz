@@ -14,7 +14,7 @@ def index():
 
 @app.route('/generate_quiz', methods=['POST'])
 def generate_quiz():
-    """Process YouTube URL and generate quiz"""
+    """Create session and redirect to loading screen"""
     try:
         youtube_url = request.form.get('youtube_url')
         processing_mode = request.form.get('processing_mode')
@@ -24,47 +24,24 @@ def generate_quiz():
             flash('Please fill in all fields', 'error')
             return redirect(url_for('index'))
         
-        # Process YouTube video
+        # Basic URL validation
         processor = YouTubeProcessor()
-        video_info = processor.get_video_info(youtube_url)
-        
-        if not video_info:
-            flash('Invalid YouTube URL or video not accessible', 'error')
+        if not processor.validate_youtube_url(youtube_url):
+            flash('Invalid YouTube URL', 'error')
             return redirect(url_for('index'))
         
-        # Generate quiz based on processing mode
-        quiz_gen = QuizGenerator()
-        
-        if processing_mode == 'direct_video':
-            questions = quiz_gen.generate_from_video_direct(youtube_url, difficulty_level)
-        elif processing_mode == 'transcript':
-            transcript = processor.get_transcript(youtube_url)
-            if not transcript:
-                flash('Could not extract transcript from video', 'error')
-                return redirect(url_for('index'))
-            questions = quiz_gen.generate_from_transcript(transcript, difficulty_level)
-        elif processing_mode == 'enhanced_direct':
-            questions = quiz_gen.generate_enhanced_direct(youtube_url, difficulty_level)
-        else:
-            flash('Invalid processing mode', 'error')
-            return redirect(url_for('index'))
-        
-        if not questions:
-            flash('Could not generate quiz questions', 'error')
-            return redirect(url_for('index'))
-        
-        # Save quiz session using original working model
+        # Create session immediately without processing
         quiz_session = QuizSession()
         quiz_session.youtube_url = youtube_url
-        quiz_session.video_title = video_info.get('title', 'Unknown')
+        quiz_session.video_title = 'Processing...'
         quiz_session.processing_mode = processing_mode
         quiz_session.difficulty_level = difficulty_level
-        quiz_session.set_questions(questions)
+        # Don't set questions yet - will be done in background
         
         db.session.add(quiz_session)
         db.session.commit()
         
-        # Redirect to loading screen first, then process in background
+        # Redirect to loading screen immediately
         return redirect(url_for('loading_quiz', session_id=quiz_session.id))
         
     except Exception as e:
@@ -323,15 +300,97 @@ def internal_error(error):
 
 @app.route('/loading/quiz/<int:session_id>')
 def loading_quiz(session_id):
-    """Show loading screen while generating quiz content"""
+    """Show loading screen and trigger background processing"""
     session = QuizSession.query.get_or_404(session_id)
+    
+    # Start background processing if not already done
+    if not session.questions_json:
+        import threading
+        thread = threading.Thread(target=process_quiz_background, args=(session_id,))
+        thread.daemon = True
+        thread.start()
+    
     return render_template('loading.html', session=session, content_type='quiz')
+
+def process_quiz_background(session_id):
+    """Background processing for quiz generation"""
+    try:
+        with app.app_context():
+            quiz_session = QuizSession.query.get(session_id)
+            if not quiz_session or quiz_session.questions_json:
+                return
+            
+            # Process YouTube video
+            processor = YouTubeProcessor()
+            video_info = processor.get_video_info(quiz_session.youtube_url)
+            
+            if video_info:
+                quiz_session.video_title = video_info.get('title', 'Unknown')
+            
+            # Generate quiz based on processing mode
+            quiz_gen = QuizGenerator()
+            questions = None
+            
+            if quiz_session.processing_mode == 'direct_video':
+                questions = quiz_gen.generate_from_video_direct(quiz_session.youtube_url, quiz_session.difficulty_level)
+            elif quiz_session.processing_mode == 'transcript':
+                transcript = processor.get_transcript(quiz_session.youtube_url)
+                if transcript:
+                    questions = quiz_gen.generate_from_transcript(transcript, quiz_session.difficulty_level)
+            elif quiz_session.processing_mode == 'enhanced_direct':
+                questions = quiz_gen.generate_enhanced_direct(quiz_session.youtube_url, quiz_session.difficulty_level)
+            
+            if questions:
+                quiz_session.set_questions(questions)
+                db.session.commit()
+                
+    except Exception as e:
+        logging.error(f"Error in background quiz processing: {str(e)}")
 
 @app.route('/loading/learning/<int:session_id>')
 def loading_learning(session_id):
-    """Show loading screen while generating learning content"""
+    """Show loading screen and trigger background processing"""
     session = ContentSession.query.get_or_404(session_id)
+    
+    # Start background processing if not already done
+    if not session.learning_generated:
+        import threading
+        thread = threading.Thread(target=process_learning_background, args=(session_id,))
+        thread.daemon = True
+        thread.start()
+    
     return render_template('loading.html', session=session, content_type='learning')
+
+def process_learning_background(session_id):
+    """Background processing for learning content generation"""
+    try:
+        with app.app_context():
+            content_session = ContentSession.query.get(session_id)
+            if not content_session or content_session.learning_generated:
+                return
+            
+            # Generate learning content using Gemini
+            learning_gen = LearningGenerator()
+            learning_data = learning_gen.generate_learning_content(content_session.youtube_url)
+            
+            if learning_data:
+                content_session.set_learning_content(learning_data)
+                content_session.learning_generated = True
+                
+                # Store coverage information if available
+                processor = YouTubeProcessor()
+                transcript = processor.get_transcript(content_session.youtube_url)
+                if transcript and hasattr(processor, 'last_transcript_chars'):
+                    content_session.transcript_chars = processor.last_transcript_chars
+                    content_session.transcript_duration = getattr(processor, 'last_transcript_duration', None)
+                    content_session.video_duration = getattr(processor, 'last_video_duration', None)
+                    content_session.learning_chars_used = min(100000, len(transcript))
+                    content_session.quiz_chars_used = min(100000, len(transcript))
+                
+                db.session.commit()
+                
+    except Exception as e:
+        logging.error(f"Error in background learning processing: {str(e)}")
 
 @app.route('/check-status/quiz/<int:session_id>')
 def check_quiz_status(session_id):
