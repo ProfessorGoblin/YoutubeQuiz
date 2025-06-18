@@ -70,7 +70,7 @@ Provide a concise 2–3 sentence overview clearly addressing these questions wit
 
 🎯 LEARNING OBJECTIVES
 
-List 3–5 actionable objectives in the learner’s voice, starting with strong verbs (e.g., understand, apply, analyze, create, evaluate): 
+List 3–5 actionable objectives for the learner in third person, starting with strong verbs (e.g., understand, apply, analyze, create, evaluate): 
  Examples follow the format Title: Brief explanatory sentence: 
 - Learn LLM basics: Learn about how LLMs were built .
 - Experiment on LLMs: Build something of your own.
@@ -180,16 +180,16 @@ Insight Title: One crisp, memorable sentence explanation.
 
         # Remove asterisks that appear at the beginning of bullet points
         content = re.sub(r'•\s*\*\s*', '• ', content)
-        
+
         # Remove standalone asterisks that appear before words in bullet points
         content = re.sub(r'•\s*\*([^*\n]+)', r'• \1', content)
-        
+
         # Remove asterisks from emoji bullet points like "• 🎯* LEARNING OBJECTIVES"
         content = re.sub(r'•\s*([🎯📌💡🔍📊🚀]+)\*\s*', r'• \1 ', content)
-        
+
         # Remove asterisks from section headers like "• * AI Workflows:"
         content = re.sub(r'•\s*\*\s*([A-Z][^:]*:)', r'• \1', content)
-        
+
         # Remove "Title:" and "Content:" prefixes from bullet points
         content = re.sub(r'•\s*\*\*Title:\s*([^*]+?)\*\*', r'• \1', content)
         content = re.sub(r'•\s*\*\*Content:\*\*\s*', '• ', content)
@@ -210,16 +210,19 @@ Insight Title: One crisp, memorable sentence explanation.
         # Additional cleanup for asterisks in various contexts
         # Remove asterisks from bullet points that have text after them
         content = re.sub(r'•\s*\*\s*([A-Za-z])', r'• \1', content)
-        
+
         # Clean up asterisks in section headers and learning objectives
         content = re.sub(r'•\s*\*\s*([🎯📌💡🔍📊🚀]\s*[A-Z])', r'• \1', content)
-        
+
         # Remove asterisks from learning objective items
-        content = re.sub(r'•\s*\*\s*(Differentiate|Analyze|Apply|Evaluate|Strategize)', r'• \1', content)
-        
+        content = re.sub(
+            r'•\s*\*\s*(Differentiate|Analyze|Apply|Evaluate|Strategize)',
+            r'• \1', content)
+
         # Remove asterisks from core concept items
-        content = re.sub(r'•\s*\*\s*([A-Z][a-z]+\s+[A-Z][a-z]+:)', r'• \1', content)
-        
+        content = re.sub(r'•\s*\*\s*([A-Z][a-z]+\s+[A-Z][a-z]+:)', r'• \1',
+                         content)
+
         # Split content into lines for processing
         lines = content.split('\n')
         cleaned_lines = []
