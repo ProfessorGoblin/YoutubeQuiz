@@ -138,10 +138,9 @@ def quiz(session_id):
                     
                     # Store in LearningSession for future use
                     if not existing_learning:
-                        new_learning_session = LearningSession(
-                            youtube_url=quiz_session.youtube_url,
-                            video_title=quiz_session.video_title
-                        )
+                        new_learning_session = LearningSession()
+                        new_learning_session.youtube_url = quiz_session.youtube_url
+                        new_learning_session.video_title = quiz_session.video_title
                         new_learning_session.set_content(learning_data)
                         db.session.add(new_learning_session)
                         db.session.commit()

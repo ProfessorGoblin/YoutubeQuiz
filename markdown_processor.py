@@ -24,38 +24,39 @@ def process_markdown_content(raw_content):
 
 def clean_markdown_content(content: str) -> str:
     """Clean and format markdown content for better rendering"""
+    if not content:
+        return ""
+    
     # Remove any object references or memory addresses
     content = re.sub(r'<.*?object at 0x[0-9a-fA-F]+>', '', content)
     
-    # Remove standalone numbers on their own lines (common formatting artifact)
-    content = re.sub(r'^\s*\d+\s*$', '', content, flags=re.MULTILINE)
+    # Fix markdown headers - ensure proper spacing
+    content = re.sub(r'###\s*📘\s*Learning Content', '# Learning Content', content)
+    content = re.sub(r'###\s*🎯\s*LEARNING OBJECTIVES', '## Learning Objectives', content)
+    content = re.sub(r'###\s*📌\s*QUICK SUMMARY', '## Quick Summary', content)
+    content = re.sub(r'###\s*🧠\s*CORE CONCEPTS', '## Core Concepts', content)
+    content = re.sub(r'###\s*💡\s*KEY INSIGHTS', '## Key Insights', content)
+    content = re.sub(r'###\s*🧠\s*CHECK YOUR UNDERSTANDING', '## Check Your Understanding', content)
+    content = re.sub(r'###\s*🛠️\s*APPLY & REFLECT', '## Apply & Reflect', content)
+    content = re.sub(r'###\s*🔗\s*FURTHER LEARNING', '## Further Learning', content)
     
-    # Remove duplicate numbering at start of lines (e.g., "2. 2. Text" -> "2. Text")
-    content = re.sub(r'^(\s*)(\d+)\.\s*\2\.\s*', r'\1\2. ', content, flags=re.MULTILINE)
+    # Clean up excessive hashtags and dashes
+    content = re.sub(r'#{4,}', '###', content)
+    content = re.sub(r'-{4,}', '\n---\n', content)
     
-    # Clean up malformed list items that have numbering artifacts
-    content = re.sub(r'^(\s*)(\d+)\.\s*(\d+)\s+([A-Z])', r'\1\2. \4', content, flags=re.MULTILINE)
+    # Fix bullet points
+    content = re.sub(r'-\s*\*\*([^*]+)\*\*', r'- **\1**', content)
+    content = re.sub(r'^\s*-\s*\*\*', '- **', content, flags=re.MULTILINE)
     
-    # Remove random standalone periods with numbers
-    content = re.sub(r'^\s*\d+\.\s*$', '', content, flags=re.MULTILINE)
+    # Ensure proper line breaks around headers
+    content = re.sub(r'(^|\n)(#{1,6})\s*([^\n]+)', r'\n\n\2 \3\n', content, flags=re.MULTILINE)
     
-    # Fix spacing in numbered lists
-    content = re.sub(r'^(\d+)\.\s*([A-Z])', r'\1. \2', content, flags=re.MULTILINE)
+    # Clean up excessive line breaks but preserve structure
+    content = re.sub(r'\n{4,}', '\n\n', content)
+    content = re.sub(r'^\n+', '', content)  # Remove leading newlines
     
-    # Remove lines that are just numbers followed by periods and whitespace
-    content = re.sub(r'^\s*\d+\.\s*\n', '', content, flags=re.MULTILINE)
-    
-    # Fix multiple consecutive dashes
-    content = re.sub(r'-{4,}', '---', content)
-    
-    # Ensure proper spacing around headers
-    content = re.sub(r'(^|\n)(#{1,6})\s*([^\n]+)', r'\1\2 \3\n', content, flags=re.MULTILINE)
-    
-    # Fix bullet points formatting
-    content = re.sub(r'^(\s*)-\s*(\*\*[^*]+\*\*)', r'\1- \2', content, flags=re.MULTILINE)
-    
-    # Clean up excessive line breaks but preserve paragraph structure
-    content = re.sub(r'\n{3,}', '\n\n', content)
+    # Fix numbered lists
+    content = re.sub(r'^\s*(\d+)\.\s*\*\*([^*]+)\*\*', r'\1. **\2**', content, flags=re.MULTILINE)
     
     # Remove trailing whitespace from lines
     content = re.sub(r'[ \t]+$', '', content, flags=re.MULTILINE)
