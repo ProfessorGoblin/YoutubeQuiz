@@ -86,17 +86,20 @@ def quiz(session_id):
         if content_session:
             logging.info(f"ContentSession {session_id} found - URL: {content_session.youtube_url}, Title: {content_session.video_title}")
         
-        # Data integrity validation: Resolve ID conflicts automatically
+        # Data integrity validation: Resolve ID conflicts by timestamp (newest wins)
         if quiz_session and content_session:
             if quiz_session.youtube_url != content_session.youtube_url:
                 logging.warning(f"ID conflict: QuizSession and ContentSession {session_id} have different videos")
-                logging.info(f"QuizSession URL: {quiz_session.youtube_url}")
-                logging.info(f"ContentSession URL: {content_session.youtube_url}")
-                # Use QuizSession as source of truth and generate missing content
-                db.session.delete(content_session)
-                db.session.commit()
-                logging.info(f"Removed conflicting ContentSession, using QuizSession as source")
-                content_session = None
+                logging.info(f"QuizSession URL: {quiz_session.youtube_url} (created: {quiz_session.created_at})")
+                logging.info(f"ContentSession URL: {content_session.youtube_url} (created: {content_session.created_at})")
+                
+                # Use the most recently created session (no data deletion)
+                if quiz_session.created_at > content_session.created_at:
+                    logging.info(f"Using newer QuizSession as source of truth")
+                    content_session = None
+                else:
+                    logging.info(f"Using newer ContentSession as source of truth") 
+                    quiz_session = None
         
         # Prioritize QuizSession for data integrity when both exist
         if quiz_session and content_session:
