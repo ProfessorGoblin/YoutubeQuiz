@@ -31,19 +31,19 @@ def generate_quiz():
             flash('Invalid YouTube URL', 'error')
             return redirect(url_for('index'))
         
-        # Create session immediately without processing
-        quiz_session = QuizSession()
-        quiz_session.youtube_url = youtube_url
-        quiz_session.video_title = 'Processing...'
-        quiz_session.processing_mode = processing_mode
-        quiz_session.difficulty_level = difficulty_level
-        # Don't set questions yet - will be done in background
+        # Create unified content session
+        content_session = ContentSession()
+        content_session.youtube_url = youtube_url
+        content_session.video_title = 'Processing...'
+        content_session.processing_mode = processing_mode
+        content_session.difficulty_level = difficulty_level
+        # Content will be generated in background
         
-        db.session.add(quiz_session)
+        db.session.add(content_session)
         db.session.commit()
         
         # Store in Flask session and redirect to clean URL
-        session['current_quiz_session'] = quiz_session.id
+        session['current_content_session'] = content_session.id
         return redirect(url_for('loading'))
         
     except Exception as e:
