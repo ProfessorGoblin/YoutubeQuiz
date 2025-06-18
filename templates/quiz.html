@@ -420,8 +420,8 @@ async function switchDifficulty(difficulty, sessionId) {
             loadingDifficultyText.textContent = difficulty;
         }
         
-        // Navigate to difficulty-specific URL
-        window.location.href = `/content/quiz/${sessionId}/${difficulty}`;
+        // Navigate to difficulty-specific URL - stay on /quiz/ route
+        window.location.href = `/quiz/${sessionId}?difficulty=${difficulty}`;
         
     } catch (error) {
         console.error('Error checking cache status:', error);
@@ -435,8 +435,8 @@ async function switchDifficulty(difficulty, sessionId) {
         loadingState.style.display = 'block';
         loadingDifficultyText.textContent = difficulty;
         
-        // Navigate to difficulty-specific URL
-        window.location.href = `/content/quiz/${sessionId}/${difficulty}`;
+        // Navigate to difficulty-specific URL - stay on /quiz/ route
+        window.location.href = `/quiz/${sessionId}?difficulty=${difficulty}`;
     }
 }
 

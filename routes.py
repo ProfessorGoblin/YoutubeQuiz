@@ -137,8 +137,26 @@ def quiz(session_id):
                 if not question.get('explanation'):
                     question['explanation'] = "Explanation not available for this question."
         
-        # Check URL parameter for initial mode
+        # Check URL parameters for initial mode and difficulty changes
         initial_mode = request.args.get('mode', 'quiz')
+        url_difficulty = request.args.get('difficulty')
+        
+        # Handle difficulty change if specified in URL
+        if url_difficulty and content_session and url_difficulty.lower() != content_session.difficulty_level.lower():
+            content_session.difficulty_level = url_difficulty.lower()
+            db.session.commit()
+            
+            # Generate quiz for new difficulty if not cached
+            if not content_session.has_quiz_for_difficulty(url_difficulty.lower()):
+                logging.info(f"Generating quiz for new difficulty: {url_difficulty}")
+                quiz_gen = QuizGenerator()
+                questions = quiz_gen.generate_enhanced_direct(content_session.youtube_url, url_difficulty.lower())
+                
+                if questions:
+                    content_session.set_questions(questions, url_difficulty.lower())
+                    db.session.commit()
+            
+            questions = content_session.get_questions(url_difficulty.lower())
         
         return render_template('quiz.html', 
                              quiz_session=quiz_session, 
