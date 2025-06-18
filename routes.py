@@ -405,30 +405,7 @@ def generate_learning():
             db.session.add(content_session)
             db.session.commit()
         
-        # Generate learning content if not already generated
-        if not content_session.learning_generated:
-            learning_gen = LearningGenerator()
-            learning_data = learning_gen.generate_learning_content(youtube_url)
-            
-            if not learning_data:
-                flash('Could not generate learning content from video', 'error')
-                return redirect(url_for('index'))
-            
-            content_session.set_learning_content(learning_data)
-            
-            # Store coverage information if available
-            processor = YouTubeProcessor()
-            transcript = processor.get_transcript(youtube_url)
-            if transcript and hasattr(processor, 'last_transcript_chars'):
-                content_session.transcript_chars = processor.last_transcript_chars
-                content_session.transcript_duration = getattr(processor, 'last_transcript_duration', None)
-                content_session.video_duration = getattr(processor, 'last_video_duration', None)
-                content_session.learning_chars_used = min(100000, len(transcript))
-                content_session.quiz_chars_used = min(100000, len(transcript))
-            
-            db.session.commit()
-        
-        # Redirect to loading screen first
+        # Always redirect to loading screen for immediate feedback
         return redirect(url_for('loading_learning', session_id=content_session.id))
         
     except Exception as e:
