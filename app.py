@@ -32,6 +32,21 @@ with app.app_context():
     # Import models to ensure tables are created
     import models
     db.create_all()
+    
+    # Migration: Add quiz_cache_json column if it doesn't exist
+    try:
+        from sqlalchemy import text
+        with db.engine.connect() as conn:
+            # Check if column exists
+            result = conn.execute(text("PRAGMA table_info(content_session)"))
+            columns = [row[1] for row in result.fetchall()]
+            
+            if 'quiz_cache_json' not in columns:
+                conn.execute(text("ALTER TABLE content_session ADD COLUMN quiz_cache_json TEXT"))
+                conn.commit()
+                print("Added quiz_cache_json column to content_session table")
+    except Exception as e:
+        print(f"Migration error (likely already applied): {e}")
 
 # Import routes
 import routes
