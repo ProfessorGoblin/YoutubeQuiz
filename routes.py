@@ -53,8 +53,12 @@ def generate_quiz():
             flash('Could not generate quiz questions', 'error')
             return redirect(url_for('index'))
         
-        # Save quiz session using original working model
+        # Generate unique hash-based session ID
+        session_id = QuizSession.generate_session_id(youtube_url)
+        
+        # Save quiz session with hash ID
         quiz_session = QuizSession()
+        quiz_session.id = session_id
         quiz_session.youtube_url = youtube_url
         quiz_session.video_title = video_info.get('title', 'Unknown')
         quiz_session.processing_mode = processing_mode
@@ -65,67 +69,49 @@ def generate_quiz():
         db.session.commit()
         
         # Redirect to loading screen first, then process in background
-        return redirect(url_for('loading_quiz', session_id=quiz_session.id))
+        return redirect(url_for('loading_quiz', session_id=session_id))
         
     except Exception as e:
         logging.error(f"Error generating quiz: {str(e)}")
         flash('An error occurred while generating the quiz. Please try again.', 'error')
         return redirect(url_for('index'))
 
-@app.route('/quiz/<int:session_id>')
+@app.route('/quiz/<session_id>')
 def quiz(session_id):
     """Display quiz questions with embedded video and learning content"""
     try:
-        # Data integrity fix: Check QuizSession first to prevent cross-contamination
+        # Get QuizSession using hash-based ID (no caching conflicts possible)
         quiz_session = QuizSession.query.get(session_id)
-        content_session = ContentSession.query.get(session_id)
         
-        # Log both sessions for debugging
-        if quiz_session:
-            logging.info(f"QuizSession {session_id} found - URL: {quiz_session.youtube_url}, Title: {quiz_session.video_title}")
-        if content_session:
-            logging.info(f"ContentSession {session_id} found - URL: {content_session.youtube_url}, Title: {content_session.video_title}")
-        
-        # Data integrity validation: Resolve ID conflicts automatically
-        if quiz_session and content_session:
-            if quiz_session.youtube_url != content_session.youtube_url:
-                logging.warning(f"ID conflict: QuizSession and ContentSession {session_id} have different videos")
-                logging.info(f"QuizSession URL: {quiz_session.youtube_url}")
-                logging.info(f"ContentSession URL: {content_session.youtube_url}")
-                # Use QuizSession as source of truth and generate missing content
-                db.session.delete(content_session)
-                db.session.commit()
-                logging.info(f"Removed conflicting ContentSession, using QuizSession as source")
-                content_session = None
-        
-        # Prioritize QuizSession for data integrity when both exist
-        if quiz_session and content_session:
-            # Use QuizSession data as the source of truth
-            logging.info(f"Using QuizSession {session_id} as primary source for URL: {quiz_session.youtube_url}")
-            selected_session = quiz_session
-        elif content_session:
-            # Use ContentSession if only it exists
-            logging.info(f"Using ContentSession {session_id} for URL: {content_session.youtube_url}")
-            selected_session = content_session
-        elif quiz_session:
-            # Use QuizSession if only it exists
-            logging.info(f"Using QuizSession {session_id} for URL: {quiz_session.youtube_url}")
-            selected_session = quiz_session
-        else:
-            # No session found
+        if not quiz_session:
+            flash('Quiz session not found. Please generate a new quiz.', 'error')
             return redirect(url_for('index'))
         
-        # Validate session data
-        if not selected_session.youtube_url or not selected_session.video_title:
-            logging.error(f"Session {session_id} has incomplete video data")
-            flash('Content validation failed. Please generate new content.', 'error')
-            return redirect(url_for('index'))
+        # Get quiz questions (no caching)
+        questions = quiz_session.get_questions()
         
-        # Use selected session
-        quiz_session = selected_session
+        # Generate fresh learning content each time
+        from models import LearningSession
+        from learning_generator import LearningGenerator
         
-        # For ContentSession, generate content in parallel if needed  
-        if hasattr(quiz_session, 'learning_generated'):
+        learning_content = None
+        learning_gen = LearningGenerator()
+        learning_data = learning_gen.generate_learning_content(quiz_session.youtube_url)
+        
+        if learning_data:
+            learning_content = learning_data
+            # Store in LearningSession for this specific video
+            learning_session = LearningSession()
+            learning_session.youtube_url = quiz_session.youtube_url
+            learning_session.video_title = quiz_session.video_title
+            learning_session.set_content(learning_data)
+            db.session.add(learning_session)
+            db.session.commit()
+            
+            # Process learning content for proper markdown rendering
+            if learning_content and learning_content.get('content'):
+                from markdown_processor import process_markdown_content
+                learning_content['content'] = process_markdown_content(learning_content['content'])
             # This is a ContentSession - use unified approach
             content_session = quiz_session
             
