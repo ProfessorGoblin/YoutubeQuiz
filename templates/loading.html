@@ -7,7 +7,8 @@
     <div class="text-center">
         <!-- Meme Image -->
         <div class="mb-4">
-            <img src="https://media4.giphy.com/media/v1.Y2lkPTc5MGI3NjExNnlncG91NXI0eTg3OGloaDBrYnBveGlxeWI5YTRsbmluMjB4aGpkayZlcD12MV9pbnRlcm5hbF9naWZfYnlfaWQmY3Q9Zw/4NrWuucrAOu0U/giphy.gif" 
+            <img id="memeImage" 
+                 src="https://media4.giphy.com/media/v1.Y2lkPTc5MGI3NjExNnlncG91NXI0eTg3OGloaDBrYnBveGlxeWI5YTRsbmluMjB4aGpkayZlcD12MV9pbnRlcm5hbF9naWZfYnlfaWQmY3Q9Zw/4NrWuucrAOu0U/giphy.gif" 
                  alt="Loading..." 
                  style="max-width: 300px; border-radius: 15px; box-shadow: 0 8px 25px rgba(0,0,0,0.3);">
         </div>
@@ -43,6 +44,7 @@ document.addEventListener('DOMContentLoaded', function() {
     const progressBar = document.getElementById('progressBar');
     const loadingTitle = document.getElementById('loadingTitle');
     const loadingSubtext = document.getElementById('loadingSubtext');
+    const memeImage = document.getElementById('memeImage');
     
     const messages = [
         { title: "Analyzing Video Content...", sub: "Processing transcript with AI" },
@@ -53,6 +55,11 @@ document.addEventListener('DOMContentLoaded', function() {
     
     let messageIndex = 0;
     let progress = 0;
+    
+    // Switch to second meme after 10 seconds
+    setTimeout(() => {
+        memeImage.src = 'https://media.giphy.com/media/mRh4cLIYhrs9G/giphy.gif';
+    }, 10000);
     
     // Update progress and messages
     const updateProgress = () => {
