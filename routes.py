@@ -73,27 +73,66 @@ def generate_quiz():
 
 @app.route('/quiz/<int:session_id>')
 def quiz(session_id):
-    """Display quiz questions with embedded video"""
-    quiz_session = QuizSession.query.get_or_404(session_id)
-    questions = quiz_session.get_questions()
-    
-    # Extract video ID for embedding
-    video_id = None
-    if 'youtube.com/watch?v=' in quiz_session.youtube_url:
-        video_id = quiz_session.youtube_url.split('v=')[1].split('&')[0]
-    elif 'youtu.be/' in quiz_session.youtube_url:
-        video_id = quiz_session.youtube_url.split('youtu.be/')[1].split('?')[0]
-    
-    # Ensure explanations are available
-    if questions:
-        for question in questions:
-            if not question.get('explanation'):
-                question['explanation'] = "Explanation not available for this question."
-    
-    return render_template('quiz.html', 
-                         quiz_session=quiz_session, 
-                         questions=questions,
-                         video_id=video_id)
+    """Display quiz questions with embedded video and learning content"""
+    try:
+        # Try to find in ContentSession first (unified approach)
+        content_session = ContentSession.query.get(session_id)
+        
+        if content_session:
+            # Use unified content session
+            quiz_session = content_session
+            
+            # Generate learning content if not already generated
+            if not content_session.learning_generated:
+                learning_gen = LearningGenerator()
+                learning_data = learning_gen.generate_learning_content(content_session.youtube_url)
+                
+                if learning_data:
+                    content_session.set_learning_content(learning_data)
+                    db.session.commit()
+            
+            # Get or generate quiz questions for default difficulty
+            if not content_session.has_quiz_for_difficulty(content_session.difficulty_level):
+                quiz_gen = QuizGenerator()
+                questions = quiz_gen.generate_enhanced_direct(content_session.youtube_url, content_session.difficulty_level)
+                
+                if questions:
+                    content_session.set_questions(questions, content_session.difficulty_level)
+                    db.session.commit()
+            
+            questions = content_session.get_questions(content_session.difficulty_level)
+            learning_content = content_session.get_learning_content()
+            
+        else:
+            # Fallback to old QuizSession for existing quizzes
+            quiz_session = QuizSession.query.get_or_404(session_id)
+            questions = quiz_session.get_questions()
+            learning_content = None
+        
+        # Extract video ID for embedding
+        processor = YouTubeProcessor()
+        video_id = processor._extract_video_id(quiz_session.youtube_url)
+        
+        # Ensure explanations are available
+        if questions:
+            for question in questions:
+                if not question.get('explanation'):
+                    question['explanation'] = "Explanation not available for this question."
+        
+        # Check URL parameter for initial mode
+        initial_mode = request.args.get('mode', 'quiz')
+        
+        return render_template('quiz.html', 
+                             quiz_session=quiz_session, 
+                             questions=questions,
+                             video_id=video_id,
+                             learning_content=learning_content,
+                             initial_mode=initial_mode)
+                             
+    except Exception as e:
+        logging.error(f"Error in quiz route: {str(e)}")
+        flash('Quiz session not found', 'error')
+        return redirect(url_for('index'))
 
 @app.route('/submit_quiz/<int:session_id>', methods=['POST'])
 def submit_quiz(session_id):
@@ -212,7 +251,8 @@ def generate_learning():
             content_session.set_learning_content(learning_data)
             db.session.commit()
         
-        return redirect(url_for('content_learning', session_id=content_session.id))
+        # Redirect to quiz page with learn mode active
+        return redirect(url_for('quiz', session_id=content_session.id) + '?mode=learn')
         
     except Exception as e:
         logging.error(f"Error in generate_learning: {str(e)}")

@@ -119,10 +119,16 @@
                             </h3>
                         </div>
                         <div id="learnContentBody">
-                            <div class="text-center py-5">
-                                <div class="spinner-border text-primary mb-3"></div>
-                                <p>Loading learning content...</p>
-                            </div>
+                            {% if learning_content %}
+                                <div class="markdown-content">
+                                    {{ learning_content.content | safe }}
+                                </div>
+                            {% else %}
+                                <div class="text-center py-5">
+                                    <div class="spinner-border text-primary mb-3"></div>
+                                    <p>Loading learning content...</p>
+                                </div>
+                            {% endif %}
                         </div>
                     </div>
                 </div>
@@ -298,23 +304,23 @@ function showLearnMode() {
 
 function loadLearningContent() {
     const learnBody = document.getElementById('learnContentBody');
+    // Content is already loaded in template, no need to fetch if available
+    {% if not learning_content %}
     if (learnBody.innerHTML.includes('Loading learning content...')) {
-        // Generate learning content for this video
-        const videoUrl = '{{ quiz_session.youtube_url }}';
-        
-        // For now, show a message that learning content needs to be generated
+        // Content not available, show message
         learnBody.innerHTML = `
             <div class="text-center py-5">
                 <div class="alert alert-info">
                     <h5><i class="fas fa-info-circle me-2"></i>Learning Content</h5>
-                    <p>To generate comprehensive learning content for this video, please go to the home page and select "Learn" mode.</p>
-                    <a href="/" class="btn btn-primary">
-                        <i class="fas fa-home me-2"></i>Go to Home
-                    </a>
+                    <p>Learning content is being generated for this video. Please refresh the page in a moment.</p>
+                    <button onclick="window.location.reload()" class="btn btn-primary mt-2">
+                        <i class="fas fa-sync-alt me-2"></i>Refresh Page
+                    </button>
                 </div>
             </div>
         `;
     }
+    {% endif %}
 }
 
 // Function to handle card-based option selection
@@ -436,6 +442,22 @@ async function switchDifficulty(difficulty, sessionId) {
 
 document.addEventListener('DOMContentLoaded', function() {
     console.log('Quiz page loaded, initializing interactions...');
+    
+    // Check for initial mode from URL parameter
+    const urlParams = new URLSearchParams(window.location.search);
+    const initialMode = urlParams.get('mode') || '{{ initial_mode }}';
+    
+    if (initialMode === 'learn') {
+        showLearnMode();
+    } else {
+        showQuizMode();
+    }
+    
+    // Remove mode parameter from URL without refreshing
+    if (urlParams.has('mode')) {
+        const newUrl = window.location.pathname;
+        window.history.replaceState({}, document.title, newUrl);
+    }
     
     const form = document.getElementById('quizForm');
     const progressBar = document.querySelector('.progress-bar');
