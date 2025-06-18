@@ -1,75 +1,81 @@
 import os
-import json
-import logging
 import requests
-from typing import Optional, Dict, List
+import logging
+from typing import Dict, Optional, List
 from youtube_processor import YouTubeProcessor
 
 class LearningGenerator:
     def __init__(self):
         """Initialize LearningGenerator with Perplexity API"""
-        self.api_key = os.getenv("PERPLEXITY_API_KEY")
+        self.api_key = os.environ.get("PERPLEXITY_API_KEY")
         if not self.api_key:
-            raise ValueError("PERPLEXITY_API_KEY environment variable not set.")
+            raise ValueError("PERPLEXITY_API_KEY environment variable is required")
         
         self.base_url = "https://api.perplexity.ai/chat/completions"
-        self.processor = YouTubeProcessor()
+        self.youtube_processor = YouTubeProcessor()
     
     def generate_learning_content(self, youtube_url: str) -> Optional[Dict]:
         """Generate comprehensive learning content from YouTube video"""
         try:
-            # Get video transcript with timestamps
-            transcript = self.processor.get_transcript(youtube_url)
-            video_info = self.processor.get_video_info(youtube_url)
+            # Get video info and transcript
+            video_info = self.youtube_processor.get_video_info(youtube_url)
+            transcript = self.youtube_processor.get_transcript(youtube_url)
             
-            if not transcript or not video_info:
-                logging.error("Could not extract video content")
+            if not video_info:
+                logging.error("Could not extract video information")
+                return None
+            
+            if not transcript:
+                logging.error("Could not extract transcript")
                 return None
             
             # Generate learning content using Perplexity
             learning_data = self._generate_with_perplexity(transcript, video_info)
             
             if learning_data:
+                # Add video info and transcript metadata
                 learning_data['video_info'] = video_info
-                learning_data['youtube_url'] = youtube_url
+                learning_data['transcript_length'] = len(transcript)
+                learning_data['token_count'] = len(transcript.split())
                 
             return learning_data
             
         except Exception as e:
-            logging.error(f"Error generating learning content: {str(e)}")
+            logging.error(f"Error in generate_learning_content: {str(e)}")
             return None
     
     def _generate_with_perplexity(self, transcript: str, video_info: Dict) -> Optional[Dict]:
         """Generate learning content using Perplexity API"""
         try:
+            # Prepare prompt for comprehensive learning content
             prompt = f"""
-            Based on this video transcript, create a comprehensive learning module with the following structure:
-            
-            VIDEO CONTENT:
-            {transcript[:6000]}
-            
-            Please provide:
-            
-            1. EXECUTIVE SUMMARY (2-3 sentences): Key takeaways from the video
-            
-            2. MAIN CONCEPTS (3-5 key concepts): 
-               - Each concept should have a title and 2-3 sentence explanation
-               - Focus on the most important ideas covered
-            
-            3. KEY INSIGHTS (3-4 insights):
-               - Actionable insights or important points to remember
+            Based on this YouTube video transcript, create comprehensive educational content:
+
+            Video Title: {video_info.get('title', 'Unknown')}
+            Transcript: {transcript[:8000]}
+
+            Create structured learning material with these sections:
+
+            1. EXECUTIVE SUMMARY:
+               - 2-3 sentence overview of the main topic and key takeaways
+               
+            2. MAIN CONCEPTS:
+               - 4-6 core concepts covered in the video
+               - Format: Title: Description
+               
+            3. KEY INSIGHTS:
+               - 4-5 actionable insights or important points to remember
                - Include practical applications when relevant
             
-            4. LEARNING OBJECTIVES (3-4 objectives):
-               - What learners should be able to do after studying this content
+            4. LEARNING OBJECTIVES:
+               - 3-4 objectives describing what learners should understand after studying this content
                - Use action verbs like "understand", "identify", "apply", "analyze"
             
-            5. ADDITIONAL RESOURCES (3-5 resources):
-               - Relevant articles, papers, or websites for deeper learning
+            5. ADDITIONAL RESOURCES:
+               - 3-5 relevant articles, papers, or websites for deeper learning
                - Include brief descriptions of why each resource is valuable
-               - Provide actual URLs when possible
-            
-            Format the response as clean, structured text that's easy to read and educational.
+
+            Format the response with clear section headers and bullet points.
             """
             
             headers = {
@@ -130,82 +136,90 @@ class LearningGenerator:
         try:
             # Initialize structure
             learning_data = {
-                'summary': '',
+                'executive_summary': '',
                 'main_concepts': [],
                 'key_insights': [],
                 'learning_objectives': [],
                 'additional_resources': []
             }
             
-            # Split content into sections
+            # Clean content and split into sections
+            content = content.replace('**', '').replace('*', '')
             sections = content.split('\n\n')
-            current_section = None
             
             for section in sections:
                 section = section.strip()
                 if not section:
                     continue
                 
-                # Identify section headers
-                if 'EXECUTIVE SUMMARY' in section.upper() or 'SUMMARY' in section.upper():
-                    current_section = 'summary'
+                # Identify section headers and process content
+                if any(header in section.upper() for header in ['EXECUTIVE SUMMARY', 'SUMMARY']):
                     # Extract summary text after the header
                     lines = section.split('\n')
                     summary_text = '\n'.join(lines[1:]).strip() if len(lines) > 1 else section
-                    learning_data['summary'] = summary_text
+                    learning_data['executive_summary'] = summary_text
                     
-                elif 'MAIN CONCEPTS' in section.upper() or 'KEY CONCEPTS' in section.upper():
-                    current_section = 'concepts'
+                elif any(header in section.upper() for header in ['MAIN CONCEPTS', 'KEY CONCEPTS']):
+                    # Extract concept items
+                    concept_items = []
+                    lines = section.split('\n')[1:]  # Skip header
+                    for line in lines:
+                        if line.strip().startswith(('-', '•', '*')):
+                            item_text = line.strip()[1:].strip()
+                            if ':' in item_text:
+                                title, desc = item_text.split(':', 1)
+                                concept_items.append({'title': title.strip(), 'description': desc.strip()})
+                            else:
+                                concept_items.append({'title': item_text, 'description': ''})
+                    learning_data['main_concepts'] = concept_items
                     
-                elif 'KEY INSIGHTS' in section.upper() or 'INSIGHTS' in section.upper():
-                    current_section = 'insights'
+                elif any(header in section.upper() for header in ['KEY INSIGHTS', 'INSIGHTS']):
+                    # Extract insight items
+                    insight_items = []
+                    lines = section.split('\n')[1:]  # Skip header
+                    for line in lines:
+                        if line.strip().startswith(('-', '•', '*')):
+                            insight_items.append(line.strip()[1:].strip())
+                        elif line.strip():
+                            insight_items.append(line.strip())
+                    learning_data['key_insights'] = insight_items
                     
-                elif 'LEARNING OBJECTIVES' in section.upper() or 'OBJECTIVES' in section.upper():
-                    current_section = 'objectives'
+                elif any(header in section.upper() for header in ['LEARNING OBJECTIVES', 'OBJECTIVES']):
+                    # Extract objective items
+                    objective_items = []
+                    lines = section.split('\n')[1:]  # Skip header
+                    for line in lines:
+                        if line.strip().startswith(('-', '•', '*')):
+                            objective_items.append(line.strip()[1:].strip())
+                        elif line.strip():
+                            objective_items.append(line.strip())
+                    learning_data['learning_objectives'] = objective_items
                     
-                elif 'ADDITIONAL RESOURCES' in section.upper() or 'RESOURCES' in section.upper():
-                    current_section = 'resources'
-                    
-                else:
-                    # Process content based on current section
-                    if current_section == 'concepts':
-                        if section.startswith('-') or section.startswith('•') or any(char.isdigit() for char in section[:3]):
-                            concept = section.lstrip('-•1234567890. ').strip()
-                            if concept:
-                                learning_data['main_concepts'].append(concept)
-                                
-                    elif current_section == 'insights':
-                        if section.startswith('-') or section.startswith('•') or any(char.isdigit() for char in section[:3]):
-                            insight = section.lstrip('-•1234567890. ').strip()
-                            if insight:
-                                learning_data['key_insights'].append(insight)
-                                
-                    elif current_section == 'objectives':
-                        if section.startswith('-') or section.startswith('•') or any(char.isdigit() for char in section[:3]):
-                            objective = section.lstrip('-•1234567890. ').strip()
-                            if objective:
-                                learning_data['learning_objectives'].append(objective)
-                                
-                    elif current_section == 'resources':
-                        if section.startswith('-') or section.startswith('•') or any(char.isdigit() for char in section[:3]):
-                            resource = section.lstrip('-•1234567890. ').strip()
-                            if resource:
-                                learning_data['additional_resources'].append(resource)
-            
-            # Fallback: if sections are empty, try to extract from raw content
-            if not learning_data['summary'] and content:
-                # Take first paragraph as summary
-                paragraphs = [p.strip() for p in content.split('\n\n') if p.strip()]
-                if paragraphs:
-                    learning_data['summary'] = paragraphs[0]
+                elif any(header in section.upper() for header in ['ADDITIONAL RESOURCES', 'RESOURCES']):
+                    # Extract resource items
+                    resource_items = []
+                    lines = section.split('\n')[1:]  # Skip header
+                    for line in lines:
+                        if line.strip().startswith(('-', '•', '*')):
+                            item_text = line.strip()[1:].strip()
+                            # Try to extract URL if present
+                            if 'http' in item_text:
+                                parts = item_text.split('http')
+                                title = parts[0].strip().rstrip('-:')
+                                url = 'http' + parts[1].split()[0]
+                                desc = item_text.replace(title, '').replace(url, '').strip().strip('-:')
+                                resource_items.append({'title': title, 'url': url, 'description': desc})
+                            else:
+                                resource_items.append({'title': item_text, 'url': '', 'description': ''})
+                    learning_data['additional_resources'] = resource_items
             
             return learning_data
             
         except Exception as e:
             logging.error(f"Error parsing learning content: {str(e)}")
-            # Return minimal structure with raw content
+            # Return fallback structure with raw content
             return {
-                'summary': content[:500] + "..." if len(content) > 500 else content,
+                'executive_summary': content[:500] + '...' if len(content) > 500 else content,
                 'main_concepts': [],
                 'key_insights': [],
                 'learning_objectives': [],
