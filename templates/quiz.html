@@ -546,23 +546,31 @@ function initializeQuizForm() {
 
 function initializeTabSwitching() {
     // Remove onclick attributes and add clean event listeners
-    const learnTab = document.querySelector('.mode-tab:first-child');
-    const quizTab = document.querySelector('.mode-tab:last-child');
+    const tabs = document.querySelectorAll('.mode-tab');
+    console.log('Found tabs:', tabs.length);
     
-    if (learnTab) {
-        learnTab.removeAttribute('onclick');
-        learnTab.addEventListener('click', function(e) {
+    tabs.forEach((tab, index) => {
+        console.log(`Tab ${index}:`, tab.textContent.trim());
+        tab.removeAttribute('onclick');
+        
+        // Remove existing event listeners by cloning the element
+        const newTab = tab.cloneNode(true);
+        tab.parentNode.replaceChild(newTab, tab);
+        
+        // Add fresh event listener
+        newTab.addEventListener('click', function(e) {
             e.preventDefault();
-            showLearnMode();
+            console.log(`Clicked tab ${index}: ${newTab.textContent.trim()}`);
+            
+            if (index === 0) {
+                // Learn tab
+                showLearnMode();
+            } else {
+                // Quiz tab
+                showQuizMode();
+            }
         });
-    }
-    if (quizTab) {
-        quizTab.removeAttribute('onclick');
-        quizTab.addEventListener('click', function(e) {
-            e.preventDefault();
-            showQuizMode();
-        });
-    }
+    });
 }
 
 function showLearnMode() {
