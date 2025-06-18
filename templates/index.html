@@ -260,12 +260,21 @@ function submitForm(mode) {
     
     // Show loading state
     const buttons = document.querySelectorAll('.action-buttons .btn');
+    const startQuizBtn = document.getElementById('startQuizBtn');
+    
     buttons.forEach(btn => {
         btn.disabled = true;
         if (btn.textContent.includes(mode === 'learn' ? 'Learn' : 'Quiz')) {
             btn.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i>Generating...';
         }
     });
+    
+    // Enhanced loading state for Start Quiz button
+    if (startQuizBtn && mode === 'quiz') {
+        startQuizBtn.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i>Generating Quiz...';
+        startQuizBtn.disabled = true;
+        startQuizBtn.classList.add('btn-loading');
+    }
     
     document.body.appendChild(submitForm);
     submitForm.submit();

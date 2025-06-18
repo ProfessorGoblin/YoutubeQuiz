@@ -242,12 +242,7 @@
                     </div>
                     {% endfor %}
                     
-                    <div class="quiz-footer text-center">
-                        <button type="submit" class="btn btn-success btn-lg px-5 py-3 submit-quiz-btn">
-                            <i class="fas fa-check-circle me-2"></i>
-                            Submit Quiz
-                        </button>
-                    </div>
+                    <!-- Submit button removed as requested -->
                 </form>
                 </div>
             </div>
@@ -580,13 +575,7 @@ function updateQuizDisplay(quizData, difficulty) {
         </div>`;
     });
     
-    questionsHTML += `
-        <div class="text-center mt-5">
-            <button type="submit" class="btn btn-primary btn-lg px-5 py-3" style="background-color: var(--ka-blue); border-color: var(--ka-blue); font-size: 18px; font-weight: 600;">
-                <i class="fas fa-check-circle me-2"></i>Submit Quiz
-            </button>
-        </div>
-    `;
+    // Note: Submit button removed as it's not needed in this interface
     
     // Update the form content
     quizForm.innerHTML = questionsHTML;

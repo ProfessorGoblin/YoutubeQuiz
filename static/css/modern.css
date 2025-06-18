@@ -201,6 +201,22 @@ body {
     outline: none;
 }
 
+/* Loading button state */
+.btn-loading {
+    opacity: 0.8;
+    cursor: not-allowed !important;
+    pointer-events: none;
+}
+
+.btn-loading .fa-spinner {
+    animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+    from { transform: rotate(0deg); }
+    to { transform: rotate(360deg); }
+}
+
 /* Quiz Page Styles */
 .video-section {
     background: var(--white);
