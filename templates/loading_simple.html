@@ -122,15 +122,24 @@ document.addEventListener('DOMContentLoaded', function() {
     // Start progress animation
     updateProgress();
     
+    let completionChecked = false;
+    
     // Check for completion and redirect
     const checkCompletion = () => {
+        if (completionChecked) return; // Prevent multiple redirects
+        
         const currentPath = window.location.pathname;
         const checkUrl = currentPath.replace('/loading/', '/check-status/');
         
         fetch(checkUrl)
-            .then(response => response.json())
+            .then(response => {
+                if (!response.ok) throw new Error('Network response was not ok');
+                return response.json();
+            })
             .then(data => {
-                if (data.complete) {
+                if (data.complete && !completionChecked) {
+                    completionChecked = true;
+                    
                     // Complete the progress bar
                     progress = 100;
                     progressBar.style.width = '100%';
@@ -139,23 +148,34 @@ document.addEventListener('DOMContentLoaded', function() {
                     currentStep.textContent = 'Redirecting to your content...';
                     stepDetail.textContent = 'Get ready for an amazing learning experience!';
                     
-                    // Redirect after a brief moment
+                    // Redirect immediately
                     setTimeout(() => {
                         window.location.href = data.redirect_url;
-                    }, 1000);
+                    }, 500);
                 }
             })
-            .catch(() => {
-                // If check fails, redirect after 60 seconds
-                setTimeout(() => {
-                    window.location.href = '/';
-                }, 60000);
+            .catch(error => {
+                console.log('Check failed:', error);
+                // If check fails multiple times, redirect to home
+                if (!completionChecked) {
+                    setTimeout(() => {
+                        if (!completionChecked) {
+                            window.location.href = '/';
+                        }
+                    }, 30000);
+                }
             });
     };
     
-    // Start checking immediately, then every 2 seconds
+    // Start checking immediately, then every 1.5 seconds
     checkCompletion();
-    setInterval(checkCompletion, 2000);
+    const pollInterval = setInterval(() => {
+        if (!completionChecked) {
+            checkCompletion();
+        } else {
+            clearInterval(pollInterval);
+        }
+    }, 1500);
 });
 </script>
 {% endblock %}

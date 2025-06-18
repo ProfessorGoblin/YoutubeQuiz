@@ -70,7 +70,7 @@ Provide a concise 2–3 sentence overview clearly addressing these questions wit
 
 🎯 LEARNING OBJECTIVES
 
-List 3–5 actionable objectives for the learner in third person, starting with strong verbs (e.g., understand, apply, analyze, create, evaluate): 
+List 3–5 actionable objectives for the learner, starting with strong verbs (e.g., understand, apply, analyze, create, evaluate): 
  Examples follow the format Title: Brief explanatory sentence: 
 - Learn LLM basics: Learn about how LLMs were built .
 - Experiment on LLMs: Build something of your own.
