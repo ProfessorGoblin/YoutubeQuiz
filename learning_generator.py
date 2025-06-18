@@ -70,17 +70,15 @@ Provide a concise 2–3 sentence overview clearly addressing these questions wit
 
 🎯 LEARNING OBJECTIVES
 
-List 3–5 actionable objectives in the learner’s voice, starting with strong verbs (e.g., understand, apply, analyze, create, evaluate):
- Example: 
-Objective 1: Brief explanatory sentence.
+List 3–5 actionable objectives in the learner’s voice, starting with strong verbs (e.g., understand, apply, analyze, create, evaluate): 
+ Examples follow the format Title: Brief explanatory sentence: 
+- Learn LLM basics: Learn about how LLMs were built .
+- Experiment on LLMs: Build something of your own.
 
-Objective 2: Brief explanatory sentence.
-
-Objective 3: Brief explanatory sentence.
 
 📘 DETAILED LEARNING CONTENT
 
-Generate comprehensive, structured content that thoroughly covers the video material and enriches it with practical context and examples. Use the following guidelines:
+Generate comprehensive, structured content that thoroughly covers the video material and enriches it with practical context and examples. Cover the video thorroughly. No restraints as learning for the user is paramount. Use the following guidelines:
 
 Core Concepts: Clearly identify and briefly explain each key idea or principle covered in the video.
 
@@ -180,12 +178,21 @@ Insight Title: One crisp, memorable sentence explanation.
         """Clean and format content to improve readability"""
         import re
 
-        # Remove "Title:" and "Content:" prefixes from bullet points - handle exact format from Perplexity
-        # Match **Title: text** and extract just the text part
+        # Remove asterisks that appear at the beginning of bullet points
+        content = re.sub(r'•\s*\*\s*', '• ', content)
+        
+        # Remove standalone asterisks that appear before words in bullet points
+        content = re.sub(r'•\s*\*([^*\n]+)', r'• \1', content)
+        
+        # Remove asterisks from emoji bullet points like "• 🎯* LEARNING OBJECTIVES"
+        content = re.sub(r'•\s*([🎯📌💡🔍📊🚀]+)\*\s*', r'• \1 ', content)
+        
+        # Remove asterisks from section headers like "• * AI Workflows:"
+        content = re.sub(r'•\s*\*\s*([A-Z][^:]*:)', r'• \1', content)
+        
+        # Remove "Title:" and "Content:" prefixes from bullet points
         content = re.sub(r'•\s*\*\*Title:\s*([^*]+?)\*\*', r'• \1', content)
-        # Match **Content:** and remove it entirely
         content = re.sub(r'•\s*\*\*Content:\*\*\s*', '• ', content)
-        # Fallback patterns for non-bold versions
         content = re.sub(r'•\s*Title:\s*([^\n]+)', r'• \1', content)
         content = re.sub(r'•\s*Content:\s*', '• ', content)
 
@@ -200,6 +207,19 @@ Insight Title: One crisp, memorable sentence explanation.
             content,
             flags=re.DOTALL)
 
+        # Additional cleanup for asterisks in various contexts
+        # Remove asterisks from bullet points that have text after them
+        content = re.sub(r'•\s*\*\s*([A-Za-z])', r'• \1', content)
+        
+        # Clean up asterisks in section headers and learning objectives
+        content = re.sub(r'•\s*\*\s*([🎯📌💡🔍📊🚀]\s*[A-Z])', r'• \1', content)
+        
+        # Remove asterisks from learning objective items
+        content = re.sub(r'•\s*\*\s*(Differentiate|Analyze|Apply|Evaluate|Strategize)', r'• \1', content)
+        
+        # Remove asterisks from core concept items
+        content = re.sub(r'•\s*\*\s*([A-Z][a-z]+\s+[A-Z][a-z]+:)', r'• \1', content)
+        
         # Split content into lines for processing
         lines = content.split('\n')
         cleaned_lines = []
