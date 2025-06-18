@@ -659,6 +659,9 @@ document.addEventListener('DOMContentLoaded', function() {
     const urlParams = new URLSearchParams(window.location.search);
     const initialMode = urlParams.get('mode');
     
+    console.log('URL search params:', window.location.search);
+    console.log('Initial mode from URL:', initialMode);
+    
     if (initialMode === 'learn') {
         console.log('URL parameter set to learn mode');
         showLearnMode();
@@ -670,11 +673,11 @@ document.addEventListener('DOMContentLoaded', function() {
     // Initialize quiz form
     initializeQuizForm();
     
-    // Remove mode parameter from URL without refreshing
-    const urlParams = new URLSearchParams(window.location.search);
+    // Remove mode parameter from URL without refreshing (after processing)
     if (urlParams.has('mode')) {
         const newUrl = window.location.pathname;
         window.history.replaceState({}, document.title, newUrl);
+        console.log('Removed mode parameter from URL');
     }
     
     const form = document.getElementById('quizForm');
