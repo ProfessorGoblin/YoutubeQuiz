@@ -70,17 +70,19 @@ Write a **2–3 sentence snapshot** that answers "What's this video about and wh
 
 ### 🎯 LEARNING OBJECTIVES  
 List **3–5 specific outcomes** in the learner's voice, starting with strong verbs (understand, apply, analyse, create, evaluate).  
-Example format for each ouctome:  
-- Heading
-- Explainers
+Format as bullet points with **bold headings** followed by explanatory text:
+- **Understand** the core components and architecture of the protocol
+- **Apply** the protocol to integrate AI with external data sources  
+- **Analyse** benefits in real-world scenarios like database analysis
 
 ---
 
 ## 📘 Learning Content  
-_Comprehensive study material generated from the video, with proper section wise summary. Cover the video throroughly and complement it with externally available knowledge.
-Example format for each ouctome:  
-- Title
-- Explainers
+Comprehensive study material generated from the video, with proper section-wise summary. Cover the video thoroughly and complement it with externally available knowledge.
+Format with **bold section headings** followed by bullet-pointed explanations:
+- **What is the Protocol?** Brief introduction and core purpose  
+- **Architecture Components** Key elements and how they work together
+- **Practical Applications** Real-world use cases and examples
 
 ---
 
