@@ -174,6 +174,43 @@
     </div>
 </div>
 
+<style>
+.difficulty-badge.active {
+    background-color: var(--ka-blue) !important;
+    border-color: var(--ka-blue) !important;
+    color: white !important;
+}
+
+.difficulty-badge.loading {
+    position: relative;
+    opacity: 0.8;
+    pointer-events: none;
+}
+
+.difficulty-badge:disabled {
+    opacity: 0.8;
+    cursor: not-allowed;
+}
+
+.difficulty-badge:hover:not(.active):not(:disabled) {
+    background-color: var(--ka-blue);
+    border-color: var(--ka-blue);
+    color: white;
+    transform: translateY(-1px);
+    transition: all 0.2s ease;
+}
+
+.loading-spinner .spinner-border {
+    width: 2rem;
+    height: 2rem;
+}
+
+.difficulty-badge .spinner-border-sm {
+    width: 0.75rem;
+    height: 0.75rem;
+}
+</style>
+
 <script>
 function toggleUrlEditor() {
     const urlEditor = document.getElementById('urlEditor');
@@ -229,6 +266,74 @@ document.addEventListener('DOMContentLoaded', function() {
             submitBtn.disabled = true;
         });
     }
+    
+    // Handle difficulty switching with visual feedback
+    const difficultyBadges = document.querySelectorAll('.difficulty-badge');
+    difficultyBadges.forEach(badge => {
+        badge.addEventListener('click', async function() {
+            const selectedDifficulty = this.dataset.difficulty;
+            const sessionId = {{ content_session.id }};
+            
+            // Don't switch if already active
+            if (this.classList.contains('active')) {
+                return;
+            }
+            
+            console.log('Switching to difficulty:', selectedDifficulty);
+            
+            // Remove active class from all badges
+            difficultyBadges.forEach(b => b.classList.remove('active'));
+            
+            // Add active class and loading state to clicked badge
+            this.classList.add('active', 'loading');
+            
+            // Store original content
+            const originalContent = this.innerHTML;
+            
+            // Show loading spinner in the selected tab
+            this.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>' + selectedDifficulty.charAt(0).toUpperCase() + selectedDifficulty.slice(1);
+            this.disabled = true;
+            
+            try {
+                // Check if quiz is cached for this difficulty
+                const response = await fetch(`/api/quiz-cache-status/${sessionId}/${selectedDifficulty}`);
+                const cacheStatus = await response.json();
+                
+                if (!cacheStatus.has_cache) {
+                    // Show main loading state for new quiz generation
+                    const quizForm = document.getElementById('quizForm');
+                    const loadingHTML = `
+                        <div class="text-center py-5" id="difficultyLoadingState">
+                            <div class="loading-spinner mb-3">
+                                <div class="spinner-border text-primary" role="status">
+                                    <span class="visually-hidden">Loading...</span>
+                                </div>
+                            </div>
+                            <h4 class="text-primary mb-2">Generating Quiz Questions</h4>
+                            <p class="text-muted">Creating ${selectedDifficulty} level questions from your video...</p>
+                            <p class="text-muted small">This may take up to 30 seconds</p>
+                        </div>
+                    `;
+                    
+                    quizForm.innerHTML = loadingHTML;
+                }
+                
+                // Navigate to difficulty-specific URL
+                window.location.href = `/content/quiz/${sessionId}/${selectedDifficulty}`;
+                
+            } catch (error) {
+                console.error('Error switching difficulty:', error);
+                
+                // Restore original state on error
+                this.innerHTML = originalContent;
+                this.disabled = false;
+                this.classList.remove('loading');
+                
+                // Show error message
+                alert('Error switching difficulty. Please try again.');
+            }
+        });
+    });
 });
 </script>
 {% endblock %}
