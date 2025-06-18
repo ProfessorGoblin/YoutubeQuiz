@@ -53,8 +53,10 @@ def generate_quiz():
             flash('Could not generate quiz questions', 'error')
             return redirect(url_for('index'))
         
-        # Save quiz session using original working model
+        # Generate hash-based session ID and save quiz session
+        session_id = QuizSession.generate_hash_id(youtube_url)
         quiz_session = QuizSession()
+        quiz_session.id = session_id
         quiz_session.youtube_url = youtube_url
         quiz_session.video_title = video_info.get('title', 'Unknown')
         quiz_session.processing_mode = processing_mode
@@ -65,14 +67,14 @@ def generate_quiz():
         db.session.commit()
         
         # Redirect to loading screen first, then process in background
-        return redirect(url_for('loading_quiz', session_id=quiz_session.id))
+        return redirect(url_for('loading_quiz', session_id=session_id))
         
     except Exception as e:
         logging.error(f"Error generating quiz: {str(e)}")
         flash('An error occurred while generating the quiz. Please try again.', 'error')
         return redirect(url_for('index'))
 
-@app.route('/quiz/<int:session_id>')
+@app.route('/quiz/<session_id>')
 def quiz(session_id):
     """Display quiz questions with embedded video and learning content"""
     try:
@@ -281,7 +283,7 @@ def quiz(session_id):
         flash('Quiz session not found', 'error')
         return redirect(url_for('index'))
 
-@app.route('/submit_quiz/<int:session_id>', methods=['POST'])
+@app.route('/submit_quiz/<session_id>', methods=['POST'])
 def submit_quiz(session_id):
     """Process quiz submission and calculate score"""
     try:
@@ -358,7 +360,7 @@ def catch_all(path):
     return redirect(url_for('index'))
 
 
-@app.route('/loading/quiz/<int:session_id>')
+@app.route('/loading/quiz/<session_id>')
 def loading_quiz(session_id):
     """Show loading screen while generating quiz content"""
     session = QuizSession.query.get_or_404(session_id)
