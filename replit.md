@@ -88,6 +88,8 @@ The application is configured for cloud deployment with:
 
 ```
 Changelog:
+- June 18, 2025. Added loading screen with meme during content generation for better UX
+- June 18, 2025. Increased quiz character limit to 100K characters matching learning content
 - June 18, 2025. Switched learning content generation from Perplexity to Gemini API for better reliability
 - June 18, 2025. Increased learning content limit from 30K→100K characters for comprehensive coverage
 - June 18, 2025. Removed artificial character limits: Quiz 8K→50K chars, Learning 6K→30K chars

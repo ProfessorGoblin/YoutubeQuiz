@@ -81,7 +81,10 @@ document.addEventListener('DOMContentLoaded', function() {
     
     // Check for completion and redirect
     const checkCompletion = () => {
-        fetch(window.location.href.replace('/loading/', '/check-status/'))
+        const currentPath = window.location.pathname;
+        const checkUrl = currentPath.replace('/loading/', '/check-status/');
+        
+        fetch(checkUrl)
             .then(response => response.json())
             .then(data => {
                 if (data.complete) {
