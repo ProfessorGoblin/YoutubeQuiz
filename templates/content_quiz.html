@@ -59,20 +59,37 @@
         
         <!-- Content Section (Scrollable Right Panel) -->
         <div class="col-lg-6">
-            <!-- Mode Tabs - Positioned above quiz content -->
+            <!-- Mode Tabs - Stay on same page -->
             <div class="mode-tabs-container mb-3" style="background: white; padding: 1rem; border-bottom: 1px solid #e9ecef;">
                 <div class="d-flex gap-2">
-                    <a href="{{ url_for('content_learning', session_id=content_session.id) }}" 
-                       class="btn btn-outline-primary mode-tab">
+                    <button class="btn btn-outline-primary mode-tab" onclick="showLearnMode()">
                         <i class="fas fa-book-open me-2"></i>Learn
-                    </a>
-                    <button class="btn btn-primary mode-tab active">
+                    </button>
+                    <button class="btn btn-primary mode-tab active" onclick="showQuizMode()">
                         <i class="fas fa-question-circle me-2"></i>Quiz
                     </button>
                 </div>
             </div>
             
             <div class="content-section" style="height: calc(100vh - 80px); overflow-y: auto; padding-right: 15px;">
+
+                <!-- Learn Content Container (Initially Hidden) -->
+                <div id="learnContent" class="content-container" style="display: none;">
+                    <div class="learn-section">
+                        <div class="learn-header mb-4">
+                            <h3 class="mb-0" style="color: var(--gray-17); font-weight: 600; font-size: 24px;">
+                                <i class="fas fa-graduation-cap me-2" style="color: var(--ka-blue);"></i>
+                                Learning Content
+                            </h3>
+                        </div>
+                        <div id="learnContentBody">
+                            <div class="text-center py-5">
+                                <div class="spinner-border text-primary mb-3"></div>
+                                <p>Loading learning content...</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
 
                 <!-- Quiz Content Container -->
                 <div id="quizContent" class="content-container">
@@ -237,6 +254,70 @@ function toggleUrlEditor() {
         editBtn.innerHTML = '<i class="fas fa-edit me-1"></i>Change Video';
         editBtn.classList.remove('btn-outline-secondary');
         editBtn.classList.add('btn-outline-primary');
+    }
+}
+
+// Tab switching functions
+function showQuizMode() {
+    // Hide learn content, show quiz content
+    document.getElementById('learnContent').style.display = 'none';
+    document.getElementById('quizContent').style.display = 'block';
+    
+    // Update tab appearance
+    const tabs = document.querySelectorAll('.mode-tab');
+    tabs.forEach(tab => {
+        tab.classList.remove('btn-primary', 'active');
+        tab.classList.add('btn-outline-primary');
+    });
+    
+    // Set quiz tab as active
+    const quizTab = tabs[1]; // Second tab (Quiz)
+    quizTab.classList.remove('btn-outline-primary');
+    quizTab.classList.add('btn-primary', 'active');
+}
+
+function showLearnMode() {
+    // Hide quiz content, show learn content
+    document.getElementById('quizContent').style.display = 'none';
+    document.getElementById('learnContent').style.display = 'block';
+    
+    // Update tab appearance
+    const tabs = document.querySelectorAll('.mode-tab');
+    tabs.forEach(tab => {
+        tab.classList.remove('btn-primary', 'active');
+        tab.classList.add('btn-outline-primary');
+    });
+    
+    // Set learn tab as active
+    const learnTab = tabs[0]; // First tab (Learn)
+    learnTab.classList.remove('btn-outline-primary');
+    learnTab.classList.add('btn-primary', 'active');
+    
+    // Load learning content if not already loaded
+    loadLearningContent();
+}
+
+function loadLearningContent() {
+    const learnBody = document.getElementById('learnContentBody');
+    if (learnBody.innerHTML.includes('Loading learning content...')) {
+        // Fetch learning content via AJAX
+        fetch('/content/learning/{{ content_session.id }}')
+            .then(response => response.text())
+            .then(html => {
+                // Extract just the learning content from the response
+                const parser = new DOMParser();
+                const doc = parser.parseFromString(html, 'text/html');
+                const learningContent = doc.querySelector('.markdown-content');
+                if (learningContent) {
+                    learnBody.innerHTML = learningContent.outerHTML;
+                } else {
+                    learnBody.innerHTML = '<p class="text-muted">Learning content not available.</p>';
+                }
+            })
+            .catch(error => {
+                console.error('Error loading learning content:', error);
+                learnBody.innerHTML = '<p class="text-danger">Error loading learning content. Please try again.</p>';
+            });
     }
 }
 
