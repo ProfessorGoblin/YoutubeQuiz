@@ -66,53 +66,39 @@
             </div>
         </div>
         
-        <!-- Content Section (Scrollable Right Panel) -->
+        <!-- Quiz Section -->
         <div class="col-lg-6">
-            <div class="content-section" style="height: 100vh; overflow-y: auto; padding-right: 15px;">
-                <!-- Action CTAs -->
-                <div class="action-ctas mb-4">
-                    <div class="d-flex gap-3">
-                        <form method="POST" action="{{ url_for('generate_learning') }}" style="display: inline;">
-                            <input type="hidden" name="youtube_url" value="{{ quiz_session.youtube_url }}">
-                            <button type="submit" class="btn btn-outline-primary" id="learnBtn">
-                                <i class="fas fa-book-open me-2"></i>
-                                Learn
-                            </button>
-                        </form>
-                        <button class="btn btn-primary active" id="quizBtn">
-                            <i class="fas fa-question-circle me-2"></i>
-                            Quiz
-                        </button>
-                    </div>
-                </div>
-
-                <!-- Quiz Content Container -->
-                <div id="quizContent" class="content-container">
-                    <div class="quiz-section">
+            <div class="quiz-section">
                 <div class="quiz-header mb-4">
                     <div class="d-flex justify-content-between align-items-center mb-3">
                         <h3 class="mb-0" style="color: var(--gray-17); font-weight: 600; font-size: 24px;">
                             <i class="fas fa-question-circle me-2" style="color: var(--ka-blue);"></i>
                             Quiz Questions
                         </h3>
-                        <div class="difficulty-switcher">
-                            <div class="btn-group" role="group">
-                                <button type="button" class="btn btn-sm difficulty-switch" data-difficulty="Easy">
-                                    Easy
+                        <div class="quiz-info">
+                            <span class="badge bg-primary me-2" style="background-color: var(--ka-blue) !important;">
+                                {{ quiz_session.difficulty_level.title() }}
+                            </span>
+                            <span class="badge bg-secondary">
+                                {{ questions|length }} Questions
+                            </span>
+                        </div>
+                    </div>
+                    
+                    <div class="difficulty-badges mb-3">
+                        <div class="d-flex gap-2 align-items-center">
+                            <span class="text-muted" style="font-size: 14px;">Difficulty:</span>
+                            <div class="btn-group btn-group-sm" role="group">
+                                {% for level in ['easy', 'medium', 'hard', 'advanced'] %}
+                                <button type="button" class="btn btn-outline-secondary difficulty-badge 
+                                       {% if quiz_session.difficulty_level.lower() == level %}active{% endif %}" 
+                                       data-difficulty="{{ level }}">
+                                    {{ level.title() }}
                                 </button>
-                                <button type="button" class="btn btn-sm difficulty-switch" data-difficulty="Medium">
-                                    Medium
-                                </button>
-                                <button type="button" class="btn btn-sm difficulty-switch" data-difficulty="Hard">
-                                    Hard
-                                </button>
-                                <button type="button" class="btn btn-sm difficulty-switch" data-difficulty="Advanced">
-                                    Advanced
-                                </button>
+                                {% endfor %}
                             </div>
                         </div>
                     </div>
-                    <p style="color: var(--gray-41); font-size: 14px; margin-bottom: 0;">{{ questions|length }} questions • {{ quiz_session.difficulty_level }} difficulty</p>
                 </div>
                 
                 <form method="POST" action="{{ url_for('submit_quiz', session_id=quiz_session.id) }}" id="quizForm">
@@ -134,8 +120,7 @@
                                        value="{{ option_key }}"
                                        data-question="{{ outer_loop.index }}"
                                        data-correct="{{ question.correct_answer }}"
-                                       required
-                                       style="display: none;">
+                                       required>
                                 <label class="form-check-label w-100 d-flex align-items-center cursor-pointer" for="q{{ outer_loop.index0 }}_{{ option_key }}">
                                     <span class="option-letter">{{ option_key }}</span>
                                     <span class="option-text">{{ option_text }}</span>

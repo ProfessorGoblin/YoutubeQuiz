@@ -52,28 +52,18 @@ def generate_quiz():
             flash('Could not generate quiz questions', 'error')
             return redirect(url_for('index'))
         
-        # Check for existing content session
-        content_session = ContentSession.query.filter_by(
-            youtube_url=youtube_url,
-            difficulty_level=difficulty_level
-        ).first()
+        # Save quiz session using original working model
+        quiz_session = QuizSession()
+        quiz_session.youtube_url = youtube_url
+        quiz_session.video_title = video_info.get('title', 'Unknown')
+        quiz_session.processing_mode = processing_mode
+        quiz_session.difficulty_level = difficulty_level
+        quiz_session.set_questions(questions)
         
-        if not content_session:
-            # Create new unified content session
-            content_session = ContentSession()
-            content_session.youtube_url = youtube_url
-            content_session.video_title = video_info.get('title', 'Unknown')
-            content_session.processing_mode = processing_mode
-            content_session.difficulty_level = difficulty_level
-            db.session.add(content_session)
-            db.session.commit()
+        db.session.add(quiz_session)
+        db.session.commit()
         
-        # Set quiz content if not already generated
-        if not content_session.quiz_generated:
-            content_session.set_questions(questions)
-            db.session.commit()
-        
-        return redirect(url_for('content_quiz', session_id=content_session.id))
+        return redirect(url_for('quiz', session_id=quiz_session.id))
         
     except Exception as e:
         logging.error(f"Error generating quiz: {str(e)}")
@@ -317,15 +307,15 @@ def content_learning(session_id):
         # Get learning content
         learning_content = content_session.get_learning_content()
         
+        # Extract video ID for embedding
+        processor = YouTubeProcessor()
+        video_id = processor._extract_video_id(content_session.youtube_url)
+        
         # Add token count to learning content if not present
         if learning_content and 'token_count' not in learning_content:
             transcript = processor.get_transcript(content_session.youtube_url)
             if transcript:
                 learning_content['token_count'] = len(transcript.split())
-        
-        # Extract video ID for embedding
-        processor = YouTubeProcessor()
-        video_id = processor._extract_video_id(content_session.youtube_url)
         
         return render_template('content_learning.html',
                              content_session=content_session,

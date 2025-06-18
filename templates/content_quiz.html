@@ -129,18 +129,33 @@
                                 </div>
                                 
                                 <div class="answer-options">
-                                    {% for option in question.options %}
-                                    <div class="form-check mb-2">
-                                        <input class="form-check-input" type="radio" 
-                                               name="question_{{ loop.index0 }}" 
-                                               id="q{{ loop.index0 }}_{{ loop.index0 }}"
-                                               value="{{ option }}" required>
-                                        <label class="form-check-label" for="q{{ loop.index0 }}_{{ loop.index0 }}"
-                                               style="color: var(--gray-17); font-size: 15px;">
-                                            {{ option }}
-                                        </label>
-                                    </div>
-                                    {% endfor %}
+                                    {% if question.options is mapping %}
+                                        {% for option_key, option_text in question.options.items() %}
+                                        <div class="form-check option-item mb-3">
+                                            <input class="form-check-input" type="radio" 
+                                                   name="question_{{ loop.index0 }}" 
+                                                   id="q{{ loop.index0 }}_{{ option_key }}"
+                                                   value="{{ option_key }}" required>
+                                            <label class="form-check-label option-label" for="q{{ loop.index0 }}_{{ option_key }}">
+                                                <span class="option-letter">{{ option_key }}</span>
+                                                <span class="option-text">{{ option_text }}</span>
+                                            </label>
+                                        </div>
+                                        {% endfor %}
+                                    {% else %}
+                                        {% for option in question.options %}
+                                        <div class="form-check mb-2">
+                                            <input class="form-check-input" type="radio" 
+                                                   name="question_{{ loop.index0 }}" 
+                                                   id="q{{ loop.index0 }}_{{ loop.index0 }}"
+                                                   value="{{ option }}" required>
+                                            <label class="form-check-label" for="q{{ loop.index0 }}_{{ loop.index0 }}"
+                                                   style="color: var(--gray-17); font-size: 15px;">
+                                                {{ option }}
+                                            </label>
+                                        </div>
+                                        {% endfor %}
+                                    {% endif %}
                                 </div>
                             </div>
                             {% endfor %}
