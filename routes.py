@@ -53,6 +53,9 @@ def generate_quiz():
             flash('Could not generate quiz questions', 'error')
             return redirect(url_for('index'))
         
+        # Synchronize IDs before creating new session
+        sync_session_ids()
+        
         # Save quiz session using original working model
         quiz_session = QuizSession()
         quiz_session.youtube_url = youtube_url
@@ -106,6 +109,9 @@ def quiz(session_id):
             logging.info(f"Using QuizSession {session_id} for URL: {quiz_session.youtube_url}")
             selected_session = quiz_session
         else:
+            # Synchronize IDs before creating new session
+            sync_session_ids()
+            
             # Create session on-demand if none exist
             latest_working = ContentSession.query.filter_by(learning_generated=True).order_by(ContentSession.created_at.desc()).first()
             if latest_working:
@@ -431,6 +437,9 @@ def check_learning_status(session_id):
         
         # Create session on-demand if it doesn't exist
         if not content_session:
+            # Synchronize IDs before creating new session
+            sync_session_ids()
+            
             # Try to find a working session to copy URL from or create placeholder
             latest_working = ContentSession.query.filter_by(learning_generated=True).order_by(ContentSession.created_at.desc()).first()
             if latest_working:
@@ -508,6 +517,9 @@ def generate_learning():
         if not video_info:
             flash('Invalid YouTube URL or video not accessible', 'error')
             return redirect(url_for('index'))
+        
+        # Synchronize IDs before creating new session
+        sync_session_ids()
         
         # Create new unified content session for each request
         content_session = ContentSession()

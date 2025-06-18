@@ -7,21 +7,39 @@ def sync_session_ids():
     """Synchronize ID sequences across all session types to prevent conflicts"""
     try:
         # Get the maximum ID from all session tables
-        content_max = db.session.execute(text("SELECT COALESCE(MAX(id), 0) FROM content_session")).scalar()
-        quiz_max = db.session.execute(text("SELECT COALESCE(MAX(id), 0) FROM quiz_session")).scalar()
-        learning_max = db.session.execute(text("SELECT COALESCE(MAX(id), 0) FROM learning_session")).scalar()
+        content_max = db.session.execute(text("SELECT COALESCE(MAX(id), 0) FROM content_session")).scalar() or 0
+        quiz_max = db.session.execute(text("SELECT COALESCE(MAX(id), 0) FROM quiz_session")).scalar() or 0
+        learning_max = db.session.execute(text("SELECT COALESCE(MAX(id), 0) FROM learning_session")).scalar() or 0
         
         # Find the highest ID across all tables
-        max_id = max(content_max, quiz_max, learning_max)
+        max_id = max(int(content_max), int(quiz_max), int(learning_max))
         next_id = max_id + 1
         
-        # Update all sequences to the next available ID
-        db.session.execute(text(f"UPDATE sqlite_sequence SET seq = {max_id} WHERE name = 'content_session'"))
-        db.session.execute(text(f"UPDATE sqlite_sequence SET seq = {max_id} WHERE name = 'quiz_session'"))
-        db.session.execute(text(f"UPDATE sqlite_sequence SET seq = {max_id} WHERE name = 'learning_session'"))
-        
-        db.session.commit()
-        return next_id
+        # For SQLite, check if sqlite_sequence table exists and update it
+        try:
+            # Check if sqlite_sequence table exists
+            seq_exists = db.session.execute(text("SELECT name FROM sqlite_master WHERE type='table' AND name='sqlite_sequence'")).scalar()
+            
+            if seq_exists:
+                # Update sequences for tables that have AUTOINCREMENT
+                tables_to_sync = ['content_session', 'quiz_session', 'learning_session']
+                for table_name in tables_to_sync:
+                    # Check if sequence exists for this table
+                    seq_count = db.session.execute(text(f"SELECT COUNT(*) FROM sqlite_sequence WHERE name = '{table_name}'")).scalar()
+                    if seq_count > 0:
+                        db.session.execute(text(f"UPDATE sqlite_sequence SET seq = {max_id} WHERE name = '{table_name}'"))
+                    else:
+                        # Insert if it doesn't exist
+                        db.session.execute(text(f"INSERT OR IGNORE INTO sqlite_sequence (name, seq) VALUES ('{table_name}', {max_id})"))
+            
+            db.session.commit()
+            return next_id
+        except Exception as seq_error:
+            # If sequence table operations fail, just return the next ID
+            print(f"Sequence sync warning: {seq_error}")
+            db.session.rollback()
+            return next_id
+            
     except Exception as e:
         db.session.rollback()
         print(f"Error syncing IDs: {e}")
