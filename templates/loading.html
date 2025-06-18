@@ -48,7 +48,7 @@ document.addEventListener('DOMContentLoaded', function() {
     
     const messages = [
         { title: "Analyzing Video Content...", sub: "Processing transcript with AI" },
-        { title: "Generating Questions...", sub: "Creating personalized quiz" },
+        { title: "Generating Questions...", sub: "Creating quiz" },
         { title: "Crafting Learning Content...", sub: "Building comprehensive study guide" },
         { title: "Almost Ready...", sub: "Finalizing your experience" }
     ];
@@ -98,7 +98,7 @@ document.addEventListener('DOMContentLoaded', function() {
                     clearInterval(interval);
                     progressBar.style.width = '100%';
                     loadingTitle.textContent = "Complete!";
-                    loadingSubtext.textContent = "Redirecting to your content...";
+                    loadingSubtext.textContent = "Redirecting now...";
                     setTimeout(() => {
                         window.location.href = data.redirect_url;
                     }, 1000);
@@ -112,10 +112,9 @@ document.addEventListener('DOMContentLoaded', function() {
             });
     };
     
-    // Check completion every 3 seconds
-    setTimeout(() => {
-        setInterval(checkCompletion, 3000);
-    }, 5000);
+    // Start checking completion immediately, then every 3 seconds
+    checkCompletion();
+    setInterval(checkCompletion, 3000);
 });
 </script>
 {% endblock %}
