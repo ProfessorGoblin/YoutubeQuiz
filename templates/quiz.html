@@ -27,10 +27,94 @@
         animation: spin 1s linear infinite;
         margin: 0 auto;
     }
+    
+    /* Full-screen loading overlay */
+    .loading-overlay {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        z-index: 9999;
+        opacity: 1;
+        transition: opacity 0.5s ease-out;
+    }
+    
+    .loading-overlay.fade-out {
+        opacity: 0;
+        pointer-events: none;
+    }
+    
+    .loading-content {
+        text-align: center;
+        color: white;
+        max-width: 400px;
+        padding: 2rem;
+    }
+    
+    .loading-spinner-large {
+        width: 60px;
+        height: 60px;
+        border: 4px solid rgba(255, 255, 255, 0.3);
+        border-top: 4px solid white;
+        border-radius: 50%;
+        animation: spin 1s linear infinite;
+        margin: 0 auto 1.5rem;
+    }
+    
+    .loading-title {
+        font-size: 1.5rem;
+        font-weight: 600;
+        margin-bottom: 0.5rem;
+        color: white;
+    }
+    
+    .loading-subtitle {
+        font-size: 1rem;
+        opacity: 0.9;
+        margin-bottom: 1.5rem;
+        color: white;
+    }
+    
+    .loading-progress {
+        width: 100%;
+        max-width: 300px;
+        margin: 0 auto;
+    }
+    
+    .loading-progress .progress {
+        height: 4px;
+        background: rgba(255, 255, 255, 0.2);
+        border-radius: 2px;
+        overflow: hidden;
+    }
+    
+    .loading-progress .progress-bar {
+        background: linear-gradient(90deg, #00af93, #00d4aa);
+        border-radius: 2px;
+    }
 </style>
 {% endblock %}
 
 {% block content %}
+<!-- Loading Screen Overlay -->
+<div id="pageLoadingOverlay" class="loading-overlay">
+    <div class="loading-content">
+        <div class="loading-spinner-large"></div>
+        <h4 class="loading-title">Preparing Your Learning Experience</h4>
+        <p class="loading-subtitle">Generating quiz and learning content...</p>
+        <div class="loading-progress">
+            <div class="progress">
+                <div class="progress-bar progress-bar-animated" style="width: 100%"></div>
+            </div>
+        </div>
+    </div>
+</div>
+
 <div class="container-fluid py-4">
     <div class="row h-100">
         <!-- Video Section (Static Left Panel) -->
@@ -816,6 +900,17 @@ function showQuizMode() {
 
 document.addEventListener('DOMContentLoaded', function() {
     console.log('Quiz page loaded, initializing interactions...');
+    
+    // Hide loading overlay after page content is ready
+    setTimeout(() => {
+        const loadingOverlay = document.getElementById('pageLoadingOverlay');
+        if (loadingOverlay) {
+            loadingOverlay.classList.add('fade-out');
+            setTimeout(() => {
+                loadingOverlay.style.display = 'none';
+            }, 500);
+        }
+    }, 1000); // Small delay to ensure content is ready
     
     // Initialize tab switching
     initializeTabSwitching();
