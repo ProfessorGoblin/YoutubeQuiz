@@ -180,9 +180,12 @@ Recommend **3–5 credible resources**. For each:
     def _parse_learning_content(self, content: str) -> Dict:
         """Parse the structured learning content from Perplexity response"""
         try:
-            # Initialize structure with raw content for display
+            # Clean the content to remove unwanted numbering artifacts
+            cleaned_content = self._clean_content_numbering(content)
+            
+            # Initialize structure with cleaned content for display
             learning_data = {
-                'raw_content': content,  # Store raw content for proper markdown rendering
+                'raw_content': cleaned_content,  # Store cleaned content for proper markdown rendering
                 'learning_objectives': [],
                 'quick_summary': '',
                 'core_concepts': [],
@@ -208,3 +211,38 @@ Recommend **3–5 credible resources**. For each:
                 'apply_reflect': [],
                 'further_learning': []
             }
+    
+    def _clean_content_numbering(self, content: str) -> str:
+        """Remove unwanted line numbering artifacts from content"""
+        import re
+        
+        # Split content into lines for processing
+        lines = content.split('\n')
+        cleaned_lines = []
+        
+        for line in lines:
+            # Skip lines that are just standalone numbers
+            if re.match(r'^\s*\d+\s*$', line):
+                continue
+                
+            # Remove number prefixes that appear to be artifacts (not proper list items)
+            # Look for patterns like "14. Some text" where numbers are > 10 (likely artifacts)
+            if re.match(r'^\s*\d+\.\s+', line):
+                match = re.match(r'^\s*(\d+)\.\s+(.*)', line)
+                if match:
+                    number = int(match.group(1))
+                    text = match.group(2)
+                    
+                    # If it's a high number (>10) or seems like a continuation artifact
+                    if number > 10:
+                        # Remove the numbering and keep just the text
+                        cleaned_lines.append(text)
+                    else:
+                        # Keep proper numbered lists (1-10)
+                        cleaned_lines.append(line)
+                else:
+                    cleaned_lines.append(line)
+            else:
+                cleaned_lines.append(line)
+        
+        return '\n'.join(cleaned_lines)
