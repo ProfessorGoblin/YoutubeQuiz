@@ -80,7 +80,24 @@ def quiz(session_id):
             
             # Redirect to loading screen if content is not ready
             if need_learning or need_quiz:
-                if need_quiz:
+                # Generate both in parallel if needed
+                if need_learning and need_quiz:
+                    # Start both background processes
+                    import threading
+                    
+                    # Start quiz generation
+                    quiz_thread = threading.Thread(target=process_quiz_background, args=(session_id,))
+                    quiz_thread.daemon = True
+                    quiz_thread.start()
+                    
+                    # Start learning generation  
+                    learning_thread = threading.Thread(target=process_learning_background, args=(session_id,))
+                    learning_thread.daemon = True
+                    learning_thread.start()
+                    
+                    # Redirect to quiz loading screen (will check both)
+                    return redirect(url_for('loading_quiz', session_id=session_id))
+                elif need_quiz:
                     return redirect(url_for('loading_quiz', session_id=session_id))
                 elif need_learning:
                     return redirect(url_for('loading_learning', session_id=session_id))
