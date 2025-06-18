@@ -153,6 +153,9 @@ Recommend **3–5 credible resources**. For each:
             result = response.json()
             content = result['choices'][0]['message']['content']
             
+            # Debug raw content
+            print(f"DEBUG: Raw Perplexity content (first 500 chars):\n{repr(content[:500])}")
+            
             # Parse the structured content
             learning_data = self._parse_learning_content(content)
             
