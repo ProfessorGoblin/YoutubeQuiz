@@ -60,7 +60,7 @@ Use **Merrill's First Principles of Instruction** for better structuring and pro
 TRANSCRIPT (from YouTube video):
 {transcript[:100000]}
 
-Generate structured, user-facing learning content with *all* of the following sections, in order:
+Generate structured, user-facing learning content with *all* of the following sections, in order below. Do not use tables in output since UI cant render tables:
 ---
 
 📌 QUICK SUMMARY
