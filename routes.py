@@ -453,3 +453,70 @@ def quiz_cache_status(session_id, difficulty):
     except Exception as e:
         logging.error(f"Error checking quiz cache status: {str(e)}")
         return jsonify({'error': 'Failed to check cache status', 'has_cache': False}), 500
+
+@app.route('/api/generate-quiz/<int:session_id>/<difficulty>', methods=['POST'])
+def api_generate_quiz(session_id, difficulty):
+    """Generate quiz questions for specified difficulty via AJAX"""
+    try:
+        # Check both ContentSession and QuizSession for compatibility
+        content_session = ContentSession.query.get(session_id)
+        
+        if content_session:
+            # Generate quiz for new difficulty if not cached
+            if not content_session.has_quiz_for_difficulty(difficulty.lower()):
+                logging.info(f"Generating quiz for session {session_id}, difficulty: {difficulty}")
+                quiz_gen = QuizGenerator()
+                questions = quiz_gen.generate_enhanced_direct(content_session.youtube_url, difficulty.lower())
+                
+                if questions:
+                    content_session.set_questions(questions, difficulty.lower())
+                    content_session.difficulty_level = difficulty.lower()
+                    db.session.commit()
+                    return jsonify({'success': True, 'message': 'Quiz generated successfully'})
+                else:
+                    return jsonify({'error': 'Failed to generate quiz questions'}), 500
+            else:
+                # Update difficulty level
+                content_session.difficulty_level = difficulty.lower()
+                db.session.commit()
+                return jsonify({'success': True, 'message': 'Quiz already cached'})
+        else:
+            return jsonify({'error': 'Session not found'}), 404
+            
+    except Exception as e:
+        logging.error(f"Error generating quiz: {str(e)}")
+        return jsonify({'error': 'Failed to generate quiz'}), 500
+
+@app.route('/api/quiz-content/<int:session_id>/<difficulty>')
+def api_quiz_content(session_id, difficulty):
+    """Get quiz questions for specified difficulty via AJAX"""
+    try:
+        # Check both ContentSession and QuizSession for compatibility
+        content_session = ContentSession.query.get(session_id)
+        
+        if content_session:
+            questions = content_session.get_questions(difficulty.lower())
+            if questions:
+                return jsonify({
+                    'questions': questions,
+                    'difficulty': difficulty.lower(),
+                    'session_id': session_id
+                })
+            else:
+                return jsonify({'error': 'No questions found for this difficulty'}), 404
+        else:
+            # Try legacy QuizSession
+            quiz_session = QuizSession.query.get(session_id)
+            if quiz_session and quiz_session.difficulty_level.lower() == difficulty.lower():
+                questions = quiz_session.get_questions()
+                return jsonify({
+                    'questions': questions,
+                    'difficulty': difficulty.lower(),
+                    'session_id': session_id
+                })
+            else:
+                return jsonify({'error': 'Session not found or difficulty mismatch'}), 404
+            
+    except Exception as e:
+        logging.error(f"Error fetching quiz content: {str(e)}")
+        return jsonify({'error': 'Failed to fetch quiz content'}), 500
