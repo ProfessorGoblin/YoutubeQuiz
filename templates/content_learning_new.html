@@ -19,26 +19,51 @@
         --gray-900: #111827;
     }
 
-    .learning-container {
-        min-height: 100vh;
-        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-    }
-
-    .content-card {
-        background: white;
-        border-radius: 16px;
-        box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
-        overflow: hidden;
-        margin-bottom: 2rem;
+    /* Match Quiz interface styling */
+    :root {
+        --ka-blue: #1865f2;
+        --gray-17: #111827;
     }
 
     .video-section {
         background: var(--gray-900);
         border-radius: 16px;
         overflow: hidden;
-        position: sticky;
-        top: 20px;
-        height: fit-content;
+    }
+
+    .content-card {
+        background: white;
+        border-radius: 12px;
+        box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+        overflow: hidden;
+    }
+
+    .nav-tabs {
+        border-bottom: 2px solid #e5e7eb;
+        margin-bottom: 0;
+    }
+
+    .nav-tabs .nav-link {
+        border: none;
+        color: #6b7280;
+        font-weight: 500;
+        padding: 12px 20px;
+        border-radius: 0;
+        transition: all 0.2s ease;
+    }
+
+    .nav-tabs .nav-link:hover {
+        border-color: transparent;
+        color: var(--ka-blue);
+        background-color: #f8fafc;
+    }
+
+    .nav-tabs .nav-link.active {
+        color: var(--ka-blue);
+        background-color: transparent;
+        border-color: transparent;
+        border-bottom: 2px solid var(--ka-blue);
+        font-weight: 600;
     }
 
     .video-header {
@@ -353,110 +378,188 @@
 {% endblock %}
 
 {% block content %}
-<div class="learning-container">
-    <div class="container-fluid py-4">
-        <div class="row">
-            <!-- Video Section -->
-            <div class="col-lg-5 mb-4">
-                <div class="video-section">
-                    <div class="video-header">
-                        <div class="d-flex justify-content-between align-items-start">
-                            <h2 class="video-title">{{ content_session.video_title or 'Learning Session' }}</h2>
-                            {% if transcript_token_count %}
-                            <div class="token-count">
-                                <i class="fas fa-file-text me-1"></i>
-                                {{ transcript_token_count }} tokens
-                            </div>
-                            {% endif %}
-                        </div>
+<div class="container-fluid py-4">
+    <div class="row h-100">
+        <!-- Video Section (Static Left Panel) -->
+        <div class="col-lg-6 position-sticky" style="top: 0; height: 100vh; overflow: hidden;">
+            <div class="video-section h-100 d-flex flex-column">
+                <div class="video-header mb-3">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <h2 style="color: var(--gray-17); font-weight: 600; font-size: 20px; margin-bottom: 0;">{{ content_session.video_title or 'Learning Session' }}</h2>
+                        <button type="button" class="btn btn-outline-primary btn-sm" onclick="toggleUrlEditor()" id="editUrlBtn">
+                            <i class="fas fa-edit me-1"></i>
+                            Change Video
+                        </button>
                     </div>
                     
-                    {% if video_id %}
+                    <!-- URL Editor (hidden by default) -->
+                    <div id="urlEditor" class="mt-3" style="display: none;">
+                        <form action="{{ url_for('generate_learning') }}" method="POST" class="url-change-form">
+                            <div class="input-group">
+                                <input type="url" 
+                                       name="youtube_url" 
+                                       id="newYoutubeUrl"
+                                       class="form-control" 
+                                       placeholder="Enter new YouTube URL"
+                                       value="{{ content_session.youtube_url }}"
+                                       required>
+                                <input type="hidden" name="difficulty" value="{{ content_session.difficulty_level }}">
+                                <input type="hidden" name="processing_mode" value="{{ content_session.processing_mode }}">
+                                <button type="submit" class="btn btn-primary">
+                                    <i class="fas fa-sync-alt me-1"></i>
+                                    Generate New Content
+                                </button>
+                                <button type="button" class="btn btn-secondary" onclick="toggleUrlEditor()">
+                                    <i class="fas fa-times"></i>
+                                </button>
+                            </div>
+                            <small class="text-muted mt-1 d-block">This will create new learning content with the same settings</small>
+                        </form>
+                    </div>
+                </div>
+                
+                {% if video_id %}
+                <div class="video-container flex-grow-1">
                     <iframe 
                         src="https://www.youtube.com/embed/{{ video_id }}"
                         frameborder="0"
                         allowfullscreen
-                        class="youtube-embed">
+                        class="youtube-embed"
+                        style="width: 100%; height: 100%;">
                     </iframe>
-                    {% else %}
-                    <div class="video-placeholder d-flex flex-column justify-content-center align-items-center text-white" style="height: 350px;">
-                        <i class="fab fa-youtube display-4 mb-3"></i>
-                        <p class="mb-3">Video not available for embedding</p>
-                        <a href="{{ content_session.youtube_url }}" target="_blank" class="btn btn-outline-light">
-                            <i class="fas fa-external-link-alt me-2"></i>Watch on YouTube
-                        </a>
-                    </div>
-                    {% endif %}
                 </div>
+                {% else %}
+                <div class="video-placeholder flex-grow-1 d-flex flex-column justify-content-center align-items-center">
+                    <i class="fab fa-youtube display-4 text-white-50"></i>
+                    <p class="text-white-50 mt-2">Video not available for embedding</p>
+                    <a href="{{ content_session.youtube_url }}" target="_blank" class="btn btn-outline-light btn-sm">
+                        <i class="fas fa-external-link-alt me-1"></i>
+                        Open in Youtube
+                    </a>
+                </div>
+                {% endif %}
             </div>
-            
-            <!-- Learning Content Section -->
-            <div class="col-lg-7">
-                <div class="learning-content">
-                    {% if learning_content and learning_content.get('raw_content') %}
-                        <div class="content-card">
-                            <div class="section-header">
-                                <i class="fas fa-graduation-cap"></i>
-                                <span>📘 Learning Content</span>
-                            </div>
-                            <div class="section-content markdown-content">
-                                <div id="learning-content-container">
-                                    {% if learning_content.get('processed_content') %}
-                                        {{ learning_content.processed_content | safe }}
-                                    {% else %}
-                                        {{ learning_content.raw_content | safe }}
-                                    {% endif %}
+        </div>
+        
+        <!-- Content Section -->
+        <div class="col-lg-6">
+            <div class="content-section">
+                <!-- Content Header with Navigation -->
+                <div class="content-header mb-4">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <h3 class="mb-0" style="color: var(--gray-17); font-weight: 600; font-size: 24px;">
+                            <i class="fas fa-graduation-cap me-2" style="color: var(--ka-blue);"></i>
+                            Learning Content
+                        </h3>
+                        <div class="content-info">
+                            <span class="badge bg-primary me-2" style="background-color: var(--ka-blue) !important;">
+                                {{ content_session.difficulty_level.title() }}
+                            </span>
+                            {% if transcript_token_count %}
+                            <span class="badge bg-secondary">
+                                {{ transcript_token_count }} tokens
+                            </span>
+                            {% endif %}
+                        </div>
+                    </div>
+                    
+                    <!-- Navigation Tabs -->
+                    <div class="nav-tabs-container mb-3">
+                        <ul class="nav nav-tabs" id="contentTabs" role="tablist">
+                            <li class="nav-item" role="presentation">
+                                <button class="nav-link active" id="learn-tab" data-bs-toggle="tab" data-bs-target="#learn-content" type="button" role="tab" aria-controls="learn-content" aria-selected="true">
+                                    <i class="fas fa-book-open me-1"></i>
+                                    Learn
+                                </button>
+                            </li>
+                            <li class="nav-item" role="presentation">
+                                <button class="nav-link" id="quiz-tab" data-bs-toggle="tab" data-bs-target="#quiz-content" type="button" role="tab" aria-controls="quiz-content" aria-selected="false" onclick="switchToQuiz()">
+                                    <i class="fas fa-question-circle me-1"></i>
+                                    Quiz
+                                </button>
+                            </li>
+                        </ul>
+                    </div>
+                </div>
+                
+                <!-- Tab Content -->
+                <div class="tab-content" id="contentTabContent">
+                    <!-- Learn Tab -->
+                    <div class="tab-pane fade show active" id="learn-content" role="tabpanel" aria-labelledby="learn-tab">
+                        <div class="learning-content-wrapper">
+                            {% if learning_content and learning_content.get('raw_content') %}
+                                <div class="content-card">
+                                    <div class="section-content markdown-content" style="max-height: 60vh; overflow-y: auto; padding: 1.5rem;">
+                                        <div id="learning-content-container">
+                                            {% if learning_content.get('processed_content') %}
+                                                {{ learning_content.processed_content | safe }}
+                                            {% else %}
+                                                {{ learning_content.raw_content | safe }}
+                                            {% endif %}
+                                        </div>
+                                    </div>
+                                    <div class="action-buttons">
+                                        <button onclick="window.print()" class="action-btn secondary">
+                                            <i class="fas fa-print"></i>
+                                            Print
+                                        </button>
+                                        <button onclick="copyContent()" class="action-btn secondary">
+                                            <i class="fas fa-copy"></i>
+                                            Copy
+                                        </button>
+                                    </div>
                                 </div>
-                            </div>
-                            <div class="action-buttons">
-                                <a href="{{ url_for('content_quiz', session_id=content_session.id) }}" class="action-btn">
-                                    <i class="fas fa-question-circle"></i>
-                                    Take Quiz
+                            {% elif not content_session.learning_generated %}
+                                <div class="loading-state">
+                                    <div class="loading-spinner"></div>
+                                    <h4 style="color: var(--primary-blue); margin-bottom: 1rem;">Generating Learning Content</h4>
+                                    <p style="color: var(--gray-600);">Creating comprehensive study material from your video...</p>
+                                    <p style="color: var(--gray-500); font-size: 0.9rem;">This may take up to 30 seconds</p>
+                                </div>
+                                <script>
+                                    // Auto-refresh to check for completion
+                                    setTimeout(() => {
+                                        window.location.reload();
+                                    }, 5000);
+                                </script>
+                            {% else %}
+                                <div class="error-state">
+                                    <i class="fas fa-exclamation-triangle" style="font-size: 3rem; color: var(--error-red); margin-bottom: 1rem;"></i>
+                                    <h4 style="color: var(--error-red); margin-bottom: 1rem;">Content Generation Failed</h4>
+                                    <p style="color: var(--gray-600); margin-bottom: 1.5rem;">
+                                        We encountered an issue while generating your learning content. This could be due to:
+                                    </p>
+                                    <ul style="text-align: left; color: var(--gray-600); margin-bottom: 1.5rem;">
+                                        <li>Video transcript not available</li>
+                                        <li>Content too complex to process</li>
+                                        <li>Temporary service issue</li>
+                                    </ul>
+                                    <form method="POST" action="{{ url_for('generate_learning') }}" style="display: inline-block;">
+                                        <input type="hidden" name="youtube_url" value="{{ content_session.youtube_url }}">
+                                        <input type="hidden" name="difficulty_level" value="{{ content_session.difficulty_level }}">
+                                        <button type="submit" class="retry-btn">
+                                            <i class="fas fa-redo me-2"></i>Try Again
+                                        </button>
+                                    </form>
+                                </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                    
+                    <!-- Quiz Tab -->
+                    <div class="tab-pane fade" id="quiz-content" role="tabpanel" aria-labelledby="quiz-tab">
+                        <div class="quiz-content-wrapper">
+                            <div class="text-center py-5">
+                                <i class="fas fa-question-circle" style="font-size: 4rem; color: var(--ka-blue); margin-bottom: 1rem;"></i>
+                                <h4 style="color: var(--gray-17); margin-bottom: 1rem;">Switch to Quiz Mode</h4>
+                                <p style="color: var(--gray-600); margin-bottom: 2rem;">Test your knowledge with an interactive quiz based on this video content.</p>
+                                <a href="{{ url_for('content_quiz', session_id=content_session.id) }}" class="btn btn-primary btn-lg">
+                                    <i class="fas fa-play me-2"></i>
+                                    Start Quiz
                                 </a>
-                                <button onclick="window.print()" class="action-btn secondary">
-                                    <i class="fas fa-print"></i>
-                                    Print
-                                </button>
-                                <button onclick="copyContent()" class="action-btn secondary">
-                                    <i class="fas fa-copy"></i>
-                                    Copy
-                                </button>
                             </div>
                         </div>
-                    {% elif not content_session.learning_generated %}
-                        <div class="loading-state">
-                            <div class="loading-spinner"></div>
-                            <h4 style="color: var(--primary-blue); margin-bottom: 1rem;">Generating Learning Content</h4>
-                            <p style="color: var(--gray-600);">Creating comprehensive study material from your video...</p>
-                            <p style="color: var(--gray-500); font-size: 0.9rem;">This may take up to 30 seconds</p>
-                        </div>
-                        <script>
-                            // Auto-refresh to check for completion
-                            setTimeout(() => {
-                                window.location.reload();
-                            }, 5000);
-                        </script>
-                    {% else %}
-                        <div class="error-state">
-                            <i class="fas fa-exclamation-triangle" style="font-size: 3rem; color: var(--error-red); margin-bottom: 1rem;"></i>
-                            <h4 style="color: var(--error-red); margin-bottom: 1rem;">Content Generation Failed</h4>
-                            <p style="color: var(--gray-600); margin-bottom: 1.5rem;">
-                                We encountered an issue while generating your learning content. This could be due to:
-                            </p>
-                            <ul style="text-align: left; color: var(--gray-600); margin-bottom: 1.5rem;">
-                                <li>Video transcript not available</li>
-                                <li>Content too complex to process</li>
-                                <li>Temporary service issue</li>
-                            </ul>
-                            <form method="POST" action="{{ url_for('generate_learning') }}" style="display: inline-block;">
-                                <input type="hidden" name="youtube_url" value="{{ content_session.youtube_url }}">
-                                <input type="hidden" name="difficulty_level" value="{{ content_session.difficulty_level }}">
-                                <button type="submit" class="retry-btn">
-                                    <i class="fas fa-redo me-2"></i>Try Again
-                                </button>
-                            </form>
-                        </div>
-                    {% endif %}
+                    </div>
                 </div>
             </div>
         </div>
@@ -464,6 +567,25 @@
 </div>
 
 <script>
+// URL Editor Toggle
+function toggleUrlEditor() {
+    const editor = document.getElementById('urlEditor');
+    const btn = document.getElementById('editUrlBtn');
+    
+    if (editor.style.display === 'none' || editor.style.display === '') {
+        editor.style.display = 'block';
+        btn.innerHTML = '<i class="fas fa-times me-1"></i>Cancel';
+        btn.classList.remove('btn-outline-primary');
+        btn.classList.add('btn-outline-secondary');
+    } else {
+        editor.style.display = 'none';
+        btn.innerHTML = '<i class="fas fa-edit me-1"></i>Change Video';
+        btn.classList.remove('btn-outline-secondary');
+        btn.classList.add('btn-outline-primary');
+    }
+}
+
+// Copy Content Function  
 function copyContent() {
     const content = document.querySelector('.markdown-content').innerText;
     navigator.clipboard.writeText(content).then(() => {
@@ -478,6 +600,12 @@ function copyContent() {
             btn.style.background = 'var(--gray-600)';
         }, 2000);
     });
+}
+
+// Switch to Quiz Function
+function switchToQuiz() {
+    // Navigate to quiz page instead of showing tab content
+    window.location.href = "{{ url_for('content_quiz', session_id=content_session.id) }}";
 }
 
 // Auto-refresh for loading states
@@ -506,5 +634,16 @@ if (document.querySelector('.loading-state')) {
         }
     }, 5000);
 }
+
+// Bootstrap tab initialization
+document.addEventListener('DOMContentLoaded', function() {
+    // Initialize Bootstrap tabs if available
+    if (typeof bootstrap !== 'undefined') {
+        const triggerTabList = [].slice.call(document.querySelectorAll('#contentTabs button'))
+        triggerTabList.forEach(function (triggerEl) {
+            const tabTrigger = new bootstrap.Tab(triggerEl)
+        });
+    }
+});
 </script>
 {% endblock %}
