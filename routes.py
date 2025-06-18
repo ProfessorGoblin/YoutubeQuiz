@@ -110,6 +110,11 @@ def quiz(session_id):
             questions = content_session.get_questions(content_session.difficulty_level)
             learning_content = content_session.get_learning_content()
             
+            # Process learning content for proper markdown rendering
+            if learning_content and learning_content.get('content'):
+                from markdown_processor import process_markdown_content
+                learning_content['content'] = process_markdown_content(learning_content['content'])
+            
         else:
             # Fallback to old QuizSession for existing quizzes
             quiz_session = QuizSession.query.get_or_404(session_id)

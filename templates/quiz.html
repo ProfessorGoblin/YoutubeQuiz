@@ -274,9 +274,20 @@
 <script>
 // Tab switching functions
 function showQuizMode() {
+    console.log('Switching to Quiz mode');
+    
     // Hide learn content, show quiz content
-    document.getElementById('learnContent').style.display = 'none';
-    document.getElementById('quizContent').style.display = 'block';
+    const learnContent = document.getElementById('learnContent');
+    const quizContent = document.getElementById('quizContent');
+    
+    if (learnContent) {
+        learnContent.style.display = 'none';
+        console.log('Hidden learn content');
+    }
+    if (quizContent) {
+        quizContent.style.display = 'block';
+        console.log('Shown quiz content');
+    }
     
     // Update tab appearance
     const tabs = document.querySelectorAll('.mode-tab');
@@ -287,14 +298,27 @@ function showQuizMode() {
     
     // Set quiz tab as active
     const quizTab = tabs[1]; // Second tab (Quiz)
-    quizTab.classList.remove('btn-outline-primary');
-    quizTab.classList.add('btn-primary', 'active');
+    if (quizTab) {
+        quizTab.classList.remove('btn-outline-primary');
+        quizTab.classList.add('btn-primary', 'active');
+    }
 }
 
 function showLearnMode() {
+    console.log('Switching to Learn mode');
+    
     // Hide quiz content, show learn content
-    document.getElementById('quizContent').style.display = 'none';
-    document.getElementById('learnContent').style.display = 'block';
+    const quizContent = document.getElementById('quizContent');
+    const learnContent = document.getElementById('learnContent');
+    
+    if (quizContent) {
+        quizContent.style.display = 'none';
+        console.log('Hidden quiz content');
+    }
+    if (learnContent) {
+        learnContent.style.display = 'block';
+        console.log('Shown learn content');
+    }
     
     // Update tab appearance
     const tabs = document.querySelectorAll('.mode-tab');
@@ -305,11 +329,10 @@ function showLearnMode() {
     
     // Set learn tab as active
     const learnTab = tabs[0]; // First tab (Learn)
-    learnTab.classList.remove('btn-outline-primary');
-    learnTab.classList.add('btn-primary', 'active');
-    
-    // Load learning content if not already loaded
-    loadLearningContent();
+    if (learnTab) {
+        learnTab.classList.remove('btn-outline-primary');
+        learnTab.classList.add('btn-primary', 'active');
+    }
 }
 
 function loadLearningContent() {
@@ -590,15 +613,8 @@ document.addEventListener('DOMContentLoaded', function() {
     // Initialize tab switching
     initializeTabSwitching();
     
-    // Check for initial mode from URL parameter
-    const urlParams = new URLSearchParams(window.location.search);
-    const initialMode = urlParams.get('mode') || '{{ initial_mode }}';
-    
-    if (initialMode === 'learn') {
-        showLearnMode();
-    } else {
-        showQuizMode();
-    }
+    // Initialize with Quiz mode by default
+    showQuizMode();
     
     // Initialize quiz form
     initializeQuizForm();
