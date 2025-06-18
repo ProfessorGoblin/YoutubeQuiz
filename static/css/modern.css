@@ -230,12 +230,14 @@ body {
 /* Video Container Styles */
 .video-container {
     position: relative;
-    width: 100%;
+    width: 70%;
+    max-width: 600px;
     height: 0;
-    padding-bottom: 56.25%; /* 16:9 aspect ratio */
+    padding-bottom: 39.375%; /* 16:9 aspect ratio scaled to 70% width */
     border-radius: var(--border-radius);
     overflow: hidden;
     background: #000;
+    margin: 0 auto;
 }
 
 .youtube-embed {
