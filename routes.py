@@ -53,19 +53,20 @@ def generate_quiz():
             flash('Could not generate quiz questions', 'error')
             return redirect(url_for('index'))
         
-        # Save quiz session using original working model
-        quiz_session = QuizSession()
-        quiz_session.youtube_url = youtube_url
-        quiz_session.video_title = video_info.get('title', 'Unknown')
-        quiz_session.processing_mode = processing_mode
-        quiz_session.difficulty_level = difficulty_level
-        quiz_session.set_questions(questions)
+        # Use unified ContentSession for all new submissions
+        content_session = ContentSession()
+        content_session.youtube_url = youtube_url
+        content_session.video_title = video_info.get('title', 'Unknown')
+        content_session.processing_mode = processing_mode
+        content_session.difficulty_level = difficulty_level
+        content_session.set_questions(questions, difficulty_level)
+        content_session.quiz_generated = True
         
-        db.session.add(quiz_session)
+        db.session.add(content_session)
         db.session.commit()
         
-        # Redirect to loading screen first, then process in background
-        return redirect(url_for('loading_quiz', session_id=quiz_session.id))
+        # Redirect to unified quiz route
+        return redirect(url_for('content_quiz', session_id=content_session.id))
         
     except Exception as e:
         logging.error(f"Error generating quiz: {str(e)}")
@@ -92,11 +93,26 @@ def quiz(session_id):
                 logging.warning(f"ID conflict detected: QuizSession and ContentSession {session_id} have different videos")
                 logging.info(f"QuizSession URL: {quiz_session.youtube_url}")
                 logging.info(f"ContentSession URL: {content_session.youtube_url}")
-                # Remove the older QuizSession to prevent conflicts
-                db.session.delete(quiz_session)
-                db.session.commit()
-                logging.info(f"Removed conflicting QuizSession {session_id}")
-                quiz_session = None
+                # Determine which is newer by comparing creation timestamps
+                if hasattr(quiz_session, 'created_at') and hasattr(content_session, 'created_at'):
+                    if quiz_session.created_at > content_session.created_at:
+                        # QuizSession is newer, remove old ContentSession
+                        db.session.delete(content_session)
+                        db.session.commit()
+                        logging.info(f"Removed older ContentSession {session_id}")
+                        content_session = None
+                    else:
+                        # ContentSession is newer, remove old QuizSession
+                        db.session.delete(quiz_session)
+                        db.session.commit()
+                        logging.info(f"Removed older QuizSession {session_id}")
+                        quiz_session = None
+                else:
+                    # If no timestamps, prefer QuizSession (more recent submission)
+                    db.session.delete(content_session)
+                    db.session.commit()
+                    logging.info(f"Removed ContentSession {session_id} (no timestamp comparison)")
+                    content_session = None
         
         # Prioritize QuizSession for data integrity when both exist
         if quiz_session and content_session:
