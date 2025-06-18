@@ -43,31 +43,58 @@ class LearningGenerator:
         """Generate learning content using Perplexity API"""
         try:
             prompt = f"""
-            Based on this video transcript, create a comprehensive learning module with the following structure:
+            Based on this video transcript, create a comprehensive learning module with the following structure.  Generate structured, user-facing learning content with *all* of the following sections, in order:
+
             
             VIDEO CONTENT:
             {transcript[:6000]}
             
-            Please provide:
-            
-            1. EXECUTIVE SUMMARY (2-3 sentences): Key takeaways from the video
-            
-            2. MAIN CONCEPTS (3-5 key concepts): 
-               - Each concept should have a title and 2-3 sentence explanation
-               - Focus on the most important ideas covered
-            
-            3. KEY INSIGHTS (3-4 insights):
-               - Actionable insights or important points to remember
-               - Include practical applications when relevant
-            
-            4. LEARNING OBJECTIVES (3-4 objectives):
-               - What learners should be able to do after studying this content
-               - Use action verbs like "understand", "identify", "apply", "analyze"
-            
-            5. ADDITIONAL RESOURCES (3-5 resources):
-               - Relevant articles, papers, or websites for deeper learning
-               - Include brief descriptions of why each resource is valuable
-               - Provide actual URLs when possible
+           ---
+
+           ### 📌 QUICK SUMMARY  
+           Write a **2–3 sentence snapshot** that answers "What's this video about and why should I care?".
+           ---
+
+
+           ### 🎯 LEARNING OBJECTIVES  
+           List **3–5 specific outcomes** in the learner's voice, starting with strong verbs (understand, apply, analyse, create, evaluate).  
+           Example format for each ouctome:  
+           - Heading
+           - Explainers
+
+           ---
+
+           ## 📘 Learning Content  
+           _Comprehensive study material generated from the video, with proper section wise summary. Cover the video throroughly and complement it with externally available knowledge.
+           Example format for each ouctome:  
+           - Title
+           - Explainers
+
+           ---
+
+           ### 💡 KEY INSIGHTS  
+           Surface **3–6 "aha!" takeaways**—practical, memorable, or counter-intuitive points.  
+           Bulleted list; keep each to one crisp sentence.
+           Example format for each ouctome:  
+           - Title
+           - Explainers
+
+           ---
+
+           ### 🔗 FURTHER LEARNING  
+           Recommend **3–5 credible resources**. For each:  
+           - **Title / one-line descriptor**  
+           - **URL**  
+           - **Why it matters** (≤ 15 words)
+
+           ---
+
+           #### Formatting Rules  
+           - Use clean **Markdown** (### headers, **bold**, bullets).  
+           - Keep tone warm, concise, jargon-free (explain terms if you must use them).  
+           - Never output raw code artefacts or object references (e.g., `<str object at…>`).  
+           - Ensure line breaks between bullets for readability on mobile.
+
             
             Format the response as clean, structured text that's easy to read and educational.
             """
