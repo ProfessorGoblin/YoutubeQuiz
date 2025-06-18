@@ -121,8 +121,12 @@ def quiz(session_id):
             learning_data = learning_gen.generate_learning_content(quiz_session.youtube_url)
             
             if learning_data:
+                # Process the markdown content for proper display
+                from markdown_processor import process_markdown_content
+                if 'content' in learning_data:
+                    learning_data['content'] = process_markdown_content(learning_data['content'])
                 learning_content = learning_data
-                logging.info(f"Learning content generated for legacy session {session_id}")
+                logging.info(f"Learning content generated and processed for legacy session {session_id}")
             else:
                 learning_content = None
                 logging.warning(f"Failed to generate learning content for legacy session {session_id}")

@@ -183,9 +183,10 @@ Recommend **3–5 credible resources**. For each:
             # Clean the content to remove unwanted numbering artifacts
             cleaned_content = self._clean_content_numbering(content)
             
-            # Initialize structure with cleaned content for display
+            # Return structured data with content properly formatted
             learning_data = {
-                'raw_content': cleaned_content,  # Store cleaned content for proper markdown rendering
+                'content': cleaned_content,  # Main content for template display
+                'raw_content': cleaned_content,  # Backup field
                 'learning_objectives': [],
                 'quick_summary': '',
                 'core_concepts': [],
@@ -195,7 +196,6 @@ Recommend **3–5 credible resources**. For each:
                 'further_learning': []
             }
             
-            # Return the raw content - template will handle markdown rendering
             return learning_data
             
         except Exception as e:
