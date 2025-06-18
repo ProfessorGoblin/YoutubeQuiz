@@ -169,7 +169,7 @@
                                 <button type="button" class="btn btn-outline-secondary difficulty-badge 
                                        {% if quiz_session.difficulty_level.lower() == level %}active{% endif %}" 
                                        data-difficulty="{{ level }}"
-                                       onclick="switchDifficulty('{{ level }}', {{ quiz_session.id }})">
+                                       onclick="switchDifficulty('{{ level }}')">
                                     <span class="difficulty-text">{{ level.title() }}</span>
                                     <span class="difficulty-spinner" style="display: none;">
                                         <i class="fas fa-spinner fa-spin"></i>
@@ -395,190 +395,14 @@ function showAnswerFeedback(radioInput) {
     });
 }
 
-// Difficulty switching function
-async function switchDifficulty(difficulty, sessionId) {
-    console.log('Switching to difficulty:', difficulty);
-    
-    // Don't switch if already on this difficulty
-    const currentDifficulty = document.querySelector('.difficulty-badge.active')?.dataset.difficulty;
-    if (currentDifficulty === difficulty) {
-        return;
-    }
-    
-    // Reset all difficulty buttons first
-    document.querySelectorAll('.difficulty-badge').forEach(badge => {
-        badge.classList.remove('active', 'btn-secondary');
-        badge.classList.add('btn-outline-secondary');
-        badge.disabled = false;
-        const text = badge.querySelector('.difficulty-text');
-        const spinner = badge.querySelector('.difficulty-spinner');
-        if (text) text.style.display = 'inline';
-        if (spinner) spinner.style.display = 'none';
-    });
-    
-    // Highlight clicked button and show loading
-    const clickedButton = document.querySelector(`[data-difficulty="${difficulty}"]`);
-    clickedButton.classList.remove('btn-outline-secondary');
-    clickedButton.classList.add('btn-secondary', 'active');
-    clickedButton.disabled = true;
-    
-    const difficultyText = clickedButton.querySelector('.difficulty-text');
-    const difficultySpinner = clickedButton.querySelector('.difficulty-spinner');
-    
-    difficultyText.style.display = 'none';
-    difficultySpinner.style.display = 'inline-block';
-    
-    try {
-        // Check if quiz is cached for this difficulty
-        const response = await fetch(`/api/quiz-cache-status/${sessionId}/${difficulty}`);
-        const cacheStatus = await response.json();
-        
-        if (!cacheStatus.has_cache) {
-            // Show loading state for quiz content if not cached
-            const quizForm = document.getElementById('quizForm');
-            const loadingState = document.getElementById('difficultyLoadingState');
-            const loadingDifficultyText = document.getElementById('loadingDifficultyText');
-            
-            quizForm.style.display = 'none';
-            loadingState.style.display = 'block';
-            loadingDifficultyText.textContent = difficulty;
-        }
-        
-        // Simple approach: fetch content and update container only
-        try {
-            const response = await fetch(`/api/quiz-content/${sessionId}/${difficulty}`);
-            
-            if (!response.ok) {
-                // Generate quiz if not cached
-                const generateResponse = await fetch(`/api/generate-quiz/${sessionId}/${difficulty}`, {
-                    method: 'POST'
-                });
-                
-                if (generateResponse.ok) {
-                    const contentResponse = await fetch(`/api/quiz-content/${sessionId}/${difficulty}`);
-                    const quizData = await contentResponse.json();
-                    updateQuizContent(quizData, difficulty);
-                } else {
-                    throw new Error('Failed to generate quiz');
-                }
-            } else {
-                const quizData = await response.json();
-                updateQuizContent(quizData, difficulty);
-            }
-        } catch (fetchError) {
-            console.log('Using simple container refresh approach');
-            
-            // Hide loading state and show main content with updated difficulty
-            const quizForm = document.getElementById('quizForm');
-            const loadingState = document.getElementById('difficultyLoadingState');
-            
-            loadingState.style.display = 'none';
-            quizForm.style.display = 'block';
-            
-            // Update difficulty badge
-            const difficultyBadge = document.querySelector('.badge.bg-primary');
-            if (difficultyBadge) {
-                difficultyBadge.textContent = difficulty.charAt(0).toUpperCase() + difficulty.slice(1);
-            }
-        }
-        
-    } catch (error) {
-        console.error('Error switching difficulty:', error);
-        
-        // Reset button state on error
-        clickedButton.classList.remove('btn-secondary', 'active');
-        clickedButton.classList.add('btn-outline-secondary');
-        clickedButton.disabled = false;
-        difficultyText.style.display = 'inline';
-        difficultySpinner.style.display = 'none';
-        
-        alert('Error switching difficulty. Please try again.');
-    }
+// Difficulty switching function - simple page reload for consistency
+function switchDifficulty(difficulty) {
+    const currentUrl = new URL(window.location);
+    currentUrl.searchParams.set('difficulty', difficulty);
+    window.location.href = currentUrl.toString();
 }
 
-function updateQuizContent(quizData, difficulty) {
-    // Update difficulty badge in header
-    const difficultyBadge = document.querySelector('.badge.bg-primary');
-    if (difficultyBadge) {
-        difficultyBadge.textContent = difficulty.charAt(0).toUpperCase() + difficulty.slice(1);
-    }
-    
-    // Update question count badge
-    const questionCountBadge = document.querySelector('.badge.bg-secondary');
-    if (questionCountBadge) {
-        questionCountBadge.textContent = `${quizData.questions.length} Questions`;
-    }
-    
-    // Update quiz form with new questions
-    const quizForm = document.getElementById('quizForm');
-    const loadingState = document.getElementById('difficultyLoadingState');
-    
-    // Build new quiz HTML
-    let quizHTML = '';
-    quizData.questions.forEach((question, index) => {
-        quizHTML += `
-            <div class="question-card mb-4">
-                <div class="question-header">
-                    <span class="question-number">${index + 1}</span>
-                    <h5 class="question-text">${question.question}</h5>
-                </div>
-                <div class="options-container">
-        `;
-        
-        Object.entries(question.options).forEach(([key, value]) => {
-            quizHTML += `
-                <div class="form-check option-item">
-                    <input class="form-check-input" type="radio" name="question_${index}" 
-                           id="q${index}_${key}" value="${key}">
-                    <label class="form-check-label" for="q${index}_${key}">
-                        <span class="option-letter">${key}</span>
-                        <span class="option-text">${value}</span>
-                    </label>
-                </div>
-            `;
-        });
-        
-        quizHTML += `
-                </div>
-            </div>
-        `;
-    });
-    
-    quizHTML += `
-        <div class="text-center mt-4">
-            <button type="submit" class="btn btn-primary btn-lg px-5" style="background-color: var(--ka-blue); border-color: var(--ka-blue);">
-                <i class="fas fa-check-circle me-2"></i>Submit Quiz
-            </button>
-        </div>
-    `;
-    
-    // Update the quiz form content
-    quizForm.innerHTML = quizHTML;
-    
-    // Hide loading state and show quiz form
-    loadingState.style.display = 'none';
-    quizForm.style.display = 'block';
-    
-    // Reset difficulty button states
-    document.querySelectorAll('.difficulty-badge').forEach(badge => {
-        badge.classList.remove('active', 'btn-secondary');
-        badge.classList.add('btn-outline-secondary');
-        badge.disabled = false;
-        const text = badge.querySelector('.difficulty-text');
-        const spinner = badge.querySelector('.difficulty-spinner');
-        if (text) text.style.display = 'inline';
-        if (spinner) spinner.style.display = 'none';
-        
-        // Set active state for current difficulty
-        if (badge.dataset.difficulty === difficulty) {
-            badge.classList.remove('btn-outline-secondary');
-            badge.classList.add('btn-secondary', 'active');
-        }
-    });
-    
-    // Reinitialize form event listeners
-    initializeQuizForm();
-}
+// Removed complex AJAX updateQuizContent function - using page reloads for reliability
 
 function initializeQuizForm() {
     const form = document.getElementById('quizForm');
