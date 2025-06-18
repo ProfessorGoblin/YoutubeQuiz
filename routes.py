@@ -42,89 +42,16 @@ def generate_quiz():
         db.session.add(quiz_session)
         db.session.commit()
         
-        # Redirect to loading screen immediately
-        return redirect(url_for('loading_quiz', session_id=quiz_session.id))
+        # Store in Flask session and redirect to clean URL
+        session['current_quiz_session'] = quiz_session.id
+        return redirect(url_for('loading'))
         
     except Exception as e:
         logging.error(f"Error generating quiz: {str(e)}")
         flash('An error occurred while generating the quiz. Please try again.', 'error')
         return redirect(url_for('index'))
 
-@app.route('/quiz/<int:session_id>')
-def quiz(session_id):
-    """Display quiz questions with embedded video and learning content"""
-    try:
-        # Try QuizSession first (for quiz generation)
-        quiz_session = QuizSession.query.get(session_id)
-        
-        if quiz_session:
-            # Check if quiz is ready
-            if not quiz_session.questions_json:
-                return redirect(url_for('loading_quiz', session_id=session_id))
-            
-            # Quiz is ready, display it
-            questions = quiz_session.get_questions()
-            learning_content = None
-            
-        else:
-            # Try ContentSession for unified approach
-            content_session = ContentSession.query.get(session_id)
-            if not content_session:
-                flash('Session not found', 'error')
-                return redirect(url_for('index'))
-            
-            quiz_session = content_session
-            
-            # Determine what needs to be generated
-            need_learning = not content_session.learning_generated
-            need_quiz = not content_session.has_quiz_for_difficulty(content_session.difficulty_level)
-            
-            # Redirect to loading screen if content is not ready
-            if need_learning or need_quiz:
-                # Generate both in parallel if needed
-                if need_learning and need_quiz:
-                    # Start both background processes
-                    import threading
-                    
-                    # Start quiz generation
-                    quiz_thread = threading.Thread(target=process_quiz_background, args=(session_id,))
-                    quiz_thread.daemon = True
-                    quiz_thread.start()
-                    
-                    # Start learning generation  
-                    learning_thread = threading.Thread(target=process_learning_background, args=(session_id,))
-                    learning_thread.daemon = True
-                    learning_thread.start()
-                    
-                    # Redirect to quiz loading screen (will check both)
-                    return redirect(url_for('loading_quiz', session_id=session_id))
-                elif need_quiz:
-                    return redirect(url_for('loading_quiz', session_id=session_id))
-                elif need_learning:
-                    return redirect(url_for('loading_learning', session_id=session_id))
-            
-            # Get the final data
-            questions = content_session.get_questions(content_session.difficulty_level)
-            learning_content = content_session.get_learning_content()
-            
-        # Process learning content for proper markdown rendering
-        if learning_content and learning_content.get('content'):
-            from markdown_processor import process_markdown_content
-            learning_content['content'] = process_markdown_content(learning_content['content'])
-        
-        # Extract video ID for embedding
-        processor = YouTubeProcessor()
-        video_id = processor._extract_video_id(quiz_session.youtube_url)
-        
-        # Ensure explanations are available
-        if questions:
-            for question in questions:
-                if not question.get('explanation'):
-                    question['explanation'] = "Explanation not available for this question."
-        
-        # Check URL parameters for initial mode and difficulty changes
-        initial_mode = request.args.get('mode', 'quiz')
-        url_difficulty = request.args.get('difficulty')
+# Legacy route removed - now using clean URLs without session IDs
         
         # Handle difficulty change if specified in URL
         if url_difficulty and content_session and url_difficulty.lower() != content_session.difficulty_level.lower():
@@ -241,24 +168,196 @@ def internal_error(error):
     return render_template('500.html'), 500
 
 
-@app.route('/loading/quiz')
-def loading_quiz():
+@app.route('/loading')
+def loading():
     """Show loading screen and trigger background processing"""
-    session_id = session.get('current_quiz_session')
+    # Check for either quiz or content session
+    quiz_session_id = session.get('current_quiz_session')
+    content_session_id = session.get('current_content_session')
+    
+    if content_session_id:
+        content_session = ContentSession.query.get_or_404(content_session_id)
+        
+        # Start background processing if not already done
+        if not content_session.quiz_generated or not content_session.learning_generated:
+            threading.Thread(target=process_content_background, args=(content_session_id,), daemon=True).start()
+        
+        return render_template('loading.html', session=content_session, content_type='both')
+    
+    elif quiz_session_id:
+        quiz_session = QuizSession.query.get_or_404(quiz_session_id)
+        
+        # Start background processing if not already done
+        if not quiz_session.questions_json:
+            threading.Thread(target=process_quiz_background, args=(quiz_session_id,), daemon=True).start()
+        
+        return render_template('loading.html', session=quiz_session, content_type='quiz')
+    
+    else:
+        flash('Session expired. Please try again.', 'error')
+        return redirect(url_for('index'))
+
+def process_content_background(session_id):
+    """Background processing for content generation"""
+    try:
+        with app.app_context():
+            content_session = ContentSession.query.get(session_id)
+            if not content_session:
+                return
+            
+            logging.info(f"Background processing started for session {session_id}")
+            
+            # Generate quiz if not already done
+            if not content_session.quiz_generated:
+                quiz_gen = QuizGenerator()
+                questions = quiz_gen.generate_enhanced_direct(
+                    content_session.youtube_url, 
+                    content_session.difficulty_level
+                )
+                
+                if questions:
+                    content_session.set_questions(questions, content_session.difficulty_level)
+                    content_session.quiz_generated = True
+                    logging.info(f"Quiz generated for session {session_id}")
+            
+            # Generate learning content if not already done  
+            if not content_session.learning_generated:
+                learning_gen = LearningGenerator()
+                learning_data = learning_gen.generate_learning_content(content_session.youtube_url)
+                
+                if learning_data:
+                    content_session.set_learning_content(learning_data)
+                    content_session.learning_generated = True
+                    logging.info(f"Learning content generated for session {session_id}")
+            
+            db.session.commit()
+            logging.info(f"Background processing completed for session {session_id}")
+            
+    except Exception as e:
+        logging.error(f"Background processing error for session {session_id}: {str(e)}")
+
+@app.route('/quiz')
+def quiz():
+    """Display quiz and learning content without session ID in URL"""
+    session_id = session.get('current_content_session') or session.get('current_quiz_session')
     if not session_id:
         flash('Session expired. Please try again.', 'error')
         return redirect(url_for('index'))
     
-    quiz_session = QuizSession.query.get_or_404(session_id)
+    # Try content session first, then quiz session
+    content_session = ContentSession.query.get(session_id)
+    if content_session:
+        # Get current difficulty or default to medium
+        current_difficulty = request.args.get('difficulty', content_session.difficulty_level or 'medium')
+        
+        # Generate quiz if not cached for this difficulty
+        if not content_session.has_quiz_for_difficulty(current_difficulty):
+            quiz_gen = QuizGenerator()
+            questions = quiz_gen.generate_enhanced_direct(content_session.youtube_url, current_difficulty)
+            
+            if questions:
+                content_session.set_questions(questions, current_difficulty)
+                content_session.quiz_generated = True
+                db.session.commit()
+        
+        # Get questions for current difficulty
+        questions = content_session.get_questions(current_difficulty)
+        
+        # Extract video ID for embedding
+        processor = YouTubeProcessor()
+        video_id = processor._extract_video_id(content_session.youtube_url)
+        
+        return render_template('content_quiz.html', 
+                             content_session=content_session,
+                             questions=questions,
+                             video_id=video_id)
     
-    # Start background processing if not already done
-    if not session.questions_json:
-        import threading
-        thread = threading.Thread(target=process_quiz_background, args=(session_id,))
-        thread.daemon = True
-        thread.start()
+    # Fallback to legacy quiz session
+    quiz_session = QuizSession.query.get(session_id)
+    if quiz_session:
+        questions = quiz_session.get_questions()
+        processor = YouTubeProcessor()
+        video_id = processor._extract_video_id(quiz_session.youtube_url)
+        
+        return render_template('quiz.html', 
+                             quiz_session=quiz_session,
+                             questions=questions,
+                             video_id=video_id)
     
-    return render_template('loading.html', session=session, content_type='quiz')
+    flash('Session not found. Please try again.', 'error')
+    return redirect(url_for('index'))
+
+@app.route('/learning')
+def learning():
+    """Display learning content without session ID in URL"""
+    session_id = session.get('current_content_session')
+    if not session_id:
+        flash('Session expired. Please try again.', 'error')
+        return redirect(url_for('index'))
+    
+    content_session = ContentSession.query.get_or_404(session_id)
+    
+    # Always generate fresh learning content (no caching per user request)
+    learning_gen = LearningGenerator()
+    learning_data = learning_gen.generate_learning_content(content_session.youtube_url)
+    
+    if learning_data:
+        content_session.set_learning_content(learning_data)
+        content_session.learning_generated = True
+        db.session.commit()
+    
+    # Get learning content
+    learning_content = content_session.get_learning_content()
+    
+    # Process markdown content for proper rendering
+    if learning_content and learning_content.get('raw_content'):
+        processed_content = process_markdown_content(learning_content['raw_content'])
+        learning_content['processed_content'] = processed_content
+    
+    # Check if this is an AJAX request
+    if request.headers.get('X-Requested-With') == 'XMLHttpRequest':
+        if learning_content and learning_content.get('raw_content'):
+            processed_content = learning_content.get('processed_content', learning_content.get('raw_content', ''))
+            return f'<div class="markdown-content">{processed_content}</div>'
+        else:
+            return '<div class="text-center text-muted py-4"><i class="fas fa-exclamation-triangle mb-2"></i><br>Learning content not available</div>'
+    
+    # Extract video ID for embedding
+    processor = YouTubeProcessor()
+    video_id = processor._extract_video_id(content_session.youtube_url)
+    
+    return render_template('content_learning_new.html',
+                         content_session=content_session,
+                         learning_content=learning_content,
+                         video_id=video_id)
+
+@app.route('/check-status')
+def check_status():
+    """Check if content generation is complete without session ID in URL"""
+    session_id = session.get('current_content_session') or session.get('current_quiz_session')
+    if not session_id:
+        return jsonify({'complete': False, 'error': 'Session expired'})
+    
+    try:
+        content_session = ContentSession.query.get(session_id)
+        if content_session and content_session.quiz_generated and content_session.learning_generated:
+            return jsonify({
+                'complete': True,
+                'redirect_url': url_for('quiz')
+            })
+        
+        # Check quiz session as fallback
+        quiz_session = QuizSession.query.get(session_id)
+        if quiz_session and quiz_session.questions_json:
+            return jsonify({
+                'complete': True,
+                'redirect_url': url_for('quiz')
+            })
+        
+        return jsonify({'complete': False})
+    except Exception as e:
+        logging.error(f"Error checking status: {str(e)}")
+        return jsonify({'complete': False, 'error': True})
 
 def process_quiz_background(session_id):
     """Background processing for quiz generation"""
@@ -424,7 +523,7 @@ def generate_learning():
         session['current_content_session'] = content_session.id
         
         # Always redirect to loading screen for immediate feedback
-        return redirect(url_for('loading_learning'))
+        return redirect(url_for('loading'))
         
     except Exception as e:
         logging.error(f"Error in generate_learning: {str(e)}")
