@@ -220,11 +220,41 @@ def generate_learning():
         db.session.add(learning_session)
         db.session.commit()
         
-        return redirect(url_for('learn', session_id=session_id))
+        return redirect(url_for('content_learning', session_id=session_id))
         
     except Exception as e:
         logging.error(f"Error generating learning content: {str(e)}")
         flash('An error occurred while generating learning content. Please try again.', 'error')
+        return redirect(url_for('index'))
+
+@app.route('/content/learning/<session_id>')
+def content_learning(session_id):
+    """Display learning content using unified content session"""
+    try:
+        learning_session = LearningSession.query.get(session_id)
+        
+        if not learning_session:
+            flash('Learning session not found. Please generate new content.', 'error')
+            return redirect(url_for('index'))
+        
+        learning_content = learning_session.get_content()
+        
+        if not learning_content:
+            flash('No learning content found', 'error')
+            return redirect(url_for('index'))
+        
+        # Process learning content for proper markdown rendering
+        if learning_content and learning_content.get('content'):
+            learning_content['content'] = process_markdown_content(learning_content['content'])
+        
+        return render_template('content_learning.html',
+                             learning_session=learning_session,
+                             learning_content=learning_content,
+                             session_id=session_id)
+        
+    except Exception as e:
+        logging.error(f"Error displaying learning content: {str(e)}")
+        flash('Learning content not found', 'error')
         return redirect(url_for('index'))
 
 @app.route('/loading/quiz/<session_id>')

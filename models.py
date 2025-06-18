@@ -169,7 +169,7 @@ class QuizResult(db.Model):
 
 
 class LearningSession(db.Model):
-    id = db.Column(db.Integer, primary_key=True)
+    id = db.Column(db.String(16), primary_key=True)
     youtube_url = db.Column(db.String(500), nullable=False)
     video_title = db.Column(db.String(200))
     content_json = db.Column(db.Text)  # JSON storage for learning content
