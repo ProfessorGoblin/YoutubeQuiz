@@ -231,8 +231,8 @@ body {
 .video-container {
     position: relative;
     width: 100%;
-    max-width: 350px;
-    height: 200px !important; /* Force compact height */
+    max-width: 450px;
+    height: 250px !important; /* Slightly larger height */
     border-radius: var(--border-radius);
     overflow: hidden;
     background: #000;
@@ -255,8 +255,8 @@ body {
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    height: 200px !important;
-    max-width: 350px;
+    height: 250px !important;
+    max-width: 450px;
     margin: 0 auto;
     background: var(--gray-97);
     border-radius: var(--border-radius);
