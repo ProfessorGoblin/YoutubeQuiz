@@ -231,8 +231,8 @@ body {
 .video-container {
     position: relative;
     width: 100%;
-    max-width: 400px;
-    height: 200px; /* Fixed height instead of percentage */
+    max-width: 350px;
+    height: 150px; /* Much smaller fixed height */
     border-radius: var(--border-radius);
     overflow: hidden;
     background: #000;
