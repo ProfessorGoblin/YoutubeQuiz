@@ -23,7 +23,7 @@
         
         <!-- Quiz Generation Form -->
         <div class="quiz-form-container">
-            <form method="POST" id="contentForm" class="quiz-form">
+            <form method="POST" action="{{ url_for('generate_learning') }}" id="contentForm" class="quiz-form">
                 <!-- Hidden Processing Mode (auto-selected) -->
                 <input type="hidden" name="processing_mode" value="enhanced_direct">
                 
