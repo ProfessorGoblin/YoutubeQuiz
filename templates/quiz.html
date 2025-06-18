@@ -418,7 +418,7 @@ function showAnswerFeedback(radioInput) {
     });
 }
 
-// Difficulty switching function - clean AJAX approach
+// Difficulty switching function - clean AJAX approach with loading states
 async function switchDifficulty(difficulty) {
     const sessionId = {{ quiz_session.id }};
     console.log(`Switching to difficulty: ${difficulty}`);
@@ -431,16 +431,15 @@ async function switchDifficulty(difficulty) {
         return;
     }
     
-    // Update button states immediately
-    document.querySelectorAll('.difficulty-badge').forEach(badge => {
-        badge.classList.remove('active', 'btn-secondary');
-        badge.classList.add('btn-outline-secondary');
-    });
-    
     const clickedButton = document.querySelector(`[data-difficulty="${difficulty}"]`);
-    clickedButton.classList.remove('btn-outline-secondary');
-    clickedButton.classList.add('btn-secondary', 'active');
-    console.log('Updated button states');
+    
+    // Show loading state
+    showDifficultyLoading(clickedButton, difficulty);
+    
+    // Disable all difficulty buttons during switch
+    document.querySelectorAll('.difficulty-badge').forEach(badge => {
+        badge.disabled = true;
+    });
     
     try {
         // First check if quiz exists for this difficulty
@@ -451,18 +450,32 @@ async function switchDifficulty(difficulty) {
         
         if (!cacheStatus.has_cache) {
             console.log('Generating new quiz...');
+            // Show generating state
+            updateLoadingMessage(clickedButton, 'Generating questions...');
+            
             // Generate quiz if not cached
             const generateResponse = await fetch(`/api/generate-quiz/${sessionId}/${difficulty}`, {
                 method: 'POST'
             });
             console.log('Generate response:', generateResponse.status);
+            
+            if (!generateResponse.ok) {
+                throw new Error(`Failed to generate quiz: ${generateResponse.status}`);
+            }
         }
+        
+        // Update loading message
+        updateLoadingMessage(clickedButton, 'Loading questions...');
         
         // Get the quiz content
         console.log('Fetching quiz content...');
         const contentResponse = await fetch(`/api/quiz-content/${sessionId}/${difficulty}`);
         const quizData = await contentResponse.json();
         console.log('Quiz data received:', quizData);
+        
+        if (quizData.error) {
+            throw new Error(quizData.error);
+        }
         
         // Update the page content
         console.log('Updating display...');
@@ -471,7 +484,10 @@ async function switchDifficulty(difficulty) {
         
     } catch (error) {
         console.error('Error switching difficulty:', error);
-        alert('Error switching difficulty. Please try again.');
+        showDifficultyError(clickedButton, difficulty, error.message);
+    } finally {
+        // Re-enable buttons and hide loading
+        hideDifficultyLoading();
     }
 }
 
@@ -498,7 +514,16 @@ function updateQuizDisplay(quizData, difficulty) {
     
     // Update quiz form with new questions
     const quizForm = document.getElementById('quizForm');
-    if (!quizForm) return;
+    if (!quizForm) {
+        console.error('Quiz form not found');
+        return;
+    }
+    
+    // Clear existing form content
+    const existingQuestions = quizForm.querySelector('.questions-container');
+    if (existingQuestions) {
+        existingQuestions.remove();
+    }
     
     let questionsHTML = '';
     quizData.questions.forEach((question, index) => {
@@ -542,7 +567,110 @@ function updateQuizDisplay(quizData, difficulty) {
     quizForm.innerHTML = questionsHTML;
 }
 
-// Removed complex AJAX updateQuizContent function - using page reloads for reliability
+// Loading state functions for difficulty switching
+function showDifficultyLoading(button, difficulty) {
+    // Update button states
+    document.querySelectorAll('.difficulty-badge').forEach(badge => {
+        badge.classList.remove('active', 'btn-secondary');
+        badge.classList.add('btn-outline-secondary');
+    });
+    
+    button.classList.remove('btn-outline-secondary');
+    button.classList.add('btn-secondary', 'active');
+    
+    // Show spinner in button
+    const textSpan = button.querySelector('.difficulty-text');
+    const spinnerSpan = button.querySelector('.difficulty-spinner');
+    
+    if (textSpan) textSpan.style.display = 'none';
+    if (spinnerSpan) spinnerSpan.style.display = 'inline-block';
+    
+    // Add loading overlay to quiz content
+    const quizContent = document.getElementById('quizContent');
+    if (quizContent) {
+        const overlay = document.createElement('div');
+        overlay.id = 'difficulty-loading-overlay';
+        overlay.className = 'loading-overlay';
+        overlay.innerHTML = `
+            <div class="loading-content">
+                <div class="spinner-border text-primary mb-3" role="status">
+                    <span class="visually-hidden">Loading...</span>
+                </div>
+                <p class="loading-message">Preparing ${difficulty} questions...</p>
+            </div>
+        `;
+        overlay.style.cssText = `
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(255, 255, 255, 0.9);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+            border-radius: 8px;
+        `;
+        
+        quizContent.style.position = 'relative';
+        quizContent.appendChild(overlay);
+    }
+}
+
+function updateLoadingMessage(button, message) {
+    const overlay = document.getElementById('difficulty-loading-overlay');
+    if (overlay) {
+        const messageElement = overlay.querySelector('.loading-message');
+        if (messageElement) {
+            messageElement.textContent = message;
+        }
+    }
+}
+
+function hideDifficultyLoading() {
+    // Re-enable all buttons
+    document.querySelectorAll('.difficulty-badge').forEach(badge => {
+        badge.disabled = false;
+        
+        // Hide spinners and show text
+        const textSpan = badge.querySelector('.difficulty-text');
+        const spinnerSpan = badge.querySelector('.difficulty-spinner');
+        
+        if (textSpan) textSpan.style.display = 'inline';
+        if (spinnerSpan) spinnerSpan.style.display = 'none';
+    });
+    
+    // Remove loading overlay
+    const overlay = document.getElementById('difficulty-loading-overlay');
+    if (overlay) {
+        overlay.remove();
+    }
+}
+
+function showDifficultyError(button, difficulty, errorMessage) {
+    hideDifficultyLoading();
+    
+    // Show error message
+    const quizContent = document.getElementById('quizContent');
+    if (quizContent) {
+        const errorDiv = document.createElement('div');
+        errorDiv.className = 'alert alert-danger mt-3';
+        errorDiv.innerHTML = `
+            <i class="fas fa-exclamation-triangle me-2"></i>
+            <strong>Error switching to ${difficulty}:</strong> ${errorMessage}
+            <button type="button" class="btn-close float-end" onclick="this.parentElement.remove()"></button>
+        `;
+        quizContent.insertBefore(errorDiv, quizContent.firstChild);
+        
+        // Auto-remove after 5 seconds
+        setTimeout(() => {
+            if (errorDiv.parentElement) {
+                errorDiv.remove();
+            }
+        }, 5000);
+    }
+}
 
 function initializeQuizForm() {
     const form = document.getElementById('quizForm');
