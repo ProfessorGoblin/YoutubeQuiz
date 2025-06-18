@@ -395,11 +395,108 @@ function showAnswerFeedback(radioInput) {
     });
 }
 
-// Difficulty switching function - simple page reload for consistency
-function switchDifficulty(difficulty) {
-    const currentUrl = new URL(window.location);
-    currentUrl.searchParams.set('difficulty', difficulty);
-    window.location.href = currentUrl.toString();
+// Difficulty switching function - clean AJAX approach
+async function switchDifficulty(difficulty) {
+    const sessionId = {{ quiz_session.id }};
+    
+    // Don't switch if already on this difficulty
+    const currentDifficulty = document.querySelector('.difficulty-badge.active')?.dataset.difficulty;
+    if (currentDifficulty === difficulty.toLowerCase()) {
+        return;
+    }
+    
+    // Update button states immediately
+    document.querySelectorAll('.difficulty-badge').forEach(badge => {
+        badge.classList.remove('active', 'btn-secondary');
+        badge.classList.add('btn-outline-secondary');
+    });
+    
+    const clickedButton = document.querySelector(`[data-difficulty="${difficulty}"]`);
+    clickedButton.classList.remove('btn-outline-secondary');
+    clickedButton.classList.add('btn-secondary', 'active');
+    
+    try {
+        // First check if quiz exists for this difficulty
+        const cacheResponse = await fetch(`/api/quiz-cache-status/${sessionId}/${difficulty}`);
+        const cacheStatus = await cacheResponse.json();
+        
+        if (!cacheStatus.has_cache) {
+            // Generate quiz if not cached
+            await fetch(`/api/generate-quiz/${sessionId}/${difficulty}`, {
+                method: 'POST'
+            });
+        }
+        
+        // Get the quiz content
+        const contentResponse = await fetch(`/api/quiz-content/${sessionId}/${difficulty}`);
+        const quizData = await contentResponse.json();
+        
+        // Update the page content
+        updateQuizDisplay(quizData, difficulty);
+        
+    } catch (error) {
+        console.error('Error switching difficulty:', error);
+        alert('Error switching difficulty. Please try again.');
+    }
+}
+
+function updateQuizDisplay(quizData, difficulty) {
+    // Update difficulty badge in header
+    const difficultyBadge = document.querySelector('.badge.bg-primary');
+    if (difficultyBadge) {
+        difficultyBadge.textContent = difficulty.charAt(0).toUpperCase() + difficulty.slice(1);
+    }
+    
+    // Update question count badge
+    const questionCountBadge = document.querySelector('.badge.bg-secondary');
+    if (questionCountBadge) {
+        questionCountBadge.textContent = `${quizData.questions.length} Questions`;
+    }
+    
+    // Update quiz form with new questions
+    const quizForm = document.getElementById('quizForm');
+    if (!quizForm) return;
+    
+    let questionsHTML = '';
+    quizData.questions.forEach((question, index) => {
+        questionsHTML += `
+            <div class="question-card mb-4">
+                <div class="question-header">
+                    <span class="question-number">${index + 1}</span>
+                    <h5 class="question-text">${question.question}</h5>
+                </div>
+                <div class="options-container">
+        `;
+        
+        Object.entries(question.options).forEach(([key, value]) => {
+            questionsHTML += `
+                <div class="form-check option-item">
+                    <input class="form-check-input" type="radio" name="question_${index}" 
+                           id="q${index}_${key}" value="${key}">
+                    <label class="form-check-label" for="q${index}_${key}">
+                        <span class="option-letter">${key}</span>
+                        <span class="option-text">${value}</span>
+                    </label>
+                </div>
+            `;
+        });
+        
+        questionsHTML += `
+                </div>
+            </div>
+        `;
+    });
+    
+    questionsHTML += `
+        <div class="text-center mt-4">
+            <button type="submit" class="btn btn-primary btn-lg px-5" style="background-color: var(--ka-blue); border-color: var(--ka-blue);">
+                <i class="fas fa-check-circle me-2"></i>Submit Quiz
+            </button>
+        </div>
+    `;
+    
+    // Update the form content
+    quizForm.innerHTML = questionsHTML;
 }
 
 // Removed complex AJAX updateQuizContent function - using page reloads for reliability

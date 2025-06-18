@@ -522,7 +522,23 @@ def api_generate_quiz(session_id, difficulty):
                 db.session.commit()
                 return jsonify({'success': True, 'message': 'Quiz already cached'})
         else:
-            return jsonify({'error': 'Session not found'}), 404
+            # Handle legacy QuizSession
+            quiz_session = QuizSession.query.get(session_id)
+            if not quiz_session:
+                return jsonify({'error': 'Session not found'}), 404
+            
+            # For legacy sessions, generate new quiz with different difficulty
+            logging.info(f"Generating quiz for legacy session {session_id}, difficulty: {difficulty}")
+            quiz_gen = QuizGenerator()
+            questions = quiz_gen.generate_enhanced_direct(quiz_session.youtube_url, difficulty.lower())
+            
+            if questions:
+                quiz_session.set_questions(questions)
+                quiz_session.difficulty_level = difficulty.lower()
+                db.session.commit()
+                return jsonify({'success': True, 'message': 'Quiz generated successfully'})
+            else:
+                return jsonify({'error': 'Failed to generate quiz questions'}), 500
             
     except Exception as e:
         logging.error(f"Error generating quiz: {str(e)}")
@@ -548,15 +564,20 @@ def api_quiz_content(session_id, difficulty):
         else:
             # Try legacy QuizSession
             quiz_session = QuizSession.query.get(session_id)
-            if quiz_session and quiz_session.difficulty_level.lower() == difficulty.lower():
-                questions = quiz_session.get_questions()
-                return jsonify({
-                    'questions': questions,
-                    'difficulty': difficulty.lower(),
-                    'session_id': session_id
-                })
+            if quiz_session:
+                # For legacy sessions, return questions if difficulty matches current
+                if quiz_session.difficulty_level.lower() == difficulty.lower():
+                    questions = quiz_session.get_questions()
+                    return jsonify({
+                        'questions': questions,
+                        'difficulty': difficulty.lower(),
+                        'session_id': session_id
+                    })
+                else:
+                    # Generate new questions for different difficulty
+                    return jsonify({'error': 'Questions not available for this difficulty. Please generate first.'}), 404
             else:
-                return jsonify({'error': 'Session not found or difficulty mismatch'}), 404
+                return jsonify({'error': 'Session not found'}), 404
             
     except Exception as e:
         logging.error(f"Error fetching quiz content: {str(e)}")
