@@ -568,47 +568,77 @@ function initializeTabSwitching() {
 function showLearnMode() {
     console.log('Switching to Learn mode');
     
+    // Show learn content, hide quiz content
+    const learnContent = document.getElementById('learnContent');
+    const quizContent = document.getElementById('quizContent');
+    
+    console.log('Learn content element:', learnContent);
+    console.log('Quiz content element:', quizContent);
+    
+    if (learnContent) {
+        learnContent.style.display = 'block';
+        console.log('Shown learn content');
+    } else {
+        console.error('Learn content element not found');
+    }
+    
+    if (quizContent) {
+        quizContent.style.display = 'none';
+        console.log('Hidden quiz content');
+    } else {
+        console.error('Quiz content element not found');
+    }
+    
     // Update tab buttons
     document.querySelectorAll('.mode-tab').forEach(tab => {
         tab.classList.remove('btn-primary', 'active');
         tab.classList.add('btn-outline-primary');
     });
     
-    // Update tab buttons using first/last child approach
     const tabs = document.querySelectorAll('.mode-tab');
     if (tabs.length >= 2) {
         tabs[0].classList.remove('btn-outline-primary');
         tabs[0].classList.add('btn-primary', 'active');
+        console.log('Set Learn tab as active');
     }
-    
-    // Show learn content, hide quiz content
-    const learnContent = document.getElementById('learnContent');
-    const quizContent = document.getElementById('quizContent');
-    if (learnContent) learnContent.style.display = 'block';
-    if (quizContent) quizContent.style.display = 'none';
 }
 
 function showQuizMode() {
     console.log('Switching to Quiz mode');
     
+    // Show quiz content, hide learn content
+    const learnContent = document.getElementById('learnContent');
+    const quizContent = document.getElementById('quizContent');
+    
+    console.log('Learn content element:', learnContent);
+    console.log('Quiz content element:', quizContent);
+    
+    if (quizContent) {
+        quizContent.style.display = 'block';
+        console.log('Shown quiz content');
+    } else {
+        console.error('Quiz content element not found');
+    }
+    
+    if (learnContent) {
+        learnContent.style.display = 'none';
+        console.log('Hidden learn content');
+    } else {
+        console.error('Learn content element not found');
+    }
+    
     // Update tab buttons
     document.querySelectorAll('.mode-tab').forEach(tab => {
         tab.classList.remove('btn-primary', 'active');
         tab.classList.add('btn-outline-primary');
     });
     
-    // Update tab buttons using first/last child approach
     const tabs = document.querySelectorAll('.mode-tab');
     if (tabs.length >= 2) {
         tabs[1].classList.remove('btn-outline-primary');
         tabs[1].classList.add('btn-primary', 'active');
+        console.log('Set Quiz tab as active');
     }
-    
-    // Show quiz content, hide learn content
-    const learnContent = document.getElementById('learnContent');
-    const quizContent = document.getElementById('quizContent');
-    if (quizContent) quizContent.style.display = 'block';
-    if (learnContent) learnContent.style.display = 'none';
 }
 
 document.addEventListener('DOMContentLoaded', function() {
