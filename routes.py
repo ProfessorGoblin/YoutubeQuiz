@@ -257,6 +257,10 @@ def content_quiz(session_id, difficulty=None):
         
         # Check if quiz exists for current difficulty level
         logging.info(f"Checking cache for session {session_id}, difficulty: {current_difficulty}")
+        
+        # Force refresh session from database to get latest cache data
+        db.session.refresh(content_session)
+        
         if not content_session.has_quiz_for_difficulty(current_difficulty):
             logging.info(f"Cache miss - generating new quiz for difficulty: {current_difficulty}")
             processor = YouTubeProcessor()

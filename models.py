@@ -30,6 +30,9 @@ class ContentSession(db.Model):
         """Parse questions from cache for specific difficulty"""
         if difficulty is None:
             difficulty = self.difficulty_level
+            
+        # Normalize difficulty to lowercase for consistent caching
+        difficulty = difficulty.lower()
         
         cache = self.get_quiz_cache()
         return cache.get(difficulty, [])
@@ -39,6 +42,9 @@ class ContentSession(db.Model):
         if difficulty is None:
             difficulty = self.difficulty_level
             
+        # Normalize difficulty to lowercase for consistent caching
+        difficulty = difficulty.lower()
+            
         cache = self.get_quiz_cache()
         cache[difficulty] = questions
         self.quiz_cache_json = json.dumps(cache)
@@ -46,9 +52,12 @@ class ContentSession(db.Model):
     
     def has_quiz_for_difficulty(self, difficulty):
         """Check if quiz exists for specific difficulty"""
+        # Normalize difficulty to lowercase for consistent caching
+        difficulty = difficulty.lower()
+        
         cache = self.get_quiz_cache()
         has_cache = difficulty in cache and len(cache[difficulty]) > 0
-        print(f"DEBUG: Checking cache for difficulty '{difficulty}': cache={cache}, has_cache={has_cache}")
+        print(f"DEBUG: Checking cache for difficulty '{difficulty}': cache keys={list(cache.keys())}, has_cache={has_cache}")
         return has_cache
     
     def get_learning_content(self):

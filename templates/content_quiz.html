@@ -34,14 +34,27 @@
                 </div>
                 
                 {% if video_id %}
-                <div class="video-container flex-grow-1">
+                <div class="video-container" style="height: 350px;">
                     <iframe 
                         src="https://www.youtube.com/embed/{{ video_id }}"
                         frameborder="0"
                         allowfullscreen
                         class="youtube-embed"
-                        style="width: 100%; height: 100%;">
+                        style="width: 100%; height: 100%; border-radius: 8px;">
                     </iframe>
+                </div>
+                
+                <!-- Mode Tabs positioned right below video -->
+                <div class="mode-tabs mt-3">
+                    <div class="d-flex gap-2">
+                        <a href="{{ url_for('content_learning', session_id=content_session.id) }}" 
+                           class="btn btn-outline-primary mode-tab">
+                            <i class="fas fa-book-open me-2"></i>Learn
+                        </a>
+                        <button class="btn btn-primary mode-tab active">
+                            <i class="fas fa-question-circle me-2"></i>Quiz
+                        </button>
+                    </div>
                 </div>
                 {% else %}
                 <div class="video-placeholder flex-grow-1 d-flex flex-column justify-content-center align-items-center">
@@ -58,20 +71,7 @@
         
         <!-- Content Section (Scrollable Right Panel) -->
         <div class="col-lg-6">
-            <div class="content-section" style="height: 100vh; overflow-y: auto; padding-right: 15px;">
-                <!-- Action CTAs -->
-                <div class="action-ctas mb-4">
-                    <div class="d-flex gap-3">
-                        <a href="{{ url_for('content_learning', session_id=content_session.id) }}" class="btn btn-outline-primary" id="learnBtn">
-                            <i class="fas fa-book-open me-2"></i>
-                            Learn
-                        </a>
-                        <button class="btn btn-primary active" id="quizBtn">
-                            <i class="fas fa-question-circle me-2"></i>
-                            Quiz
-                        </button>
-                    </div>
-                </div>
+            <div class="content-section" style="height: 100vh; overflow-y: auto; padding-right: 15px; padding-top: 1rem;">
 
                 <!-- Quiz Content Container -->
                 <div id="quizContent" class="content-container">
@@ -208,6 +208,26 @@
 .difficulty-badge .spinner-border-sm {
     width: 0.75rem;
     height: 0.75rem;
+}
+
+.mode-tab {
+    font-weight: 500;
+    border-radius: 8px;
+    padding: 0.5rem 1rem;
+    transition: all 0.2s ease;
+}
+
+.mode-tab.active {
+    background-color: var(--ka-blue) !important;
+    border-color: var(--ka-blue) !important;
+    color: white !important;
+}
+
+.mode-tab:hover:not(.active) {
+    background-color: var(--ka-blue);
+    border-color: var(--ka-blue);
+    color: white;
+    text-decoration: none;
 }
 </style>
 
