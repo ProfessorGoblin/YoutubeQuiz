@@ -231,9 +231,9 @@ body {
 .video-container {
     position: relative;
     width: 100%;
-    max-width: 600px;
+    max-width: 500px;
     height: 0;
-    padding-bottom: 33.75%; /* Reduced height for more compact display */
+    padding-bottom: 28.125%; /* Much more compact height */
     border-radius: var(--border-radius);
     overflow: hidden;
     background: #000;
