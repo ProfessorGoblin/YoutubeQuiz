@@ -104,15 +104,6 @@ URL: Provide direct link
 
 Why it matters: Concise rationale (max 15 words)
 
-📝 FORMATTING & TONE RULES
-
-Use clear, structured Markdown formatting (### headers, bold, bullet points).
-
-Maintain a warm, engaging, and concise tone. Avoid jargon; if unavoidable, provide simple explanations.
-
-Ensure spacing between bullet points for easy readability, especially on mobile devices.
-
-Never include raw code, object references, or technical artefacts (e.g., <str object at…>).
 
 """
 
