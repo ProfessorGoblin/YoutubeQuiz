@@ -373,7 +373,7 @@ def generate_learning():
                 content_session.transcript_chars = processor.last_transcript_chars
                 content_session.transcript_duration = getattr(processor, 'last_transcript_duration', None)
                 content_session.video_duration = getattr(processor, 'last_video_duration', None)
-                content_session.learning_chars_used = min(30000, len(transcript))
+                content_session.learning_chars_used = min(100000, len(transcript))
                 content_session.quiz_chars_used = min(50000, len(transcript))
             
             db.session.commit()

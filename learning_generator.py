@@ -34,8 +34,8 @@ class LearningGenerator:
                 logging.error("Could not extract transcript")
                 return None
 
-            # Generate learning content using Perplexity
-            learning_data = self._generate_with_perplexity(
+            # Generate learning content using Gemini
+            learning_data = self._generate_with_gemini(
                 transcript, video_info)
 
             if learning_data:
@@ -115,33 +115,24 @@ Why it matters: Concise rationale (max 15 words)
             content = response.text
 
             # Log content generation success without exposing data
-            logging.info("Successfully received content from Perplexity API")
+            logging.info("Successfully received content from Gemini API")
 
             # Parse the structured content
             learning_data = self._parse_learning_content(content)
+            
+            if not learning_data:
+                logging.error("Failed to parse learning content from Gemini response")
+                return None
 
-            # Add related questions if available
-            if 'related_questions' in result:
-                learning_data['related_questions'] = result.get(
-                    'related_questions', [])
-
-            # Add citations if available
-            if 'citations' in result:
-                learning_data['citations'] = result.get('citations', [])
-
-            logging.info(
-                "Successfully generated learning content with Perplexity")
+            logging.info("Successfully generated learning content with Gemini")
             return learning_data
 
-        except requests.exceptions.RequestException as e:
-            logging.error("Perplexity API request failed")
-            return None
         except Exception as e:
-            logging.error("Error generating learning content")
+            logging.error(f"Gemini API request failed: {str(e)}")
             return None
 
     def _parse_learning_content(self, content: str) -> Dict:
-        """Parse the structured learning content from Perplexity response"""
+        """Parse the structured learning content from Gemini response"""
         try:
             # Debug raw content before cleaning
             print(f"DEBUG: Raw content preview: {repr(content[:500])}")
