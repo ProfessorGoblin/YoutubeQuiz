@@ -296,10 +296,14 @@ def loading_learning(session_id):
     
     # Start background processing if not already done
     if not session.learning_generated:
+        logging.info(f"Starting background thread for learning generation, session {session_id}")
         import threading
         thread = threading.Thread(target=process_learning_background, args=(session_id,))
         thread.daemon = True
         thread.start()
+        logging.info(f"Background thread started for session {session_id}")
+    else:
+        logging.info(f"Learning content already generated for session {session_id}")
     
     return render_template('loading.html', session=session, content_type='learning')
 
@@ -307,15 +311,24 @@ def process_learning_background(session_id):
     """Background processing for learning content generation"""
     try:
         with app.app_context():
+            logging.info(f"Starting background learning processing for session {session_id}")
             content_session = ContentSession.query.get(session_id)
-            if not content_session or content_session.learning_generated:
+            if not content_session:
+                logging.error(f"ContentSession {session_id} not found")
                 return
+            
+            if content_session.learning_generated:
+                logging.info(f"Learning content already generated for session {session_id}")
+                return
+            
+            logging.info(f"Generating learning content for URL: {content_session.youtube_url}")
             
             # Generate learning content using Gemini
             learning_gen = LearningGenerator()
             learning_data = learning_gen.generate_learning_content(content_session.youtube_url)
             
             if learning_data:
+                logging.info(f"Successfully generated learning content for session {session_id}")
                 content_session.set_learning_content(learning_data)
                 content_session.learning_generated = True
                 
@@ -330,9 +343,12 @@ def process_learning_background(session_id):
                     content_session.quiz_chars_used = min(100000, len(transcript))
                 
                 db.session.commit()
+                logging.info(f"Learning content saved to database for session {session_id}")
+            else:
+                logging.error(f"Failed to generate learning content for session {session_id}")
                 
     except Exception as e:
-        logging.error(f"Error in background learning processing: {str(e)}")
+        logging.error(f"Error in background learning processing for session {session_id}: {str(e)}", exc_info=True)
 
 @app.route('/check-status/quiz/<int:session_id>')
 def check_quiz_status(session_id):
