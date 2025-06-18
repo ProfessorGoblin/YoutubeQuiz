@@ -293,8 +293,8 @@ def content_quiz(session_id, difficulty=None):
         processor = YouTubeProcessor()
         video_id = processor._extract_video_id(content_session.youtube_url)
         
-        return render_template('quiz.html', 
-                             quiz_session=content_session,
+        return render_template('content_quiz.html', 
+                             content_session=content_session,
                              questions=questions,
                              video_id=video_id)
         
