@@ -65,11 +65,8 @@ Generate structured, user-facing learning content with *all* of the following se
 
 📌 QUICK SUMMARY
 
-Provide a concise 2–3 sentence overview clearly addressing:
+Provide a concise 2–3 sentence overview clearly addressing these questions with title and content in response - What is this video primarily about?, Why should learners care about it?
 
-What is this video primarily about?
-
-Why should learners care about it?
 
 🎯 LEARNING OBJECTIVES
 
@@ -99,7 +96,7 @@ Insight Title: One crisp, memorable sentence explanation.
 
 🔗 FURTHER LEARNING
 
-Suggest 3–5 credible, relevant to the video content and latest updated resources to deepen understanding. Format each resource clearly:
+Suggest 3–5 credible, relevant to the video content only. Avoid generic content like Merills principles or generic things in AI. Keep the content relevant to the video. Share latest updated resources to deepen understanding. Format each resource clearly:
 
 Title: One-line descriptor
 
@@ -248,24 +245,6 @@ Never include raw code, object references, or technical artefacts (e.g., <str ob
         for line in lines:
             # Skip lines that are just standalone numbers
             if re.match(r'^\s*\d+\s*$', line):
-                continue
-                
-            # Handle existing "Title:" and "Explainers:" prefixes first
-            stripped_line = line.strip()
-            if stripped_line.startswith('Title:'):
-                # Convert "Title: Something" to "**Something**"
-                title_text = stripped_line[6:].strip()
-                cleaned_lines.append(f"**{title_text}**")
-                continue
-            elif stripped_line.startswith('• Explainers:'):
-                # Convert "• Explainers: Something" to "• Something"
-                explainer_text = stripped_line[13:].strip()
-                cleaned_lines.append(f"• {explainer_text}")
-                continue
-            elif stripped_line.startswith('Explainers:'):
-                # Convert "Explainers: Something" to "• Something"
-                explainer_text = stripped_line[11:].strip()
-                cleaned_lines.append(f"• {explainer_text}")
                 continue
 
             # Remove numbering from all lines except those that are clearly lists
