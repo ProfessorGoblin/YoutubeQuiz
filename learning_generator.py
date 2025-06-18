@@ -178,8 +178,14 @@ Why it matters: Concise rationale (max 15 words)
     def _parse_learning_content(self, content: str) -> Dict:
         """Parse the structured learning content from Perplexity response"""
         try:
+            # Debug raw content before cleaning
+            print(f"DEBUG: Raw content preview: {repr(content[:500])}")
+            
             # Clean the content to remove unwanted numbering artifacts
             cleaned_content = self._clean_content_numbering(content)
+            
+            # Debug cleaned content
+            print(f"DEBUG: Cleaned content preview: {repr(cleaned_content[:500])}")
 
             # Return structured data with content properly formatted
             learning_data = {
@@ -227,10 +233,10 @@ Why it matters: Concise rationale (max 15 words)
         """Clean and format content to improve readability"""
         import re
 
-        # Remove "Title:" and "Content:" prefixes from bullet points - handle various formats
-        content = re.sub(r'•\s*\*\*Title:\s*([^*\n]+)\*\*', r'• \1', content)
-        content = re.sub(r'•\s*Title:\s*([^\n]+)', r'• \1', content)
+        # Remove "Title:" and "Content:" prefixes from bullet points - handle exact format from Perplexity
+        content = re.sub(r'•\s*\*\*Title:\*\*\s*', '• ', content)
         content = re.sub(r'•\s*\*\*Content:\*\*\s*', '• ', content)
+        content = re.sub(r'•\s*Title:\s*', '• ', content)
         content = re.sub(r'•\s*Content:\s*', '• ', content)
         
         # Fix learning objectives formatting - remove bold from entire objective text, keep only label bold
