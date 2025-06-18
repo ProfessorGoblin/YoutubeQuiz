@@ -88,6 +88,12 @@ The application is configured for cloud deployment with:
 
 ```
 Changelog:
+- June 18, 2025. Implemented DiaBrowser-inspired clean design with single-fold layout
+- June 18, 2025. Optimized mobile responsiveness and compressed spacing
+- June 18, 2025. Updated footer with creator information and LinkedIn profile
+- June 18, 2025. Fixed difficulty switching case sensitivity issues
+- June 18, 2025. Enhanced engagement section with prominent action buttons
+- June 18, 2025. Applied modern glassmorphism theme with Inter typography
 - June 18, 2025. Fixed difficulty switching to maintain /quiz/ URL structure
 - June 18, 2025. Added AJAX endpoints for dynamic content updates
 - June 18, 2025. Implemented unified Learn/Quiz tab system
