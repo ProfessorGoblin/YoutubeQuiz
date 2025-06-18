@@ -292,17 +292,19 @@ def content_learning(session_id):
     try:
         content_session = ContentSession.query.get_or_404(session_id)
         
-        # Generate learning content if not already generated
-        if not content_session.learning_generated:
+        # Generate learning content if not already generated or if retry requested
+        if not content_session.learning_generated or request.args.get('retry') == 'true':
             learning_gen = LearningGenerator()
             learning_data = learning_gen.generate_learning_content(content_session.youtube_url)
             
-            if not learning_data:
-                flash('Could not generate learning content from video', 'error')
-                return redirect(url_for('index'))
-            
-            content_session.set_learning_content(learning_data)
-            db.session.commit()
+            if learning_data:
+                content_session.set_learning_content(learning_data)
+                content_session.learning_generated = True
+                db.session.commit()
+            else:
+                # Mark as failed but don't redirect - show error state with retry option
+                content_session.learning_generated = False
+                db.session.commit()
         
         # Get learning content
         learning_content = content_session.get_learning_content()
@@ -311,16 +313,17 @@ def content_learning(session_id):
         processor = YouTubeProcessor()
         video_id = processor._extract_video_id(content_session.youtube_url)
         
-        # Add token count to learning content if not present
-        if learning_content and 'token_count' not in learning_content:
-            transcript = processor.get_transcript(content_session.youtube_url)
-            if transcript:
-                learning_content['token_count'] = len(transcript.split())
+        # Calculate transcript token count for display
+        transcript_token_count = None
+        transcript = processor.get_transcript(content_session.youtube_url)
+        if transcript:
+            transcript_token_count = len(transcript.split())
         
         return render_template('content_learning_new.html',
                              content_session=content_session,
                              learning_content=learning_content,
-                             video_id=video_id)
+                             video_id=video_id,
+                             transcript_token_count=transcript_token_count)
         
     except Exception as e:
         logging.error(f"Error in content_learning: {str(e)}")
