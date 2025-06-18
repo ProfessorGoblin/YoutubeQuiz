@@ -32,6 +32,17 @@ def generate_quiz():
             flash('Invalid YouTube URL or video not accessible', 'error')
             return redirect(url_for('index'))
         
+        # Check for existing sessions with this video to prevent duplicates
+        existing_quiz = QuizSession.query.filter_by(youtube_url=youtube_url, difficulty_level=difficulty_level).first()
+        if existing_quiz:
+            logging.info(f"Found existing QuizSession {existing_quiz.id} for video, redirecting")
+            return redirect(url_for('quiz', session_id=existing_quiz.id))
+        
+        existing_content = ContentSession.query.filter_by(youtube_url=youtube_url, difficulty_level=difficulty_level).first()
+        if existing_content:
+            logging.info(f"Found existing ContentSession {existing_content.id} for video, redirecting")
+            return redirect(url_for('content_quiz', session_id=existing_content.id))
+        
         # Generate quiz based on processing mode
         quiz_gen = QuizGenerator()
         
@@ -484,6 +495,17 @@ def generate_learning():
         if not video_info:
             flash('Invalid YouTube URL or video not accessible', 'error')
             return redirect(url_for('index'))
+        
+        # Check for existing sessions with this video to prevent duplicates
+        existing_content = ContentSession.query.filter_by(youtube_url=youtube_url).first()
+        if existing_content:
+            logging.info(f"Found existing ContentSession {existing_content.id} for learning, redirecting")
+            return redirect(url_for('content_learning', session_id=existing_content.id))
+        
+        existing_learning = LearningSession.query.filter_by(youtube_url=youtube_url).first()
+        if existing_learning:
+            logging.info(f"Found existing LearningSession {existing_learning.id} for learning, redirecting")
+            return redirect(url_for('learn', session_id=existing_learning.id))
         
         # Create new unified content session for each request
         content_session = ContentSession()
