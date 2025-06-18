@@ -1,0 +1,293 @@
+{% extends "base.html" %}
+
+{% block title %}Learn: {{ content_session.video_title }}{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <div class="row h-100">
+        <!-- Video Section (Static Left Panel) -->
+        <div class="col-lg-6 position-sticky" style="top: 0; height: 100vh; overflow: hidden;">
+            <div class="video-section h-100 d-flex flex-column">
+                <div class="video-header mb-3">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <h2 style="color: var(--gray-17); font-weight: 600; font-size: 20px; margin-bottom: 0;">{{ content_session.video_title }}</h2>
+                        <button type="button" class="btn btn-outline-primary btn-sm" onclick="toggleUrlEditor()" id="editUrlBtn">
+                            <i class="fas fa-edit me-1"></i>Change Video
+                        </button>
+                    </div>
+                    
+                    <!-- URL Change Form (Initially Hidden) -->
+                    <div id="urlEditor" style="display: none;" class="mt-3">
+                        <form method="POST" action="{{ url_for('generate_learning') }}" class="url-change-form">
+                            <div class="input-group">
+                                <input type="text" name="youtube_url" class="form-control" 
+                                       value="{{ content_session.youtube_url }}" 
+                                       placeholder="Enter new Youtube URL" required>
+                                <input type="hidden" name="difficulty_level" value="{{ content_session.difficulty_level }}">
+                                <button type="submit" class="btn btn-primary">
+                                    <i class="fas fa-arrow-right me-1"></i>Generate
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+                
+                {% if video_id %}
+                <div class="video-container flex-grow-1">
+                    <iframe 
+                        src="https://www.youtube.com/embed/{{ video_id }}"
+                        frameborder="0"
+                        allowfullscreen
+                        class="youtube-embed"
+                        style="width: 100%; height: 100%;">
+                    </iframe>
+                </div>
+                {% else %}
+                <div class="video-placeholder flex-grow-1 d-flex flex-column justify-content-center align-items-center">
+                    <i class="fab fa-youtube display-4 text-white-50"></i>
+                    <p class="text-white-50 mt-2">Video not available for embedding</p>
+                    <a href="{{ content_session.youtube_url }}" target="_blank" class="btn btn-outline-light btn-sm">
+                        <i class="fas fa-external-link-alt me-1"></i>
+                        Open in Youtube
+                    </a>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+        
+        <!-- Content Section (Scrollable Right Panel) -->
+        <div class="col-lg-6">
+            <div class="content-section" style="height: 100vh; overflow-y: auto; padding-right: 15px;">
+                <!-- Action CTAs -->
+                <div class="action-ctas mb-4">
+                    <div class="d-flex gap-3">
+                        <button class="btn btn-primary active" id="learnBtn">
+                            <i class="fas fa-book-open me-2"></i>
+                            Learn
+                        </button>
+                        <a href="{{ url_for('content_quiz', session_id=content_session.id) }}" class="btn btn-outline-primary" id="quizBtn">
+                            <i class="fas fa-question-circle me-2"></i>
+                            Quiz
+                        </a>
+                    </div>
+                </div>
+
+                <!-- Learning Content Container -->
+                <div id="learningContent" class="content-container">
+                    <div class="learning-section">
+                        <div class="learning-header mb-4">
+                            <h3 class="mb-0" style="color: var(--gray-17); font-weight: 600; font-size: 24px;">
+                                <i class="fas fa-book-open me-2" style="color: var(--ka-blue);"></i>
+                                Learning Content
+                            </h3>
+                            <p class="text-muted mt-2" style="font-size: 14px;">
+                                Comprehensive study material generated from the video content
+                            </p>
+                        </div>
+
+                        {% if learning_content %}
+                        <!-- Executive Summary -->
+                        {% if learning_content.executive_summary %}
+                        <div class="learning-card mb-4">
+                            <div class="card-header bg-primary text-white" style="background-color: var(--ka-blue) !important;">
+                                <h4 class="mb-0">
+                                    <i class="fas fa-clipboard-list me-2"></i>
+                                    Executive Summary
+                                </h4>
+                            </div>
+                            <div class="card-body">
+                                <p style="color: var(--gray-17); font-size: 16px; line-height: 1.6;">
+                                    {{ learning_content.executive_summary }}
+                                </p>
+                            </div>
+                        </div>
+                        {% endif %}
+
+                        <!-- Main Concepts -->
+                        {% if learning_content.main_concepts %}
+                        <div class="learning-card mb-4">
+                            <div class="card-header bg-success text-white">
+                                <h4 class="mb-0">
+                                    <i class="fas fa-lightbulb me-2"></i>
+                                    Main Concepts
+                                </h4>
+                            </div>
+                            <div class="card-body">
+                                <ul class="list-unstyled">
+                                    {% for concept in learning_content.main_concepts %}
+                                    <li class="mb-3">
+                                        <div class="d-flex">
+                                            <div class="concept-icon me-3">
+                                                <i class="fas fa-check-circle" style="color: var(--ka-green);"></i>
+                                            </div>
+                                            <div>
+                                                <strong style="color: var(--gray-17);">{{ concept.title }}</strong>
+                                                <p style="color: var(--gray-17); font-size: 15px; margin-bottom: 0; margin-top: 5px;">
+                                                    {{ concept.description }}
+                                                </p>
+                                            </div>
+                                        </div>
+                                    </li>
+                                    {% endfor %}
+                                </ul>
+                            </div>
+                        </div>
+                        {% endif %}
+
+                        <!-- Key Insights -->
+                        {% if learning_content.key_insights %}
+                        <div class="learning-card mb-4">
+                            <div class="card-header bg-warning text-white">
+                                <h4 class="mb-0">
+                                    <i class="fas fa-star me-2"></i>
+                                    Key Insights
+                                </h4>
+                            </div>
+                            <div class="card-body">
+                                <ul class="list-unstyled">
+                                    {% for insight in learning_content.key_insights %}
+                                    <li class="mb-2">
+                                        <div class="d-flex align-items-start">
+                                            <i class="fas fa-arrow-right me-2 mt-1" style="color: var(--ka-orange);"></i>
+                                            <p style="color: var(--gray-17); font-size: 15px; margin: 0;">{{ insight }}</p>
+                                        </div>
+                                    </li>
+                                    {% endfor %}
+                                </ul>
+                            </div>
+                        </div>
+                        {% endif %}
+
+                        <!-- Learning Objectives -->
+                        {% if learning_content.learning_objectives %}
+                        <div class="learning-card mb-4">
+                            <div class="card-header bg-info text-white">
+                                <h4 class="mb-0">
+                                    <i class="fas fa-target me-2"></i>
+                                    Learning Objectives
+                                </h4>
+                            </div>
+                            <div class="card-body">
+                                <ul class="list-unstyled">
+                                    {% for objective in learning_content.learning_objectives %}
+                                    <li class="mb-2">
+                                        <div class="d-flex align-items-start">
+                                            <i class="fas fa-bullseye me-2 mt-1" style="color: var(--ka-blue);"></i>
+                                            <p style="color: var(--gray-17); font-size: 15px; margin: 0;">{{ objective }}</p>
+                                        </div>
+                                    </li>
+                                    {% endfor %}
+                                </ul>
+                            </div>
+                        </div>
+                        {% endif %}
+
+                        <!-- Additional Resources -->
+                        {% if learning_content.additional_resources %}
+                        <div class="learning-card mb-4">
+                            <div class="card-header bg-secondary text-white">
+                                <h4 class="mb-0">
+                                    <i class="fas fa-external-link-alt me-2"></i>
+                                    Additional Resources
+                                </h4>
+                            </div>
+                            <div class="card-body">
+                                <ul class="list-unstyled">
+                                    {% for resource in learning_content.additional_resources %}
+                                    <li class="mb-2">
+                                        <div class="d-flex align-items-start">
+                                            <i class="fas fa-link me-2 mt-1" style="color: var(--gray-11);"></i>
+                                            <div>
+                                                <strong style="color: var(--gray-17);">{{ resource.title }}</strong>
+                                                {% if resource.url %}
+                                                <br><a href="{{ resource.url }}" target="_blank" class="text-primary" style="font-size: 14px;">
+                                                    {{ resource.url }}
+                                                </a>
+                                                {% endif %}
+                                                {% if resource.description %}
+                                                <p style="color: var(--gray-17); font-size: 14px; margin-top: 5px; margin-bottom: 0;">
+                                                    {{ resource.description }}
+                                                </p>
+                                                {% endif %}
+                                            </div>
+                                        </div>
+                                    </li>
+                                    {% endfor %}
+                                </ul>
+                            </div>
+                        </div>
+                        {% endif %}
+
+                        <!-- Citations -->
+                        {% if learning_content.citations %}
+                        <div class="learning-card mb-4">
+                            <div class="card-header bg-dark text-white">
+                                <h4 class="mb-0">
+                                    <i class="fas fa-quote-left me-2"></i>
+                                    Sources & Citations
+                                </h4>
+                            </div>
+                            <div class="card-body">
+                                <ul class="list-unstyled">
+                                    {% for citation in learning_content.citations %}
+                                    <li class="mb-2">
+                                        <div class="d-flex align-items-start">
+                                            <i class="fas fa-globe me-2 mt-1" style="color: var(--gray-11);"></i>
+                                            <a href="{{ citation }}" target="_blank" class="text-primary" style="font-size: 14px; word-break: break-all;">
+                                                {{ citation }}
+                                            </a>
+                                        </div>
+                                    </li>
+                                    {% endfor %}
+                                </ul>
+                            </div>
+                        </div>
+                        {% endif %}
+
+                        {% else %}
+                        <div class="alert alert-info">
+                            <i class="fas fa-info-circle me-2"></i>
+                            No learning content available for this video.
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+function toggleUrlEditor() {
+    const urlEditor = document.getElementById('urlEditor');
+    const editBtn = document.getElementById('editUrlBtn');
+    const urlInput = urlEditor.querySelector('input[name="youtube_url"]');
+    
+    if (urlEditor.style.display === 'none') {
+        urlEditor.style.display = 'block';
+        editBtn.innerHTML = '<i class="fas fa-times me-1"></i>Cancel';
+        editBtn.classList.remove('btn-outline-primary');
+        editBtn.classList.add('btn-outline-secondary');
+        urlInput.focus();
+        urlInput.select();
+    } else {
+        urlEditor.style.display = 'none';
+        editBtn.innerHTML = '<i class="fas fa-edit me-1"></i>Change Video';
+        editBtn.classList.remove('btn-outline-secondary');
+        editBtn.classList.add('btn-outline-primary');
+    }
+}
+
+// Add loading state to URL change form
+document.addEventListener('DOMContentLoaded', function() {
+    const urlForm = document.querySelector('.url-change-form');
+    if (urlForm) {
+        urlForm.addEventListener('submit', function() {
+            const submitBtn = this.querySelector('button[type="submit"]');
+            submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin me-1"></i>Generating...';
+            submitBtn.disabled = true;
+        });
+    }
+});
+</script>
+{% endblock %}

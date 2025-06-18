@@ -1,0 +1,215 @@
+{% extends "base.html" %}
+
+{% block title %}Quiz: {{ content_session.video_title }}{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <div class="row h-100">
+        <!-- Video Section (Static Left Panel) -->
+        <div class="col-lg-6 position-sticky" style="top: 0; height: 100vh; overflow: hidden;">
+            <div class="video-section h-100 d-flex flex-column">
+                <div class="video-header mb-3">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <h2 style="color: var(--gray-17); font-weight: 600; font-size: 20px; margin-bottom: 0;">{{ content_session.video_title }}</h2>
+                        <button type="button" class="btn btn-outline-primary btn-sm" onclick="toggleUrlEditor()" id="editUrlBtn">
+                            <i class="fas fa-edit me-1"></i>Change Video
+                        </button>
+                    </div>
+                    
+                    <!-- URL Change Form (Initially Hidden) -->
+                    <div id="urlEditor" style="display: none;" class="mt-3">
+                        <form method="POST" action="{{ url_for('generate_quiz') }}" class="url-change-form">
+                            <div class="input-group">
+                                <input type="text" name="youtube_url" class="form-control" 
+                                       value="{{ content_session.youtube_url }}" 
+                                       placeholder="Enter new Youtube URL" required>
+                                <input type="hidden" name="processing_mode" value="{{ content_session.processing_mode }}">
+                                <input type="hidden" name="difficulty_level" value="{{ content_session.difficulty_level }}">
+                                <button type="submit" class="btn btn-primary">
+                                    <i class="fas fa-arrow-right me-1"></i>Generate
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+                
+                {% if video_id %}
+                <div class="video-container flex-grow-1">
+                    <iframe 
+                        src="https://www.youtube.com/embed/{{ video_id }}"
+                        frameborder="0"
+                        allowfullscreen
+                        class="youtube-embed"
+                        style="width: 100%; height: 100%;">
+                    </iframe>
+                </div>
+                {% else %}
+                <div class="video-placeholder flex-grow-1 d-flex flex-column justify-content-center align-items-center">
+                    <i class="fab fa-youtube display-4 text-white-50"></i>
+                    <p class="text-white-50 mt-2">Video not available for embedding</p>
+                    <a href="{{ content_session.youtube_url }}" target="_blank" class="btn btn-outline-light btn-sm">
+                        <i class="fas fa-external-link-alt me-1"></i>
+                        Open in Youtube
+                    </a>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+        
+        <!-- Content Section (Scrollable Right Panel) -->
+        <div class="col-lg-6">
+            <div class="content-section" style="height: 100vh; overflow-y: auto; padding-right: 15px;">
+                <!-- Action CTAs -->
+                <div class="action-ctas mb-4">
+                    <div class="d-flex gap-3">
+                        <a href="{{ url_for('content_learning', session_id=content_session.id) }}" class="btn btn-outline-primary" id="learnBtn">
+                            <i class="fas fa-book-open me-2"></i>
+                            Learn
+                        </a>
+                        <button class="btn btn-primary active" id="quizBtn">
+                            <i class="fas fa-question-circle me-2"></i>
+                            Quiz
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Quiz Content Container -->
+                <div id="quizContent" class="content-container">
+                    <div class="quiz-section">
+                        <div class="quiz-header mb-4">
+                            <div class="d-flex justify-content-between align-items-center mb-3">
+                                <h3 class="mb-0" style="color: var(--gray-17); font-weight: 600; font-size: 24px;">
+                                    <i class="fas fa-question-circle me-2" style="color: var(--ka-blue);"></i>
+                                    Quiz Questions
+                                </h3>
+                                <div class="quiz-info">
+                                    <span class="badge bg-primary me-2" style="background-color: var(--ka-blue) !important;">
+                                        {{ content_session.difficulty_level.title() }}
+                                    </span>
+                                    <span class="badge bg-secondary">
+                                        {{ questions|length }} Questions
+                                    </span>
+                                </div>
+                            </div>
+                            
+                            <div class="difficulty-badges mb-3">
+                                <div class="d-flex gap-2 align-items-center">
+                                    <span class="text-muted" style="font-size: 14px;">Difficulty:</span>
+                                    <div class="btn-group btn-group-sm" role="group">
+                                        {% for level in ['easy', 'medium', 'hard', 'advanced'] %}
+                                        <button type="button" class="btn btn-outline-secondary difficulty-badge 
+                                               {% if content_session.difficulty_level.lower() == level %}active{% endif %}" 
+                                               data-difficulty="{{ level }}">
+                                            {{ level.title() }}
+                                        </button>
+                                        {% endfor %}
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Quiz Form -->
+                        <form method="POST" action="{{ url_for('submit_quiz', session_id=content_session.id) }}" id="quizForm">
+                            {% for question in questions %}
+                            <div class="question-card mb-4">
+                                <div class="question-header">
+                                    <h4 class="question-number" style="color: var(--gray-17); font-weight: 600; font-size: 18px;">
+                                        Question {{ loop.index }}
+                                    </h4>
+                                </div>
+                                
+                                <div class="question-content mb-3">
+                                    <p class="question-text" style="color: var(--gray-17); font-size: 16px; line-height: 1.6;">
+                                        {{ question.question }}
+                                    </p>
+                                </div>
+                                
+                                <div class="answer-options">
+                                    {% for option in question.options %}
+                                    <div class="form-check mb-2">
+                                        <input class="form-check-input" type="radio" 
+                                               name="question_{{ loop.index0 }}" 
+                                               id="q{{ loop.index0 }}_{{ loop.index0 }}"
+                                               value="{{ option }}" required>
+                                        <label class="form-check-label" for="q{{ loop.index0 }}_{{ loop.index0 }}"
+                                               style="color: var(--gray-17); font-size: 15px;">
+                                            {{ option }}
+                                        </label>
+                                    </div>
+                                    {% endfor %}
+                                </div>
+                            </div>
+                            {% endfor %}
+                            
+                            <div class="quiz-submit mt-4">
+                                <button type="submit" class="btn btn-success btn-lg" id="submitQuizBtn">
+                                    <i class="fas fa-check me-2"></i>
+                                    Submit Quiz
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+function toggleUrlEditor() {
+    const urlEditor = document.getElementById('urlEditor');
+    const editBtn = document.getElementById('editUrlBtn');
+    const urlInput = urlEditor.querySelector('input[name="youtube_url"]');
+    
+    if (urlEditor.style.display === 'none') {
+        urlEditor.style.display = 'block';
+        editBtn.innerHTML = '<i class="fas fa-times me-1"></i>Cancel';
+        editBtn.classList.remove('btn-outline-primary');
+        editBtn.classList.add('btn-outline-secondary');
+        urlInput.focus();
+        urlInput.select();
+    } else {
+        urlEditor.style.display = 'none';
+        editBtn.innerHTML = '<i class="fas fa-edit me-1"></i>Change Video';
+        editBtn.classList.remove('btn-outline-secondary');
+        editBtn.classList.add('btn-outline-primary');
+    }
+}
+
+// Initialize quiz features
+document.addEventListener('DOMContentLoaded', function() {
+    console.log('Quiz page loaded, initializing interactions...');
+    
+    // Initialize form validation and interactions
+    const form = document.getElementById('quizForm');
+    if (form) {
+        console.log('Found form:', !!form, 'Total questions:', {{ questions|length }});
+        
+        // Add question counter
+        const questions = form.querySelectorAll('.question-card');
+        questions.forEach((question, index) => {
+            question.setAttribute('data-question', index + 1);
+        });
+        
+        // Initialize difficulty display
+        const currentDifficulty = '{{ content_session.difficulty_level }}';
+        console.log('Current difficulty:', currentDifficulty);
+        
+        const difficultyBadges = document.querySelectorAll('.difficulty-badge');
+        difficultyBadges.forEach(badge => {
+            if (badge.dataset.difficulty === currentDifficulty.toLowerCase()) {
+                badge.classList.add('active');
+                console.log('Set active:', badge.dataset.difficulty);
+            }
+        });
+        
+        // Add submit button loading state
+        form.addEventListener('submit', function() {
+            const submitBtn = document.getElementById('submitQuizBtn');
+            submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i>Submitting...';
+            submitBtn.disabled = true;
+        });
+    }
+});
+</script>
+{% endblock %}

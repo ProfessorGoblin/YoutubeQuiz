@@ -60,12 +60,11 @@ def generate_quiz():
         
         if not content_session:
             # Create new unified content session
-            content_session = ContentSession(
-                youtube_url=youtube_url,
-                video_title=video_info.get('title', 'Unknown'),
-                processing_mode=processing_mode,
-                difficulty_level=difficulty_level
-            )
+            content_session = ContentSession()
+            content_session.youtube_url = youtube_url
+            content_session.video_title = video_info.get('title', 'Unknown')
+            content_session.processing_mode = processing_mode
+            content_session.difficulty_level = difficulty_level
             db.session.add(content_session)
             db.session.commit()
         
@@ -131,11 +130,10 @@ def submit_quiz(session_id):
             })
         
         # Save results
-        result = QuizResult(
-            session_id=session_id,
-            score=score,
-            total_questions=len(questions)
-        )
+        result = QuizResult()
+        result.session_id = session_id
+        result.score = score
+        result.total_questions = len(questions)
         result.set_user_answers(user_answers)
         
         db.session.add(result)
@@ -203,12 +201,11 @@ def generate_learning():
                 return redirect(url_for('index'))
             
             # Create new unified content session
-            content_session = ContentSession(
-                youtube_url=youtube_url,
-                video_title=video_info.get('title', 'Unknown'),
-                processing_mode='enhanced_direct',
-                difficulty_level=difficulty_level
-            )
+            content_session = ContentSession()
+            content_session.youtube_url = youtube_url
+            content_session.video_title = video_info.get('title', 'Unknown')
+            content_session.processing_mode = 'enhanced_direct'
+            content_session.difficulty_level = difficulty_level
             db.session.add(content_session)
             db.session.commit()
         
@@ -251,4 +248,85 @@ def learn(session_id):
     except Exception as e:
         logging.error(f"Error displaying learning content: {str(e)}")
         flash('Learning session not found', 'error')
+        return redirect(url_for('index'))
+
+@app.route('/content/quiz/<int:session_id>')
+def content_quiz(session_id):
+    """Display quiz using unified content session"""
+    try:
+        content_session = ContentSession.query.get_or_404(session_id)
+        
+        # Generate quiz content if not already generated
+        if not content_session.quiz_generated:
+            processor = YouTubeProcessor()
+            quiz_gen = QuizGenerator()
+            
+            if content_session.processing_mode == 'enhanced_direct':
+                questions = quiz_gen.generate_enhanced_direct(content_session.youtube_url, content_session.difficulty_level)
+            elif content_session.processing_mode == 'transcript':
+                transcript = processor.get_transcript(content_session.youtube_url)
+                if not transcript:
+                    flash('Could not extract transcript from video', 'error')
+                    return redirect(url_for('index'))
+                questions = quiz_gen.generate_from_transcript(transcript, content_session.difficulty_level)
+            else:  # direct_video
+                questions = quiz_gen.generate_from_video_direct(content_session.youtube_url, content_session.difficulty_level)
+            
+            if not questions:
+                flash('Could not generate quiz questions', 'error')
+                return redirect(url_for('index'))
+            
+            content_session.set_questions(questions)
+            db.session.commit()
+        
+        # Get quiz questions
+        questions = content_session.get_questions()
+        
+        # Extract video ID for embedding
+        processor = YouTubeProcessor()
+        video_id = processor._extract_video_id(content_session.youtube_url)
+        
+        return render_template('content_quiz.html', 
+                             content_session=content_session,
+                             questions=questions,
+                             video_id=video_id)
+        
+    except Exception as e:
+        logging.error(f"Error in content_quiz: {str(e)}")
+        flash('An error occurred while loading the quiz', 'error')
+        return redirect(url_for('index'))
+
+@app.route('/content/learning/<int:session_id>')
+def content_learning(session_id):
+    """Display learning content using unified content session"""
+    try:
+        content_session = ContentSession.query.get_or_404(session_id)
+        
+        # Generate learning content if not already generated
+        if not content_session.learning_generated:
+            learning_gen = LearningGenerator()
+            learning_data = learning_gen.generate_learning_content(content_session.youtube_url)
+            
+            if not learning_data:
+                flash('Could not generate learning content from video', 'error')
+                return redirect(url_for('index'))
+            
+            content_session.set_learning_content(learning_data)
+            db.session.commit()
+        
+        # Get learning content
+        learning_content = content_session.get_learning_content()
+        
+        # Extract video ID for embedding
+        processor = YouTubeProcessor()
+        video_id = processor._extract_video_id(content_session.youtube_url)
+        
+        return render_template('content_learning.html',
+                             content_session=content_session,
+                             learning_content=learning_content,
+                             video_id=video_id)
+        
+    except Exception as e:
+        logging.error(f"Error in content_learning: {str(e)}")
+        flash('An error occurred while loading learning content', 'error')
         return redirect(url_for('index'))
