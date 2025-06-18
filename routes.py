@@ -76,17 +76,33 @@ def generate_quiz():
 def quiz(session_id):
     """Display quiz questions with embedded video and learning content"""
     try:
-        # Try to find in ContentSession first (unified approach)
+        # Data integrity fix: Check QuizSession first to prevent cross-contamination
+        quiz_session = QuizSession.query.get(session_id)
         content_session = ContentSession.query.get(session_id)
         
+        # Log both sessions for debugging
+        if quiz_session:
+            logging.info(f"QuizSession {session_id} found - URL: {quiz_session.youtube_url}, Title: {quiz_session.video_title}")
+        if content_session:
+            logging.info(f"ContentSession {session_id} found - URL: {content_session.youtube_url}, Title: {content_session.video_title}")
+        
+        # Data integrity validation: Ensure we're not mixing sessions
+        if quiz_session and content_session:
+            if quiz_session.youtube_url != content_session.youtube_url:
+                logging.error(f"SESSION CORRUPTION: QuizSession and ContentSession {session_id} have different videos!")
+                logging.error(f"QuizSession URL: {quiz_session.youtube_url}")
+                logging.error(f"ContentSession URL: {content_session.youtube_url}")
+                flash('Session corruption detected. Please generate new content.', 'error')
+                return redirect(url_for('index'))
+        
+        # Use ContentSession if available and valid, otherwise use QuizSession
         if content_session:
             # Data integrity check - ensure we're displaying content for the correct video
-            logging.info(f"Loading session {session_id} for URL: {content_session.youtube_url}")
-            logging.info(f"Video title: {content_session.video_title}")
+            logging.info(f"Using ContentSession {session_id} for URL: {content_session.youtube_url}")
             
             # Validate that content exists and matches the video
             if not content_session.youtube_url or not content_session.video_title:
-                logging.error(f"Session {session_id} has incomplete video data")
+                logging.error(f"ContentSession {session_id} has incomplete video data")
                 flash('Content validation failed. Please generate new content.', 'error')
                 return redirect(url_for('index'))
             
