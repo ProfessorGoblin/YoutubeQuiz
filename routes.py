@@ -84,21 +84,28 @@ def quiz(session_id):
             
             # Generate learning content if not already generated
             if not content_session.learning_generated:
+                logging.info(f"Generating learning content for session {session_id}")
                 learning_gen = LearningGenerator()
                 learning_data = learning_gen.generate_learning_content(content_session.youtube_url)
                 
                 if learning_data:
                     content_session.set_learning_content(learning_data)
+                    content_session.learning_generated = True
                     db.session.commit()
+                    logging.info(f"Learning content generated and saved for session {session_id}")
+                else:
+                    logging.warning(f"Failed to generate learning content for session {session_id}")
             
             # Get or generate quiz questions for default difficulty
             if not content_session.has_quiz_for_difficulty(content_session.difficulty_level):
+                logging.info(f"Generating quiz questions for session {session_id}, difficulty: {content_session.difficulty_level}")
                 quiz_gen = QuizGenerator()
                 questions = quiz_gen.generate_enhanced_direct(content_session.youtube_url, content_session.difficulty_level)
                 
                 if questions:
                     content_session.set_questions(questions, content_session.difficulty_level)
                     db.session.commit()
+                    logging.info(f"Quiz questions generated and saved for session {session_id}")
             
             questions = content_session.get_questions(content_session.difficulty_level)
             learning_content = content_session.get_learning_content()
@@ -107,7 +114,18 @@ def quiz(session_id):
             # Fallback to old QuizSession for existing quizzes
             quiz_session = QuizSession.query.get_or_404(session_id)
             questions = quiz_session.get_questions()
-            learning_content = None
+            
+            # Generate learning content for legacy quiz sessions
+            logging.info(f"Legacy quiz session {session_id}, generating learning content")
+            learning_gen = LearningGenerator()
+            learning_data = learning_gen.generate_learning_content(quiz_session.youtube_url)
+            
+            if learning_data:
+                learning_content = learning_data
+                logging.info(f"Learning content generated for legacy session {session_id}")
+            else:
+                learning_content = None
+                logging.warning(f"Failed to generate learning content for legacy session {session_id}")
         
         # Extract video ID for embedding
         processor = YouTubeProcessor()
