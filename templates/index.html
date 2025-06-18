@@ -159,12 +159,6 @@
 function selectQuiz() {
     // Show difficulty selection section with smooth animation
     const difficultySection = document.getElementById('difficultySection');
-    const quizBtn = document.getElementById('quizBtn');
-    
-    // Update button appearance to show it's selected
-    quizBtn.classList.remove('btn-primary');
-    quizBtn.classList.add('btn-success');
-    quizBtn.innerHTML = '<i class="fas fa-check me-2"></i>Quiz Selected';
     
     // Show difficulty section with fade-in effect
     difficultySection.style.display = 'block';
