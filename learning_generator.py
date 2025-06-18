@@ -187,6 +187,7 @@ Recommend **3–5 credible resources**. For each:
             learning_data = {
                 'content': cleaned_content,  # Main content for template display
                 'raw_content': cleaned_content,  # Backup field
+                'title': 'Learning Content',
                 'learning_objectives': [],
                 'quick_summary': '',
                 'core_concepts': [],
@@ -195,6 +196,11 @@ Recommend **3–5 credible resources**. For each:
                 'apply_reflect': [],
                 'further_learning': []
             }
+            
+            # Debug the final structure
+            print(f"DEBUG: Final learning_data structure: {list(learning_data.keys())}")
+            print(f"DEBUG: Content length: {len(learning_data.get('content', ''))}")
+            print(f"DEBUG: Content preview: {repr(learning_data.get('content', '')[:200])}")
             
             return learning_data
             

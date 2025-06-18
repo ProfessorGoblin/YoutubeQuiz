@@ -119,9 +119,9 @@
                             </h3>
                         </div>
                         <div id="learnContentBody">
-                            {% if learning_content and learning_content.content %}
+                            {% if learning_content and (learning_content.content or learning_content.raw_content) %}
                                 <div class="markdown-content">
-                                    {{ learning_content.content | safe }}
+                                    {{ (learning_content.content or learning_content.raw_content) | safe }}
                                 </div>
                             {% elif learning_content %}
                                 <div class="text-center py-4">
