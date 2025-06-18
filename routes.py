@@ -249,8 +249,8 @@ def content_quiz(session_id, difficulty=None):
         content_session = ContentSession.query.get_or_404(session_id)
         
         # If difficulty is specified and different from current, update the session
-        if difficulty and difficulty != content_session.difficulty_level:
-            content_session.difficulty_level = difficulty
+        if difficulty and difficulty.lower() != content_session.difficulty_level.lower():
+            content_session.difficulty_level = difficulty.lower()
             db.session.commit()
         
         current_difficulty = content_session.difficulty_level

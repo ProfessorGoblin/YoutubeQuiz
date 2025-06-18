@@ -273,6 +273,7 @@ document.addEventListener('DOMContentLoaded', function() {
         
         const difficultyBadges = document.querySelectorAll('.difficulty-badge');
         difficultyBadges.forEach(badge => {
+            badge.classList.remove('active'); // Clear all first
             if (badge.dataset.difficulty === currentDifficulty.toLowerCase()) {
                 badge.classList.add('active');
                 console.log('Set active:', badge.dataset.difficulty);
@@ -301,10 +302,13 @@ document.addEventListener('DOMContentLoaded', function() {
             
             console.log('Switching to difficulty:', selectedDifficulty);
             
-            // Remove active class from all badges
-            difficultyBadges.forEach(b => b.classList.remove('active'));
+            // Remove active class from all badges immediately
+            difficultyBadges.forEach(b => {
+                b.classList.remove('active');
+                b.disabled = false;
+            });
             
-            // Add active class and loading state to clicked badge
+            // Add active class and loading state to clicked badge immediately
             this.classList.add('active', 'loading');
             
             // Store original content
