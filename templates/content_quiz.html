@@ -60,7 +60,7 @@
         <div class="col-lg-6">
             <div class="content-section" style="height: 100vh; overflow-y: auto; padding-right: 15px; padding-top: 1rem;">
 
-                <!-- Mode Tabs (moved here for better visibility) -->
+                <!-- Mode Tabs -->
                 <div class="mode-tabs mb-4">
                     <div class="d-flex gap-2">
                         <a href="{{ url_for('content_learning', session_id=content_session.id) }}" 
@@ -98,13 +98,14 @@
                             
                             <div class="difficulty-badges mb-3">
                                 <div class="d-flex gap-2 align-items-center">
-                                    <span class="text-muted" style="font-size: 14px;">Difficulty:</span>
-                                    <div class="btn-group btn-group-sm" role="group">
-                                        {% for level in ['easy', 'medium', 'hard', 'advanced'] %}
-                                        <button type="button" class="btn btn-outline-secondary difficulty-badge 
-                                               {% if content_session.difficulty_level.lower() == level %}active{% endif %}" 
-                                               data-difficulty="{{ level }}">
-                                            {{ level.title() }}
+                                    <span class="fw-medium text-muted me-2">Difficulty:</span>
+                                    <div class="difficulty-badge-group d-flex gap-1">
+                                        {% for diff in ['easy', 'medium', 'hard', 'advanced'] %}
+                                        <button class="difficulty-badge btn btn-sm 
+                                                     {% if diff == content_session.difficulty_level.lower() %}active{% endif %}" 
+                                                data-difficulty="{{ diff }}"
+                                                onclick="switchDifficulty('{{ diff }}', {{ content_session.id }})">
+                                            {{ diff.title() }}
                                         </button>
                                         {% endfor %}
                                     </div>
@@ -113,57 +114,43 @@
                         </div>
 
                         <!-- Quiz Form -->
-                        <form method="POST" action="{{ url_for('submit_quiz', session_id=content_session.id) }}" id="quizForm">
+                        <form id="quizForm" method="POST" action="{{ url_for('submit_quiz', session_id=content_session.id) }}">
                             {% for question in questions %}
                             <div class="question-card mb-4">
-                                <div class="question-header">
-                                    <h4 class="question-number" style="color: var(--gray-17); font-weight: 600; font-size: 18px;">
-                                        Question {{ loop.index }}
-                                    </h4>
+                                <div class="question-header d-flex align-items-center mb-3">
+                                    <div class="question-number">{{ loop.index }}</div>
+                                    <h4 class="question-title mb-0">Question {{ loop.index }}</h4>
                                 </div>
                                 
                                 <div class="question-content mb-3">
-                                    <p class="question-text" style="color: var(--gray-17); font-size: 16px; line-height: 1.6;">
-                                        {{ question.question }}
-                                    </p>
+                                    <p class="question-text">{{ question.question }}</p>
                                 </div>
                                 
-                                <div class="answer-options">
-                                    {% if question.options is mapping %}
-                                        {% for option_key, option_text in question.options.items() %}
-                                        <div class="form-check option-item mb-3">
-                                            <input class="form-check-input" type="radio" 
+                                <div class="options-container">
+                                    {% if question.options %}
+                                        {% for key, option in question.options.items() %}
+                                        <div class="option-item">
+                                            <input type="radio" 
+                                                   id="q{{ loop.index0 }}_{{ key }}" 
                                                    name="question_{{ loop.index0 }}" 
-                                                   id="q{{ loop.index0 }}_{{ option_key }}"
-                                                   value="{{ option_key }}" required>
-                                            <label class="form-check-label option-label" for="q{{ loop.index0 }}_{{ option_key }}">
-                                                <span class="option-letter">{{ option_key }}</span>
-                                                <span class="option-text">{{ option_text }}</span>
+                                                   value="{{ key }}"
+                                                   class="option-input">
+                                            <label for="q{{ loop.index0 }}_{{ key }}" class="option-label">
+                                                <span class="option-letter">{{ key }}</span>
+                                                <span class="option-text">{{ option }}</span>
                                             </label>
                                         </div>
                                         {% endfor %}
                                     {% else %}
-                                        {% for option in question.options %}
-                                        <div class="form-check mb-2">
-                                            <input class="form-check-input" type="radio" 
-                                                   name="question_{{ loop.index0 }}" 
-                                                   id="q{{ loop.index0 }}_{{ loop.index0 }}"
-                                                   value="{{ option }}" required>
-                                            <label class="form-check-label" for="q{{ loop.index0 }}_{{ loop.index0 }}"
-                                                   style="color: var(--gray-17); font-size: 15px;">
-                                                {{ option }}
-                                            </label>
-                                        </div>
-                                        {% endfor %}
+                                        <p class="text-muted">No options available for this question.</p>
                                     {% endif %}
                                 </div>
                             </div>
                             {% endfor %}
                             
-                            <div class="quiz-submit mt-4">
-                                <button type="submit" class="btn btn-success btn-lg" id="submitQuizBtn">
-                                    <i class="fas fa-check me-2"></i>
-                                    Submit Quiz
+                            <div class="quiz-footer text-center">
+                                <button type="submit" id="submitQuizBtn" class="btn btn-primary btn-lg">
+                                    <i class="fas fa-check me-2"></i>Submit Quiz
                                 </button>
                             </div>
                         </form>
