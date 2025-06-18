@@ -183,6 +183,12 @@ Insight Title: One crisp, memorable sentence explanation.
 
         # Remove standalone asterisks that appear before words in bullet points
         content = re.sub(r'•\s*\*([^*\n]+)', r'• \1', content)
+        
+        # Remove asterisks from the middle of bullet point content
+        content = re.sub(r'•\s*([^*\n]*?)\*\s*([^*\n]+)', r'• \1\2', content)
+        
+        # Remove any remaining asterisks that appear after bullet points
+        content = re.sub(r'(•[^•\n]*?)\*([^•\n]*)', r'\1\2', content)
 
         # Remove asterisks from emoji bullet points like "• 🎯* LEARNING OBJECTIVES"
         content = re.sub(r'•\s*([🎯📌💡🔍📊🚀]+)\*\s*', r'• \1 ', content)

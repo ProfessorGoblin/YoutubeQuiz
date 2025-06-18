@@ -97,6 +97,7 @@ Changelog:
 - June 18, 2025. Added session validation and forced fresh generation for videos without transcripts
 - June 18, 2025. Enhanced loading screen with animated progress bar and fun rainbow colors
 - June 18, 2025. Fixed loading screen stuck issue with improved polling mechanism
+- June 18, 2025. Enhanced asterisk filtering for cleaner learning content formatting
 - June 18, 2025. Added comprehensive asterisk filtering for cleaner learning content formatting
 - June 18, 2025. Fixed session ID mismatches preventing infinite loading loops
 - June 18, 2025. Added catch-all route redirecting invalid URLs to home page
