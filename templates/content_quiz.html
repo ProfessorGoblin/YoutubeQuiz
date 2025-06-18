@@ -22,7 +22,7 @@
                             <div class="input-group">
                                 <input type="text" name="youtube_url" class="form-control" 
                                        value="{{ content_session.youtube_url }}" 
-                                       placeholder="Enter new Youtube URL" required>
+                                       placeholder="Enter new YouTube URL" required>
                                 <input type="hidden" name="processing_mode" value="{{ content_session.processing_mode }}">
                                 <input type="hidden" name="difficulty_level" value="{{ content_session.difficulty_level }}">
                                 <button type="submit" class="btn btn-primary">
@@ -50,7 +50,7 @@
                     <p class="text-muted mt-2">Video not available for embedding</p>
                     <a href="{{ content_session.youtube_url }}" target="_blank" class="btn btn-outline-secondary btn-sm">
                         <i class="fas fa-external-link-alt me-1"></i>
-                        Open in Youtube
+                        Open in YouTube
                     </a>
                 </div>
                 {% endif %}
