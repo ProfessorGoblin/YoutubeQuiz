@@ -12,20 +12,12 @@
     <!-- Font Awesome Icons -->
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
     <!-- Khan Academy Style CSS -->
-    <link href="{{ url_for('static', filename='css/modern.css') }}" rel="stylesheet">
+    <link href="{{ url_for('static', filename='css/clean.css') }}" rel="stylesheet">
     
     {% block head %}{% endblock %}
 </head>
 <body>
-    <!-- Navigation -->
-    <nav class="navbar navbar-expand-lg" style="background: var(--white); border-bottom: 1px solid var(--gray-90); padding: var(--spacing-md) 0;">
-        <div class="container">
-            <a class="navbar-brand d-flex align-items-center" href="{{ url_for('index') }}" style="color: var(--gray-17); text-decoration: none;">
-                <i class="fab fa-youtube me-2" style="color: #ff0000; font-size: 24px;"></i>
-                <span style="font-weight: 600; font-size: 18px;">Youtube: Quiz Generator</span>
-            </a>
-        </div>
-    </nav>
+
 
     <!-- Flash Messages -->
     {% with messages = get_flashed_messages(with_categories=true) %}
