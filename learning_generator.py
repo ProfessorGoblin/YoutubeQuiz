@@ -58,7 +58,7 @@ You are an expert educator designing a learner-friendly module from the YouTube 
 Use **Merrill's First Principles of Instruction** for better strucuring and proven cognitive-science techniques (retrieval, elaboration, spaced reflection) to maximise clarity, engagement, and retention when structuring content.
 
 TRANSCRIPT (trimmed for token limit):
-{transcript[:6000]}
+{transcript[:30000]}
 
 Generate structured, user-facing learning content with *all* of the following sections, in order:
 ---

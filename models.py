@@ -22,8 +22,8 @@ class ContentSession(db.Model):
     transcript_duration = db.Column(db.Float)  # Actual transcript duration in seconds
     video_duration = db.Column(db.Float)  # Full video duration in seconds
     transcript_chars = db.Column(db.Integer)  # Total transcript characters
-    quiz_chars_used = db.Column(db.Integer, default=8000)  # Characters used for quiz (8000 limit)
-    learning_chars_used = db.Column(db.Integer, default=6000)  # Characters used for learning (6000 limit)
+    quiz_chars_used = db.Column(db.Integer, default=50000)  # Characters used for quiz (50000 limit)
+    learning_chars_used = db.Column(db.Integer, default=30000)  # Characters used for learning (30000 limit)
     
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
     
