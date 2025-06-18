@@ -23,7 +23,7 @@
         
         <!-- Quiz Generation Form -->
         <div class="quiz-form-container">
-            <form method="POST" action="{{ url_for('generate_quiz') }}" class="quiz-form">
+            <form method="POST" id="contentForm" class="quiz-form">
                 <!-- Hidden Processing Mode (auto-selected) -->
                 <input type="hidden" name="processing_mode" value="enhanced_direct">
                 
@@ -92,13 +92,19 @@
                     </div>
                 </div>
                 
-                <!-- Generate Button -->
+                <!-- Action Buttons -->
                 <div class="text-center">
-                    <button type="submit" class="btn btn-primary btn-lg px-5 py-3 generate-btn">
-                        <i class="fas fa-play me-2"></i>
-                        Create Quiz
-                        <i class="fas fa-arrow-right ms-2"></i>
-                    </button>
+                    <div class="action-buttons d-flex gap-3 justify-content-center">
+                        <button type="button" class="btn btn-success btn-lg px-5 py-3" onclick="submitForm('learn')">
+                            <i class="fas fa-book-open me-2"></i>
+                            Learn
+                        </button>
+                        <button type="button" class="btn btn-primary btn-lg px-5 py-3" onclick="submitForm('quiz')">
+                            <i class="fas fa-question-circle me-2"></i>
+                            Quiz
+                        </button>
+                    </div>
+                    <small class="text-muted mt-2 d-block">Choose how you want to engage with the video content</small>
                 </div>
             </form>
         </div>
@@ -139,4 +145,61 @@
         </div>
     </div>
 </div>
+
+<script>
+function submitForm(mode) {
+    const form = document.getElementById('contentForm');
+    const youtubeUrl = form.youtube_url.value;
+    const difficultyLevel = form.difficulty_level.value;
+    const processingMode = form.processing_mode.value;
+    
+    if (!youtubeUrl) {
+        alert('Please enter a Youtube URL');
+        return;
+    }
+    
+    // Create a new form for submission
+    const submitForm = document.createElement('form');
+    submitForm.method = 'POST';
+    submitForm.style.display = 'none';
+    
+    // Add URL input
+    const urlInput = document.createElement('input');
+    urlInput.type = 'hidden';
+    urlInput.name = 'youtube_url';
+    urlInput.value = youtubeUrl;
+    submitForm.appendChild(urlInput);
+    
+    if (mode === 'learn') {
+        submitForm.action = '/generate_learning';
+    } else if (mode === 'quiz') {
+        submitForm.action = '/generate_quiz';
+        
+        // Add difficulty and processing mode for quiz
+        const difficultyInput = document.createElement('input');
+        difficultyInput.type = 'hidden';
+        difficultyInput.name = 'difficulty_level';
+        difficultyInput.value = difficultyLevel;
+        submitForm.appendChild(difficultyInput);
+        
+        const modeInput = document.createElement('input');
+        modeInput.type = 'hidden';
+        modeInput.name = 'processing_mode';
+        modeInput.value = processingMode;
+        submitForm.appendChild(modeInput);
+    }
+    
+    // Show loading state
+    const buttons = document.querySelectorAll('.action-buttons .btn');
+    buttons.forEach(btn => {
+        btn.disabled = true;
+        if (btn.textContent.includes(mode === 'learn' ? 'Learn' : 'Quiz')) {
+            btn.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i>Generating...';
+        }
+    });
+    
+    document.body.appendChild(submitForm);
+    submitForm.submit();
+}
+</script>
 {% endblock %}
