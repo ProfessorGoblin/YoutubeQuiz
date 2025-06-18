@@ -95,19 +95,36 @@ def quiz(session_id):
                 flash('Session corruption detected. Please generate new content.', 'error')
                 return redirect(url_for('index'))
         
-        # Use ContentSession if available and valid, otherwise use QuizSession
-        if content_session:
-            # Data integrity check - ensure we're displaying content for the correct video
+        # Prioritize QuizSession for data integrity when both exist
+        if quiz_session and content_session:
+            # Use QuizSession data as the source of truth
+            logging.info(f"Using QuizSession {session_id} as primary source for URL: {quiz_session.youtube_url}")
+            selected_session = quiz_session
+        elif content_session:
+            # Use ContentSession if only it exists
             logging.info(f"Using ContentSession {session_id} for URL: {content_session.youtube_url}")
-            
-            # Validate that content exists and matches the video
-            if not content_session.youtube_url or not content_session.video_title:
-                logging.error(f"ContentSession {session_id} has incomplete video data")
-                flash('Content validation failed. Please generate new content.', 'error')
-                return redirect(url_for('index'))
-            
-            # Use unified content session
-            quiz_session = content_session
+            selected_session = content_session
+        elif quiz_session:
+            # Use QuizSession if only it exists
+            logging.info(f"Using QuizSession {session_id} for URL: {quiz_session.youtube_url}")
+            selected_session = quiz_session
+        else:
+            # No session found
+            return redirect(url_for('index'))
+        
+        # Validate session data
+        if not selected_session.youtube_url or not selected_session.video_title:
+            logging.error(f"Session {session_id} has incomplete video data")
+            flash('Content validation failed. Please generate new content.', 'error')
+            return redirect(url_for('index'))
+        
+        # Use selected session
+        quiz_session = selected_session
+        
+        # For ContentSession, generate content in parallel if needed  
+        if hasattr(quiz_session, 'learning_generated'):
+            # This is a ContentSession - use unified approach
+            content_session = quiz_session
             
             # Generate content in parallel if needed
             import concurrent.futures
