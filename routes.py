@@ -397,11 +397,8 @@ def generate_learning():
             flash('Please provide a YouTube URL', 'error')
             return redirect(url_for('index'))
         
-        # Check for existing content session
-        content_session = ContentSession.query.filter_by(
-            youtube_url=youtube_url,
-            difficulty_level=difficulty_level
-        ).first()
+        # Always create a new session to avoid conflicts
+        content_session = None
         
         if not content_session:
             # Process YouTube video
