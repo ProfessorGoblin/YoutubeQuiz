@@ -53,12 +53,8 @@ def generate_quiz():
             flash('Could not generate quiz questions', 'error')
             return redirect(url_for('index'))
         
-        # Generate unique hash-based session ID
-        session_id = QuizSession.generate_session_id(youtube_url)
-        
-        # Save quiz session with hash ID
+        # Save quiz session using original working model
         quiz_session = QuizSession()
-        quiz_session.id = session_id
         quiz_session.youtube_url = youtube_url
         quiz_session.video_title = video_info.get('title', 'Unknown')
         quiz_session.processing_mode = processing_mode
@@ -69,14 +65,14 @@ def generate_quiz():
         db.session.commit()
         
         # Redirect to loading screen first, then process in background
-        return redirect(url_for('loading_quiz', session_id=session_id))
+        return redirect(url_for('loading_quiz', session_id=quiz_session.id))
         
     except Exception as e:
         logging.error(f"Error generating quiz: {str(e)}")
         flash('An error occurred while generating the quiz. Please try again.', 'error')
         return redirect(url_for('index'))
 
-@app.route('/quiz/<session_id>')
+@app.route('/quiz/<int:session_id>')
 def quiz(session_id):
     """Display quiz questions with embedded video and learning content"""
     try:

@@ -121,21 +121,13 @@ class ContentSession(db.Model):
         }
 
 class QuizSession(db.Model):
-    id = db.Column(db.String(32), primary_key=True)
+    id = db.Column(db.Integer, primary_key=True)
     youtube_url = db.Column(db.String(500), nullable=False)
     video_title = db.Column(db.String(200))
     processing_mode = db.Column(db.String(50), nullable=False)
     difficulty_level = db.Column(db.String(20), nullable=False)
     questions_json = db.Column(db.Text)
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
-    
-    @staticmethod
-    def generate_session_id(youtube_url):
-        """Generate unique hash-based session ID from URL and timestamp"""
-        timestamp = str(time.time())
-        video_id = youtube_url.split('v=')[-1].split('&')[0] if 'v=' in youtube_url else youtube_url
-        combined = f"{video_id}_{timestamp}"
-        return hashlib.md5(combined.encode()).hexdigest()[:16]
     
     def get_questions(self):
         """Parse questions from JSON"""
