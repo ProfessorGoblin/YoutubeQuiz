@@ -29,7 +29,13 @@
                 
                 <!-- YouTube URL Input -->
                 <div class="url-input-section mb-4">
-                    <h3 class="section-title mb-3">YouTube Video URL</h3>
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <h3 class="section-title mb-0">YouTube Video URL</h3>
+                        <button type="button" class="btn btn-outline-primary btn-sm" onclick="chooseRandomVideo()" style="font-size: 12px; padding: 6px 12px;">
+                            <i class="fas fa-random me-1"></i>
+                            Choose random
+                        </button>
+                    </div>
                     <div class="input-group input-group-lg">
                         <span class="input-group-text">
                             <i class="fab fa-youtube" style="color: #ff0000;"></i>
@@ -37,6 +43,7 @@
                         <input type="url" 
                                class="form-control" 
                                name="youtube_url" 
+                               id="youtubeUrlInput"
                                placeholder="https://www.youtube.com/watch?v=..." 
                                required>
                     </div>
@@ -197,6 +204,18 @@ function showToast(message) {
             }
         }, 300);
     }, 3000);
+}
+
+function chooseRandomVideo() {
+    const urlInput = document.getElementById('youtubeUrlInput');
+    urlInput.value = 'https://www.youtube.com/watch?v=EDb37y_MhRw';
+    
+    // Add a subtle animation to highlight the populated field
+    urlInput.style.transition = 'border-color 0.3s ease';
+    urlInput.style.borderColor = '#28a745';
+    setTimeout(() => {
+        urlInput.style.borderColor = '';
+    }, 1500);
 }
 
 function selectQuiz() {
