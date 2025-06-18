@@ -88,6 +88,13 @@ The application is configured for cloud deployment with:
 
 ```
 Changelog:
+- June 18, 2025. CRITICAL FIX: Resolved data integrity violation where music videos showed content from previous sessions
+- June 18, 2025. Added session validation and forced fresh generation for videos without transcripts
+- June 18, 2025. Enhanced loading screen with animated progress bar and fun rainbow colors
+- June 18, 2025. Fixed loading screen stuck issue with improved polling mechanism
+- June 18, 2025. Added comprehensive asterisk filtering for cleaner learning content formatting
+- June 18, 2025. Fixed session ID mismatches preventing infinite loading loops
+- June 18, 2025. Added catch-all route redirecting invalid URLs to home page
 - June 18, 2025. Added loading screen with meme during content generation for better UX
 - June 18, 2025. Increased quiz character limit to 100K characters matching learning content
 - June 18, 2025. Switched learning content generation from Perplexity to Gemini API for better reliability

@@ -80,6 +80,16 @@ def quiz(session_id):
         content_session = ContentSession.query.get(session_id)
         
         if content_session:
+            # Data integrity check - ensure we're displaying content for the correct video
+            logging.info(f"Loading session {session_id} for URL: {content_session.youtube_url}")
+            logging.info(f"Video title: {content_session.video_title}")
+            
+            # Validate that content exists and matches the video
+            if not content_session.youtube_url or not content_session.video_title:
+                logging.error(f"Session {session_id} has incomplete video data")
+                flash('Content validation failed. Please generate new content.', 'error')
+                return redirect(url_for('index'))
+            
             # Use unified content session
             quiz_session = content_session
             
@@ -90,9 +100,20 @@ def quiz(session_id):
             learning_data = None
             questions = None
             
-            # Determine what needs to be generated
+            # Determine what needs to be generated - always regenerate for videos without transcripts
+            # to ensure authentic content specific to each video
+            processor = YouTubeProcessor()
+            transcript = processor.get_transcript(content_session.youtube_url)
+            
             need_learning = not content_session.learning_generated
             need_quiz = not content_session.has_quiz_for_difficulty(content_session.difficulty_level)
+            
+            # For videos without transcripts (like music videos), force fresh generation
+            # to prevent showing cached content from other videos
+            if not transcript:
+                logging.warning(f"No transcript available for {content_session.youtube_url}. Ensuring fresh content generation.")
+                need_learning = True
+                need_quiz = True
             
             if need_learning or need_quiz:
                 logging.info(f"Generating content in parallel - Learning: {need_learning}, Quiz: {need_quiz}")
