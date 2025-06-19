@@ -231,13 +231,14 @@ body {
 .video-container {
     position: relative;
     width: 100%;
-    max-width: 600px; /* Wider container */
+    max-width: 700px; /* Wider container for better viewing */
     height: 0;
-    padding-bottom: 55%; /* Increased height while maintaining responsive width */
+    padding-bottom: 56.25%; /* Perfect 16:9 aspect ratio (9/16 = 0.5625) */
     border-radius: var(--border-radius);
     overflow: hidden;
     background: #000;
-    margin: 0 auto;
+    margin: 0 auto var(--spacing-lg) auto; /* Added bottom margin for better spacing */
+    box-shadow: var(--shadow-1); /* Subtle shadow for depth */
 }
 
 .youtube-embed {
@@ -907,7 +908,9 @@ body {
     }
     
     .video-container {
-        height: 300px !important;
+        max-width: 100% !important;
+        padding-bottom: 56.25% !important; /* Maintain 16:9 aspect ratio on mobile */
+        margin: 0 auto var(--spacing-md) auto !important;
     }
 }
 
