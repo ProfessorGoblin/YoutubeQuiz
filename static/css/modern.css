@@ -239,6 +239,8 @@ body {
     background: #000;
     margin: 0 auto var(--spacing-md) auto; /* Reduced bottom margin for tighter spacing */
     box-shadow: var(--shadow-1); /* Subtle shadow for depth */
+    border: none !important; /* Remove any borders */
+    outline: none !important; /* Remove focus outlines */
 }
 
 .youtube-embed {
@@ -247,8 +249,19 @@ body {
     left: 0;
     width: 100%;
     height: 100%;
-    border: none;
+    border: none !important;
+    outline: none !important;
     border-radius: var(--border-radius);
+}
+
+/* Remove any red borders from form validation or focus states */
+.video-container iframe,
+.video-container iframe:focus,
+.video-container iframe:active,
+.video-container iframe:hover {
+    border: none !important;
+    outline: none !important;
+    box-shadow: none !important;
 }
 
 .video-placeholder {
