@@ -35,7 +35,7 @@ def test_gemini_api():
             f"https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash-exp:generateContent?key={api_key}",
             json=request_body,
             headers={"Content-Type": "application/json"},
-            timeout=30
+            timeout=120
         )
         
         elapsed = time.time() - start_time
