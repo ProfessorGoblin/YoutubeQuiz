@@ -21,30 +21,21 @@ class LearningGenerator:
     def generate_learning_content(self, youtube_url: str) -> Optional[Dict]:
         """Generate comprehensive learning content from YouTube video"""
         try:
-            # Get video info and transcript
+            # Get video info for metadata
             video_info = self.youtube_processor.get_video_info(youtube_url)
-            transcript = self.youtube_processor.get_transcript(youtube_url)
 
             if not video_info:
                 logging.error("Could not extract video information")
                 return None
-
-            if not transcript:
-                logging.error(f"No transcript available for {youtube_url}. Cannot generate learning content without transcript.")
-                return None
             
-            # Generate learning content using Gemini with transcript only
-            learning_data = self._generate_with_gemini(transcript, video_info)
+            # Generate learning content using Gemini's direct video analysis
+            learning_data = self._generate_with_direct_analysis(youtube_url, video_info)
 
             if learning_data:
-                # Add video info and transcript metadata
+                # Add video info metadata
                 learning_data['video_info'] = video_info
-                if transcript:
-                    learning_data['transcript_length'] = len(transcript)
-                    learning_data['token_count'] = len(transcript.split())
-                else:
-                    learning_data['transcript_length'] = 0
-                    learning_data['token_count'] = 0
+                learning_data['transcript_length'] = 0  # Not using transcript anymore
+                learning_data['token_count'] = 0  # Will be calculated based on video analysis
 
             return learning_data
 

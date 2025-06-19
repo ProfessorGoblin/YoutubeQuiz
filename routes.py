@@ -143,20 +143,8 @@ def generate_quiz():
             flash(str(e), 'error')
             return redirect(url_for('index'))
         
-        # Check for transcript availability first - required for reliable content generation
-        transcript = processor.get_transcript(youtube_url)
-        if not transcript:
-            flash('This video does not have a transcript available. Please try a different video with captions enabled.', 'error')
-            return redirect(url_for('index'))
-        
-        # Generate questions using transcript-based approach only
-        if processing_mode == 'transcript':
-            questions = quiz_gen.generate_from_transcript(transcript, difficulty_level)
-        elif processing_mode == 'enhanced_direct':
-            questions = quiz_gen.generate_from_transcript(transcript, difficulty_level, youtube_url)
-        else:
-            # Default to transcript-based generation
-            questions = quiz_gen.generate_from_transcript(transcript, difficulty_level, youtube_url)
+        # Generate questions using Gemini's direct video analysis
+        questions = quiz_gen.generate_enhanced_direct(youtube_url, difficulty_level)
         
         if not questions:
             flash('Could not generate quiz questions', 'error')
