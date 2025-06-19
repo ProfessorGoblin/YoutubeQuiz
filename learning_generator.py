@@ -78,9 +78,9 @@ List 3–5 actionable objectives for the learner, starting with strong verbs (e.
 
 📘 DETAILED LEARNING CONTENT
 
-Generate comprehensive, structured content that thoroughly covers the video material and enriches it with practical context and examples. Cover the video thorroughly. No restraints as learning for the user is paramount. Use the following guidelines:
+Generate comprehensive, structured content that thoroughly covers the video material and enriches it with practical context and examples. Cover the video thoroughly. No restraints on number of items. as learning for the user is paramount. Use the following guidelines:
 
-Core Concepts: Clearly identify and briefly explain each key idea or principle covered in the video.
+Core Concepts: Clearly identify and explain each key idea or principle covered in the video.
 
 How It Works: Break down any processes, mechanisms, or frameworks described.
 

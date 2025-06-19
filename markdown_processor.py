@@ -40,6 +40,25 @@ def clean_markdown_content(content: str) -> str:
     content = re.sub(r'###\s*🛠️\s*APPLY & REFLECT', '## Apply & Reflect', content)
     content = re.sub(r'###\s*🔗\s*FURTHER LEARNING', '## Further Learning', content)
     
+    # Remove standalone asterisks that appear as bullet points
+    content = re.sub(r'^\s*\*\s+', '• ', content, flags=re.MULTILINE)
+    content = re.sub(r'(\n\s*)\*\s+', r'\1• ', content)
+    
+    # Remove asterisks at the beginning of lines that create unwanted emphasis
+    content = re.sub(r'^\s*\*\s*([A-Z][^:]*:)', r'**\1**', content, flags=re.MULTILINE)
+    content = re.sub(r'^\s*\*\s*([^*\n]+)$', r'• \1', content, flags=re.MULTILINE)
+    
+    # Clean up bullet points with asterisks
+    content = re.sub(r'-\s*\*\s*([^*]+)', r'- \1', content)
+    content = re.sub(r'•\s*\*\s*([^*]+)', r'• \1', content)
+    
+    # Fix bold formatting by removing unnecessary asterisks
+    content = re.sub(r'\*\s*\*\*([^*]+)\*\*', r'**\1**', content)
+    content = re.sub(r'\*\*\*([^*]+)\*\*\*', r'**\1**', content)
+    
+    # Remove asterisks that appear before section titles
+    content = re.sub(r'^\s*\*\s*([A-Z][^:]*:)\s*$', r'**\1**', content, flags=re.MULTILINE)
+    
     # Clean up excessive hashtags and dashes
     content = re.sub(r'#{4,}', '###', content)
     content = re.sub(r'-{4,}', '\n---\n', content)
@@ -63,5 +82,9 @@ def clean_markdown_content(content: str) -> str:
     
     # Final cleanup of empty lines
     content = re.sub(r'\n\s*\n\s*\n', '\n\n', content)
+    
+    # Final asterisk cleanup - remove any remaining standalone asterisks
+    content = re.sub(r'^\s*\*\s*$', '', content, flags=re.MULTILINE)
+    content = re.sub(r'\n\s*\*\s*\n', '\n\n', content)
     
     return content.strip()
