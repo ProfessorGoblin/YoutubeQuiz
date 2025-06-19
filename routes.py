@@ -133,13 +133,8 @@ def generate_quiz():
             flash(str(e), 'error')
             return redirect(url_for('index'))
         
-        # Use transcript-based generation (more reliable)
-        logging.info(f"Using transcript-based generation for {youtube_url}")
-        transcript = processor.get_transcript(youtube_url)
-        if not transcript:
-            logging.error(f"Failed to fetch transcript for {youtube_url}")
-            flash('Failed to fetch transcript. Have logged the error to correct. Try using a shorter video or "Choose for me" option for demo.', 'error')
-            return redirect(url_for('index'))
+        # Skip transcript validation completely - let content generation handle it
+        logging.info(f"Creating session for {youtube_url} - transcript validation deferred to generation phase")
         
         # Always create a completely fresh session - no reuse to prevent contamination
         content_session = ContentSession()
@@ -150,18 +145,7 @@ def generate_quiz():
         content_session.quiz_generated = False
         content_session.learning_generated = False
         
-        # Clean up any previous failed sessions for this URL to prevent contamination
-        try:
-            failed_sessions = ContentSession.query.filter_by(youtube_url=youtube_url).filter(
-                ContentSession.quiz_generated == False,
-                ContentSession.learning_generated == False
-            ).all()
-            for session in failed_sessions:
-                db.session.delete(session)
-            if failed_sessions:
-                logging.info(f"Cleaned up {len(failed_sessions)} failed sessions for {youtube_url}")
-        except Exception as e:
-            logging.warning(f"Failed to clean up old sessions: {e}")
+        # No session cleanup or caching - completely fresh approach every time
         
         db.session.add(content_session)
         db.session.commit()
@@ -233,25 +217,7 @@ def quiz(session_id):
             need_learning = not content_session.learning_generated
             need_quiz = not content_session.quiz_generated
             
-            # Only check transcript if we need to generate new content
-            if need_learning or need_quiz:
-                try:
-                    processor = YouTubeProcessor()
-                    transcript = processor.get_transcript(content_session.youtube_url)
-                    
-                    # For videos without transcripts, don't proceed with generation
-                    if not transcript:
-                        logging.error(f"No transcript available for {content_session.youtube_url}. Cannot generate reliable content without transcript.")
-                        flash("Looks like this video doesn't have captions/transcript available yet. Working on adding support for more video types! For now, try another video or hit 'Choose for me' to see how it works.", 'error')
-                        return redirect(url_for('index'))
-                except Exception as e:
-                    logging.error(f"Production error checking transcript for {content_session.youtube_url}: {e}")
-                    # In production, if transcript check fails but content exists, continue
-                    if content_session.quiz_generated and content_session.learning_generated:
-                        logging.info("Content already exists, bypassing transcript check error")
-                    else:
-                        flash("Temporary issue accessing video content. Please try again or use 'Choose for me' option.", 'error')
-                        return redirect(url_for('index'))
+            # Skip all transcript validation - generators will handle this internally
             
             if need_learning or need_quiz:
                 logging.info(f"Generating content in parallel - Learning: {need_learning}, Quiz: {need_quiz}")
