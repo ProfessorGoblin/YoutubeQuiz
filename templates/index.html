@@ -292,10 +292,10 @@ function submitForm(mode) {
     
     if (mode === 'learn') {
         learnBtn.classList.add('processing');
-        learnBtn.querySelector('.cta-text').textContent = 'Processing...';
+        learnBtn.querySelector('.cta-text').textContent = 'Generating...';
     } else if (mode === 'quiz') {
         quizBtn.classList.add('processing');
-        quizBtn.querySelector('.cta-text').textContent = 'Starting...';
+        quizBtn.querySelector('.cta-text').textContent = 'Generating...';
     }
     
     // Create a new form for submission
