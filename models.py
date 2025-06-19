@@ -1,6 +1,8 @@
 from app import db
 from datetime import datetime
 import json
+import hashlib
+import base64
 
 class ContentSession(db.Model):
     """Unified session model that stores both quiz and learning content"""
@@ -117,6 +119,26 @@ class ContentSession(db.Model):
             "transcript_chars": self.transcript_chars,
             "time_coverage": time_coverage
         }
+    
+    def get_url_hash(self):
+        """Generate a user-friendly hash for URL display"""
+        # Create hash from session ID and YouTube URL for uniqueness
+        hash_input = f"{self.id}:{self.youtube_url}:{self.created_at.isoformat()}"
+        hash_bytes = hashlib.sha256(hash_input.encode()).digest()
+        # Use base64 URL-safe encoding and take first 8 characters
+        url_hash = base64.urlsafe_b64encode(hash_bytes).decode()[:8]
+        return url_hash
+    
+    @classmethod
+    def get_by_hash(cls, url_hash):
+        """Find session by URL hash"""
+        # Since we need to check all sessions to find the matching hash
+        # This is not the most efficient but works for the current scale
+        sessions = cls.query.all()
+        for session in sessions:
+            if session.get_url_hash() == url_hash:
+                return session
+        return None
 
 class QuizSession(db.Model):
     id = db.Column(db.Integer, primary_key=True)

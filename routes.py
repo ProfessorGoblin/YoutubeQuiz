@@ -32,6 +32,16 @@ def get_learning_generator():
             raise RuntimeError("Learning content generation service is currently unavailable. Please check system dependencies.")
     return _learning_generator
 
+def resolve_session_identifier(identifier):
+    """Resolve hash or integer ID to ContentSession object"""
+    # Try to parse as integer first (for internal use)
+    try:
+        session_id = int(identifier)
+        return ContentSession.query.get(session_id)
+    except (ValueError, TypeError):
+        # If not integer, treat as hash
+        return ContentSession.get_by_hash(identifier)
+
 @app.route('/')
 def index():
     """Main page with YouTube URL input and options"""
@@ -577,11 +587,23 @@ def learn(session_id):
         return redirect(url_for('index'))
 
 @app.route('/content/quiz/<int:session_id>')
-@app.route('/content/quiz/<int:session_id>/<difficulty>')
+@app.route('/content/quiz/<session_id>/<difficulty>')
 def content_quiz(session_id, difficulty=None):
     """Display quiz using unified content session with optional difficulty switching"""
     try:
-        content_session = ContentSession.query.get_or_404(session_id)
+        # Resolve session identifier (hash or integer)
+        content_session = resolve_session_identifier(session_id)
+        if not content_session:
+            flash('Quiz session not found', 'error')
+            return redirect(url_for('index'))
+        
+        # If user accessed with integer ID, redirect to hash-based URL
+        try:
+            int(session_id)  # If this succeeds, it's an integer ID
+            hash_url = url_for('content_quiz', session_id=content_session.get_url_hash(), difficulty=difficulty)
+            return redirect(hash_url)
+        except ValueError:
+            pass  # It's already a hash, continue normally
         
         # If difficulty is specified and different from current, update the session
         if difficulty and difficulty.lower() != content_session.difficulty_level.lower():
