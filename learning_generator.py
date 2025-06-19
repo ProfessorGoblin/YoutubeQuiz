@@ -58,8 +58,19 @@ class LearningGenerator:
         try:
             logging.info("Using direct video analysis for learning content generation")
             
-            # Prepare prompt for direct video analysis
+            # Extract video ID for validation
+            video_id = youtube_url.split('v=')[-1][:11] if 'v=' in youtube_url else 'Unknown'
+            
+            # Prepare prompt with strict video validation
             prompt = f"""
+CRITICAL VALIDATION: You must analyze ONLY this specific YouTube video.
+
+TARGET VIDEO URL: {youtube_url}
+TARGET VIDEO ID: {video_id}
+TARGET VIDEO TITLE: {video_info.get('title', 'Unknown')}
+
+VALIDATION REQUIREMENT: Before generating any content, you must confirm you are analyzing the correct video by referencing specific elements from this exact video URL.
+
 You are an expert educator analyzing this YouTube video directly to create comprehensive learning content.
 
 Please analyze this YouTube video and generate structured, user-facing learning content with *all* of the following sections, in order below. Do not use tables in output since UI cant render tables:
@@ -88,8 +99,7 @@ List the most important points or insights from the video that learners should r
 
 Provide supplementary information, context, or related concepts that enhance understanding of the video content.
 
-Video URL: {youtube_url}
-Video Title: {video_info.get('title', 'Unknown')}
+REMINDER: Generate content ONLY for video URL: {youtube_url}
 """
 
             logging.info(f"Direct video analysis prompt: {len(prompt)} chars")

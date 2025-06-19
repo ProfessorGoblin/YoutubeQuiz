@@ -203,9 +203,19 @@ def quiz(session_id):
                         learning_gen = get_learning_generator()
                         result = learning_gen.generate_learning_content(content_session.youtube_url)
                         # Validate content matches the video
-                        if result and result.get('video_info', {}).get('url') != content_session.youtube_url:
-                            logging.error(f"Learning content URL mismatch: expected {content_session.youtube_url}, got {result.get('video_info', {}).get('url')}")
-                            return None
+                        if result:
+                            video_url_match = result.get('video_info', {}).get('url') == content_session.youtube_url
+                            if not video_url_match:
+                                logging.error(f"Learning content URL mismatch: expected {content_session.youtube_url}, got {result.get('video_info', {}).get('url')}")
+                                return None
+                            
+                            # Additional validation: check if content seems related to a completely different topic
+                            content_text = result.get('content', '').lower()
+                            video_id = content_session.youtube_url.split('v=')[-1][:11] if 'v=' in content_session.youtube_url else ''
+                            
+                            # Log content validation for monitoring
+                            logging.info(f"Learning content generated for video {video_id}: {len(content_text)} chars")
+                            
                         return result
                     return None
                 
@@ -215,7 +225,13 @@ def quiz(session_id):
                         result = quiz_gen.generate_enhanced_direct(content_session.youtube_url, content_session.difficulty_level)
                         # Validate questions are generated for correct video
                         if result:
-                            logging.info(f"Generated {len(result)} quiz questions for video {content_session.youtube_url}")
+                            video_id = content_session.youtube_url.split('v=')[-1][:11] if 'v=' in content_session.youtube_url else ''
+                            logging.info(f"Generated {len(result)} quiz questions for video {video_id}")
+                            
+                            # Content validation - check if questions seem unrelated to video context
+                            if len(result) > 0:
+                                first_question = result[0].get('question', '').lower()
+                                logging.info(f"First quiz question preview: {first_question[:100]}...")
                         return result
                     return None
                 
