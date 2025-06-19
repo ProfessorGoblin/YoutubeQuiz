@@ -88,6 +88,9 @@ The application is configured for cloud deployment with:
 
 ```
 Changelog:
+- June 19, 2025. CRITICAL FIX: Resolved Google Generative AI library dependency error that caused content generation failures for Ed Sheeran and other videos
+- June 19, 2025. LIBRARY ENVIRONMENT: Added comprehensive library environment setup to both quiz_generator.py and learning_generator.py using ctypes.CDLL for libstdc++.so.6 compatibility
+- June 19, 2025. VERIFIED: Ed Sheeran "Perfect" video (2Vv-BfVoq4g) now successfully generates both quiz and learning content after library fix
 - June 19, 2025. ERROR MESSAGE IMPROVED: Updated transcript unavailable error to be more encouraging and user-friendly with "Choose for me" suggestion
 - June 19, 2025. LOADING SCREENS UNIFIED: Added loading screen for quiz generation to match learning content experience with animated progress
 - June 19, 2025. ERROR HANDLING IMPROVED: Added helpful error messages for transcript failures suggesting shorter videos or "Choose for me" demo option
