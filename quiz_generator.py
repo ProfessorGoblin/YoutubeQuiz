@@ -158,27 +158,25 @@ class QuizGenerator:
     def generate_enhanced_direct(self, youtube_url: str,
                                  difficulty: str) -> Optional[List[Dict]]:
         """
-        Generate quiz using Gemini's video transcription then quiz generation.
+        Generate quiz using YouTube transcript API (reverted to June 18th approach).
         """
         try:
-            # Step 1: Get transcription from Gemini video analysis
-            transcript = self._get_transcript_from_gemini(youtube_url)
+            # Use YouTube transcript API directly - stable and reliable
+            from youtube_processor import YouTubeProcessor
+            processor = YouTubeProcessor()
+            transcript = processor.get_transcript(youtube_url)
+            
             if not transcript:
-                logging.error(f"Could not get transcript from Gemini for {youtube_url}")
+                logging.error(f"Could not get transcript from YouTube API for {youtube_url}")
                 return None
             
-            # Step 2: Generate quiz from the transcript
-            logging.info(f"Generating quiz from Gemini transcript for {youtube_url}")
+            # Generate quiz from the transcript
+            logging.info(f"Generating quiz from YouTube transcript for {youtube_url}")
             return self.generate_from_transcript(transcript, difficulty, youtube_url)
             
         except Exception as e:
             error_message = str(e)
             logging.error(f"Error in generate_enhanced_direct: {error_message}")
-            
-            # Check for API limit errors and re-raise them
-            if "API limit hit" in error_message:
-                raise e
-            
             return None
 
     def _get_transcript_from_gemini(self, youtube_url: str) -> Optional[str]:

@@ -115,7 +115,7 @@ def generate_quiz():
             return redirect(url_for('index'))
         
         # Only cache the specific "Choose for me" video to prevent repeated API calls
-        is_cached_video = youtube_url == "https://www.youtube.com/watch?v=dQw4w9WgXcQ"
+        is_cached_video = youtube_url == "https://www.youtube.com/watch?v=CQywdSdi5iA&pp=ygUJYW50aHJvcGlj"
         
         if is_cached_video:
             # Check for cached content for this specific video
@@ -777,7 +777,14 @@ def api_generate_quiz(session_id, difficulty):
             if not content_session.has_quiz_for_difficulty(difficulty.lower()):
                 logging.info(f"Generating quiz for session {session_id}, difficulty: {difficulty}")
                 quiz_gen = get_quiz_generator()
-                questions = quiz_gen.generate_enhanced_direct(content_session.youtube_url, difficulty.lower())
+                
+                # Use transcript-based generation (reverted to June 18th approach)
+                processor = YouTubeProcessor()
+                transcript = processor.get_transcript(content_session.youtube_url)
+                if not transcript:
+                    return jsonify({'error': 'Could not extract transcript from video'}), 500
+                
+                questions = quiz_gen.generate_from_transcript(transcript, difficulty.lower(), content_session.youtube_url)
                 
                 if questions:
                     content_session.set_questions(questions, difficulty.lower())

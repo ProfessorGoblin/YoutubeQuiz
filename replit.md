@@ -88,9 +88,9 @@ The application is configured for cloud deployment with:
 
 ```
 Changelog:
-- June 19, 2025. TRANSCRIPT ONLY APPROACH: Simplified to use YouTube transcript API exclusively with gemini-1.5-flash for reliable processing
-- June 19, 2025. TIMEOUT RESOLUTION: Removed direct video analysis to prevent worker timeouts, focusing on stable transcript-based generation
-- June 19, 2025. BUTTON FIX: Fixed "Choose for me" button with proper event listeners and switched to shorter test video (dQw4w9WgXcQ)
+- June 19, 2025. REVERTED TO JUNE 18TH: Completely removed problematic Gemini video analysis, using only YouTube transcript API + gemini-1.5-flash text generation
+- June 19, 2025. API ENDPOINTS FIXED: Updated all quiz generation endpoints to use transcript-only approach, eliminating worker timeouts
+- June 19, 2025. VIDEO UPDATE: Updated "Choose for me" button to use CQywdSdi5iA (anthropic video) and cleared old cache
 - June 19, 2025. VIDEO ANALYSIS OPTIMIZED: Successfully implemented direct video analysis using gemini-2.0-flash-lite with 5-8 second processing for short videos
 - June 19, 2025. TRANSCRIPT ONLY: Removed all direct video analysis fallbacks, system now requires transcripts for reliable content generation
 - June 19, 2025. CHOOSE FOR ME: Updated cached video to dQw4w9WgXcQ (short video) and changed button text from "Choose random" to "Choose for me"
