@@ -151,32 +151,21 @@ def generate_quiz():
             flash('Failed to fetch transcript. Have logged the error to correct. Try using a shorter video or "Choose for me" option for demo.', 'error')
             return redirect(url_for('index'))
         
-        questions = quiz_gen.generate_from_transcript(transcript, difficulty_level, youtube_url)
-        
-        if not questions:
-            flash('Could not generate quiz questions from transcript.', 'error')
-            return redirect(url_for('index'))
-        
-        # Always create fresh session except for random videos
+        # Create session first, then redirect to loading screen
         content_session = ContentSession()
         content_session.youtube_url = youtube_url
         content_session.video_title = video_info.get('title', f'YouTube Video {video_info.get("id", "")}')
         content_session.processing_mode = processing_mode
         content_session.difficulty_level = difficulty_level
-        
-        # Store quiz questions
-        content_session.set_questions(questions, difficulty_level)
-        content_session.quiz_generated = True
+        content_session.quiz_generated = False
         content_session.learning_generated = False
         
         db.session.add(content_session)
-        logging.info(f"Creating fresh ContentSession for {youtube_url}")
-        
         db.session.commit()
-        logging.info(f"Saved ContentSession {content_session.id} for {youtube_url} with {len(questions)} questions")
+        logging.info(f"Created ContentSession {content_session.id} for {youtube_url}, redirecting to loading screen")
         
-        # Redirect to quiz display
-        return redirect(url_for('quiz', session_id=content_session.id))
+        # Redirect to loading screen for quiz generation
+        return redirect(url_for('loading_quiz', session_id=content_session.id))
         
     except Exception as e:
         logging.error(f"Error generating quiz: {str(e)}")
@@ -514,7 +503,7 @@ def results(result_id):
 @app.route('/loading/quiz/<int:session_id>')
 def loading_quiz(session_id):
     """Show loading screen while generating quiz content"""
-    session = QuizSession.query.get_or_404(session_id)
+    session = ContentSession.query.get_or_404(session_id)
     return render_template('loading_simple.html', session=session, content_type='quiz')
 
 @app.route('/loading/learning/<int:session_id>')
@@ -525,24 +514,71 @@ def loading_learning(session_id):
 
 @app.route('/check-status/quiz/<int:session_id>')
 def check_quiz_status(session_id):
-    """Check if quiz generation is complete"""
+    """Check if quiz generation is complete, generate if needed"""
     try:
-        quiz_session = QuizSession.query.get_or_404(session_id)
+        content_session = ContentSession.query.get(session_id)
         
-        if quiz_session.questions_json:
-            logging.info(f"Quiz session {session_id} is complete, redirecting")
+        if not content_session:
+            return jsonify({'complete': False, 'error': True, 'message': 'Session not found'})
+        
+        if content_session.quiz_generated:
             return jsonify({
                 'complete': True,
-                'redirect_url': url_for('quiz', session_id=session_id) + '?mode=quiz'
+                'redirect_url': url_for('quiz', session_id=session_id)
             })
         else:
-            # Check if session has been trying for too long (older than 5 minutes)
-            from datetime import datetime, timedelta
-            if quiz_session.created_at < datetime.utcnow() - timedelta(minutes=5):
-                logging.warning(f"Quiz session {session_id} timed out, marking as failed")
-                return jsonify({'complete': False, 'error': True, 'timeout': True})
-            else:
-                return jsonify({'complete': False})
+            # Generate quiz content in the background
+            try:
+                logging.info(f"Starting quiz generation for session {session_id}")
+                
+                # Get transcript using YouTube processor
+                processor = YouTubeProcessor()
+                transcript = processor.get_transcript(content_session.youtube_url)
+                if not transcript:
+                    logging.error(f"Failed to fetch transcript for {content_session.youtube_url}")
+                    return jsonify({'complete': False, 'error': True, 'message': 'Failed to fetch transcript. Have logged the error to correct. Try using a shorter video or "Choose for me" option for demo.'})
+                
+                quiz_gen = get_quiz_generator()
+                questions = quiz_gen.generate_from_transcript(transcript, content_session.difficulty_level, content_session.youtube_url)
+                
+                if questions:
+                    logging.info(f"Quiz generated successfully for session {session_id}")
+                    content_session.set_questions(questions, content_session.difficulty_level)
+                    content_session.quiz_generated = True
+                    
+                    # Store coverage information if available
+                    if transcript and hasattr(processor, 'last_transcript_chars'):
+                        content_session.transcript_chars = processor.last_transcript_chars
+                        content_session.transcript_duration = getattr(processor, 'last_transcript_duration', None)
+                        content_session.video_duration = getattr(processor, 'last_video_duration', None)
+                        content_session.quiz_chars_used = min(100000, len(transcript))
+                    
+                    db.session.commit()
+                    logging.info(f"Quiz questions generated and saved for session {session_id}")
+                    
+                    return jsonify({
+                        'complete': True,
+                        'redirect_url': url_for('quiz', session_id=session_id)
+                    })
+                else:
+                    logging.error(f"Quiz generation failed for session {session_id} - no questions returned")
+                    # Mark as failed to prevent infinite retries
+                    content_session.quiz_generated = True  # Mark as processed even if failed
+                    db.session.commit()
+                    return jsonify({'complete': False, 'error': True, 'message': 'Quiz generation failed'})
+                    
+            except Exception as gen_error:
+                error_message = str(gen_error)
+                logging.error(f"Exception during quiz generation for session {session_id}: {error_message}")
+                
+                # Check for API limit errors and provide specific message
+                if "API limit hit" in error_message:
+                    return jsonify({'complete': False, 'error': True, 'message': error_message})
+                
+                # Mark as failed to prevent infinite retries
+                content_session.quiz_generated = True
+                db.session.commit()
+                return jsonify({'complete': False, 'error': True, 'message': 'Generation error occurred'})
             
     except Exception as e:
         logging.error(f"Error checking quiz status: {str(e)}")
