@@ -158,38 +158,28 @@ class QuizGenerator:
     def generate_enhanced_direct(self, youtube_url: str,
                                  difficulty: str) -> Optional[List[Dict]]:
         """
-        Generate quiz using Gemini's direct video analysis capability.
+        Generate quiz using transcript only - requires transcript for reliable content generation.
         """
-        question_count = self._get_question_count(difficulty)
+        try:
+            from youtube_processor import YouTubeProcessor
+            processor = YouTubeProcessor()
+            transcript = processor.get_transcript(youtube_url)
 
-        prompt = f"""
-        Analyze this YouTube video: {youtube_url}
-
-        Generate EXACTLY {question_count} quiz questions at the **{difficulty}** level based on the video content.
-
-        **DIFFICULTY-SPECIFIC REQUIREMENTS:**
-        * **Easy (Remember/Understand):** Questions testing recall of definitions and facts from the content.
-        * **Medium (Apply/Analyze):** Questions requiring connection of concepts or inference from the content.
-        * **Hard (Evaluate/Create):** Questions challenging the user to analyze arguments or evaluate evidence.
-        * **Advanced (Expert-level Synthesis):** Questions requiring synthesis of information to address complex scenarios.
-
-        **OUTPUT FORMAT:**
-        Return ONLY a valid JSON object:
-
-        {{
-            "questions": [
-                {{
-                    "question": "A clear and specific question about the video content",
-                    "options": {{ "A": "Option A", "B": "Option B", "C": "Option C", "D": "Option D" }},
-                    "correct_answer": "A",
-                    "explanation": "A detailed explanation based on the video content"
-                }}
-            ]
-        }}
-        """
-
-        logging.info(f"Calling Gemini API for direct video analysis of {youtube_url}")
-        return self._generate_quiz_with_video(prompt, youtube_url)
+            if not transcript:
+                logging.error(f"No transcript available for {youtube_url}. Cannot generate quiz without transcript.")
+                return None
+                
+            logging.info(f"Transcript found for {youtube_url}. Generating quiz from text.")
+            return self.generate_from_transcript(transcript, difficulty, youtube_url)
+        except Exception as e:
+            error_message = str(e)
+            logging.error(f"An error occurred in generate_enhanced_direct: {error_message}")
+            
+            # Check for API limit errors and re-raise them
+            if "API limit hit" in error_message:
+                raise e
+            
+            return None
 
     def _generate_quiz_with_video(self, prompt: str,
                                   youtube_url: str) -> Optional[List[Dict]]:
@@ -198,8 +188,33 @@ class QuizGenerator:
             import concurrent.futures
             
             def api_call():
-                # Use Gemini's video analysis with YouTube URL
-                return self.model.generate_content([prompt, youtube_url])
+                # Use enhanced text-based analysis with video metadata
+                from youtube_processor import YouTubeProcessor
+                processor = YouTubeProcessor()
+                
+                # Get video info and transcript
+                video_info = processor.get_video_info(youtube_url)
+                transcript = processor.get_transcript(youtube_url)
+                
+                if not transcript:
+                    raise Exception("No transcript available for this video")
+                
+                # Enhanced prompt with transcript content
+                title = video_info.get('title', 'Unknown') if video_info else 'Unknown'
+                description = video_info.get('description', 'No description')[:500] if video_info else 'No description'
+                
+                enhanced_prompt = f"""
+{prompt}
+
+**VIDEO CONTENT:**
+Title: {title}
+Description: {description}
+Transcript: {transcript[:10000]}
+
+Generate quiz questions based on this actual video content.
+"""
+                
+                return self.model.generate_content(enhanced_prompt)
             
             # Use ThreadPoolExecutor with timeout for thread-safe timeout handling
             with concurrent.futures.ThreadPoolExecutor() as executor:

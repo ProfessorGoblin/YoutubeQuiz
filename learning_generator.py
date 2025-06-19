@@ -27,15 +27,18 @@ class LearningGenerator:
             if not video_info:
                 logging.error("Could not extract video information")
                 return None
-            
+
             # Generate learning content using Gemini's direct video analysis
-            learning_data = self._generate_with_direct_analysis(youtube_url, video_info)
+            learning_data = self._generate_with_direct_analysis(
+                youtube_url, video_info)
 
             if learning_data:
                 # Add video info metadata
                 learning_data['video_info'] = video_info
-                learning_data['transcript_length'] = 0  # Not using transcript anymore
-                learning_data['token_count'] = 0  # Will be calculated based on video analysis
+                learning_data[
+                    'transcript_length'] = 0  # Not using transcript anymore
+                learning_data[
+                    'token_count'] = 0  # Will be calculated based on video analysis
 
             return learning_data
 
@@ -43,14 +46,17 @@ class LearningGenerator:
             logging.error(f"Error in generate_learning_content: {str(e)}")
             return None
 
-    def _generate_with_direct_analysis(self, youtube_url: str, video_info: Dict) -> Optional[Dict]:
+    def _generate_with_direct_analysis(self, youtube_url: str,
+                                       video_info: Dict) -> Optional[Dict]:
         """Generate learning content using direct video analysis when transcript unavailable"""
         try:
-            logging.info("Using direct video analysis for learning content generation")
-            
+            logging.info(
+                "Using direct video analysis for learning content generation")
+
             # Extract video ID for validation
-            video_id = youtube_url.split('v=')[-1][:11] if 'v=' in youtube_url else 'Unknown'
-            
+            video_id = youtube_url.split(
+                'v=')[-1][:11] if 'v=' in youtube_url else 'Unknown'
+
             # Prepare prompt with strict video validation
             prompt = f"""
 CRITICAL VALIDATION: You must analyze ONLY this specific YouTube video.
@@ -59,7 +65,7 @@ TARGET VIDEO URL: {youtube_url}
 TARGET VIDEO ID: {video_id}
 TARGET VIDEO TITLE: {video_info.get('title', 'Unknown')}
 
-VALIDATION REQUIREMENT: Before generating any content, you must confirm you are analyzing the correct video by referencing specific elements from this exact video URL.
+VALIDATION REQUIREMENT: Before generating any content, you must confirm you are analyzing the correct video by referencing specific elements from this exact video URL. But dont share validation results.
 
 You are an expert educator analyzing this YouTube video directly to create comprehensive learning content.
 
@@ -79,7 +85,7 @@ List 3–5 actionable objectives for the learner, starting with strong verbs (e.
 
 📘 DETAILED LEARNING CONTENT
 
-Break down the video content into digestible sections with clear headings and explanations. Focus on key concepts, examples, and practical applications.
+Break down the video content into sections with clear headings and explanations. Focus on key concepts, examples, and practical applications.
 
 🔗 KEY TAKEAWAYS
 
@@ -93,21 +99,42 @@ REMINDER: Generate content ONLY for video URL: {youtube_url}
 """
 
             logging.info(f"Direct video analysis prompt: {len(prompt)} chars")
-            
+
             # Generate content using Gemini with video URL for direct analysis
             # Use the video file object for direct analysis
             import requests
+
+            # Use enhanced analysis with transcript content
+            from youtube_processor import YouTubeProcessor
+            processor = YouTubeProcessor()
             
-            # Use Gemini's direct video analysis capability
-            response = self.model.generate_content([prompt, youtube_url])
+            # Get transcript for content analysis
+            transcript = processor.get_transcript(youtube_url)
+            if not transcript:
+                raise Exception("No transcript available for this video")
             
+            # Enhanced prompt with actual video content
+            enhanced_prompt = f"""
+{prompt}
+
+**ACTUAL VIDEO CONTENT TO ANALYZE:**
+Title: {video_info.get('title', 'Unknown')}
+Transcript: {transcript[:15000]}  # Use substantial portion of transcript
+
+Based on this video's actual spoken content, generate comprehensive learning material.
+"""
+            
+            response = self.model.generate_content(enhanced_prompt)
+
             if response and response.text:
-                logging.info("Received response from Gemini API for direct analysis")
+                logging.info(
+                    "Received response from Gemini API for direct analysis")
                 return self._parse_learning_content(response.text)
             else:
-                logging.error("No response from Gemini API for direct analysis")
+                logging.error(
+                    "No response from Gemini API for direct analysis")
                 return None
-                
+
         except Exception as e:
             logging.error(f"Error in direct video analysis: {str(e)}")
             return None
@@ -198,7 +225,8 @@ Insight Title: One crisp, memorable sentence explanation.
 
             # Initialize structured data
             learning_data = {
-                'content': cleaned_content,  # Main content for template display
+                'content':
+                cleaned_content,  # Main content for template display
                 'raw_content': cleaned_content,  # Backup field
                 'title': 'Learning Content',
                 'learning_objectives': [],
@@ -219,7 +247,7 @@ Insight Title: One crisp, memorable sentence explanation.
                 line = line.strip()
                 if not line:
                     continue
-                    
+
                 # Identify section headers
                 if '🎯 LEARNING OBJECTIVES' in line or 'LEARNING OBJECTIVES' in line:
                     current_section = 'learning_objectives'
@@ -242,26 +270,35 @@ Insight Title: One crisp, memorable sentence explanation.
                 elif '📚 FURTHER LEARNING' in line or 'FURTHER LEARNING' in line:
                     current_section = 'further_learning'
                     current_content = []
-                elif current_section and line.startswith(('•', '-', '*', '1.', '2.', '3.', '4.', '5.')):
+                elif current_section and line.startswith(
+                    ('•', '-', '*', '1.', '2.', '3.', '4.', '5.')):
                     # Add bullet points to current section
                     clean_line = line.lstrip('•-*123456789. ')
                     if clean_line:
                         current_content.append(clean_line)
-                elif current_section and line and not line.startswith(('🎯', '📌', '🧠', '💡', '🔍', '🚀', '📚')):
+                elif current_section and line and not line.startswith(
+                    ('🎯', '📌', '🧠', '💡', '🔍', '🚀', '📚')):
                     # Add regular content lines
                     current_content.append(line)
-                
+
                 # Store section content when we hit a new section or end
                 if current_section and current_content:
                     if current_section == 'quick_summary':
-                        learning_data[current_section] = '\n'.join(current_content)
+                        learning_data[current_section] = '\n'.join(
+                            current_content)
                     else:
                         learning_data[current_section] = current_content.copy()
 
             # Debug the final structure
-            print(f"DEBUG: Final learning_data structure: {list(learning_data.keys())}")
-            print(f"DEBUG: Content length: {len(learning_data.get('content', ''))}")
-            print(f"DEBUG: Parsed sections - Objectives: {len(learning_data.get('learning_objectives', []))}, Concepts: {len(learning_data.get('core_concepts', []))}")
+            print(
+                f"DEBUG: Final learning_data structure: {list(learning_data.keys())}"
+            )
+            print(
+                f"DEBUG: Content length: {len(learning_data.get('content', ''))}"
+            )
+            print(
+                f"DEBUG: Parsed sections - Objectives: {len(learning_data.get('learning_objectives', []))}, Concepts: {len(learning_data.get('core_concepts', []))}"
+            )
 
             return learning_data
 
@@ -288,10 +325,10 @@ Insight Title: One crisp, memorable sentence explanation.
 
         # Remove standalone asterisks that appear before words in bullet points
         content = re.sub(r'•\s*\*([^*\n]+)', r'• \1', content)
-        
+
         # Remove asterisks from the middle of bullet point content
         content = re.sub(r'•\s*([^*\n]*?)\*\s*([^*\n]+)', r'• \1\2', content)
-        
+
         # Remove any remaining asterisks that appear after bullet points
         content = re.sub(r'(•[^•\n]*?)\*([^•\n]*)', r'\1\2', content)
 
