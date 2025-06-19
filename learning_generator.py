@@ -44,11 +44,12 @@ class LearningGenerator:
                 logging.error("Could not extract video information")
                 return None
 
-            # Step 1: Get transcript using YouTube transcript API
+            # Step 1: Get transcript using YouTube transcript API (with internal error handling)
             transcript = self.youtube_processor.get_transcript(youtube_url)
             if not transcript:
-                logging.error(f"Failed to fetch transcript for {youtube_url}")
-                return None
+                logging.info(f"No transcript available for {youtube_url}, attempting direct video analysis")
+                # Fall back to direct video analysis instead of failing
+                return self._generate_with_direct_analysis(youtube_url, video_info)
             
             # Step 2: Generate learning content from the transcript
             logging.info(f"Generating learning content from Gemini transcript for {youtube_url}")

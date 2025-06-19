@@ -562,14 +562,8 @@ def check_quiz_status(session_id):
                 
                 def generate_quiz_with_timeout():
                     # Get transcript using YouTube processor
-                    processor = YouTubeProcessor()
-                    transcript = processor.get_transcript(content_session.youtube_url)
-                    if not transcript:
-                        logging.error(f"Failed to fetch transcript for {content_session.youtube_url}")
-                        return None, 'Failed to fetch transcript. Have logged the error to correct. Try using a shorter video or "Choose for me" option for demo.'
-                    
                     quiz_gen = get_quiz_generator()
-                    questions = quiz_gen.generate_from_transcript(transcript, content_session.difficulty_level, content_session.youtube_url)
+                    questions = quiz_gen.generate_enhanced_direct(content_session.youtube_url, content_session.difficulty_level)
                     
                     if questions:
                         return questions, None
@@ -871,14 +865,8 @@ def api_generate_quiz(session_id, difficulty):
                 logging.info(f"Generating quiz for session {session_id}, difficulty: {difficulty}")
                 quiz_gen = get_quiz_generator()
                 
-                # Use transcript-based generation (reverted to June 18th approach)
-                processor = YouTubeProcessor()
-                transcript = processor.get_transcript(content_session.youtube_url)
-                if not transcript:
-                    logging.error(f"Failed to fetch transcript for {content_session.youtube_url}")
-                    return jsonify({'error': 'Failed to fetch transcript. Have logged the error to correct. Try using a shorter video or "Choose for me" option for demo.'}), 500
-                
-                questions = quiz_gen.generate_from_transcript(transcript, difficulty.lower(), content_session.youtube_url)
+                # Use direct generation without transcript validation
+                questions = quiz_gen.generate_enhanced_direct(content_session.youtube_url, difficulty.lower())
                 
                 if questions:
                     content_session.set_questions(questions, difficulty.lower())
