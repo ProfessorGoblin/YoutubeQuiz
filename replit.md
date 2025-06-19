@@ -89,7 +89,7 @@ The application is configured for cloud deployment with:
 ```
 Changelog:
 - June 19, 2025. HYBRID SYSTEM FIXED: Implemented proper fallback - direct video analysis for short videos, transcript API for long videos
-- June 19, 2025. MODEL UPDATE: Switched to gemini-2.0-flash for both quiz and learning content generation
+- June 19, 2025. MODEL STABILITY FIX: Switched to gemini-1.5-flash to resolve worker timeout issues with gemini-2.0-flash
 - June 19, 2025. BUTTON FIX: Fixed "Choose for me" button with proper event listeners and switched to shorter test video (dQw4w9WgXcQ)
 - June 19, 2025. VIDEO ANALYSIS OPTIMIZED: Successfully implemented direct video analysis using gemini-2.0-flash-lite with 5-8 second processing for short videos
 - June 19, 2025. TRANSCRIPT ONLY: Removed all direct video analysis fallbacks, system now requires transcripts for reliable content generation
