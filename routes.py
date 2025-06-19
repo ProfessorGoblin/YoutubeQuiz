@@ -221,13 +221,14 @@ def quiz(session_id):
             need_learning = not content_session.learning_generated or not content_session.learning_content_json
             need_quiz = not content_session.quiz_generated or not content_session.quiz_cache_json
             
+            transcript = None
             # Only regenerate if content is missing or invalid
             if need_learning or need_quiz:
                 processor = YouTubeProcessor()
                 transcript = processor.get_transcript(content_session.youtube_url)
             
             # For videos without transcripts, we can still use direct video analysis
-            if not transcript:
+            if need_learning or need_quiz and not transcript:
                 logging.info(f"No transcript available for {content_session.youtube_url}. Using direct video analysis instead.")
                 # Enhanced direct mode can work without transcripts
             
