@@ -216,10 +216,9 @@ Insight Title: One crisp, memorable sentence explanation.
                 f"DEBUG: Cleaned content preview: {repr(cleaned_content[:500])}"
             )
 
-            # Return structured data with content properly formatted
+            # Initialize structured data
             learning_data = {
-                'content':
-                cleaned_content,  # Main content for template display
+                'content': cleaned_content,  # Main content for template display
                 'raw_content': cleaned_content,  # Backup field
                 'title': 'Learning Content',
                 'learning_objectives': [],
@@ -231,16 +230,58 @@ Insight Title: One crisp, memorable sentence explanation.
                 'further_learning': []
             }
 
+            # Parse sections from content
+            lines = cleaned_content.split('\n')
+            current_section = None
+            current_content = []
+
+            for line in lines:
+                line = line.strip()
+                if not line:
+                    continue
+                    
+                # Identify section headers
+                if '🎯 LEARNING OBJECTIVES' in line or 'LEARNING OBJECTIVES' in line:
+                    current_section = 'learning_objectives'
+                    current_content = []
+                elif '📌 QUICK SUMMARY' in line or 'QUICK SUMMARY' in line:
+                    current_section = 'quick_summary'
+                    current_content = []
+                elif '🧠 CORE CONCEPTS' in line or 'CORE CONCEPTS' in line:
+                    current_section = 'core_concepts'
+                    current_content = []
+                elif '💡 KEY INSIGHTS' in line or 'KEY INSIGHTS' in line:
+                    current_section = 'key_insights'
+                    current_content = []
+                elif '🔍 CHECK YOUR UNDERSTANDING' in line or 'CHECK YOUR UNDERSTANDING' in line:
+                    current_section = 'check_understanding'
+                    current_content = []
+                elif '🚀 APPLY & REFLECT' in line or 'APPLY & REFLECT' in line:
+                    current_section = 'apply_reflect'
+                    current_content = []
+                elif '📚 FURTHER LEARNING' in line or 'FURTHER LEARNING' in line:
+                    current_section = 'further_learning'
+                    current_content = []
+                elif current_section and line.startswith(('•', '-', '*', '1.', '2.', '3.', '4.', '5.')):
+                    # Add bullet points to current section
+                    clean_line = line.lstrip('•-*123456789. ')
+                    if clean_line:
+                        current_content.append(clean_line)
+                elif current_section and line and not line.startswith(('🎯', '📌', '🧠', '💡', '🔍', '🚀', '📚')):
+                    # Add regular content lines
+                    current_content.append(line)
+                
+                # Store section content when we hit a new section or end
+                if current_section and current_content:
+                    if current_section == 'quick_summary':
+                        learning_data[current_section] = '\n'.join(current_content)
+                    else:
+                        learning_data[current_section] = current_content.copy()
+
             # Debug the final structure
-            print(
-                f"DEBUG: Final learning_data structure: {list(learning_data.keys())}"
-            )
-            print(
-                f"DEBUG: Content length: {len(learning_data.get('content', ''))}"
-            )
-            print(
-                f"DEBUG: Content preview: {repr(learning_data.get('content', '')[:200])}"
-            )
+            print(f"DEBUG: Final learning_data structure: {list(learning_data.keys())}")
+            print(f"DEBUG: Content length: {len(learning_data.get('content', ''))}")
+            print(f"DEBUG: Parsed sections - Objectives: {len(learning_data.get('learning_objectives', []))}, Concepts: {len(learning_data.get('core_concepts', []))}")
 
             return learning_data
 
