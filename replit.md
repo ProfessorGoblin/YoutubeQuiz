@@ -88,6 +88,8 @@ The application is configured for cloud deployment with:
 
 ```
 Changelog:
+- June 19, 2025. PRODUCTION FIX: Added 30-second timeout handling for Gemini API calls to prevent infinite hangs
+- June 19, 2025. Fixed production timeout issue with video "2hTuEYtHxB8" caused by hanging API calls
 - June 19, 2025. Added API limit error handling with "API limit hit. Please try after 10 minutes" message
 - June 19, 2025. CRITICAL FIX: Fixed video/content mismatch by implementing proper video title extraction
 - June 19, 2025. Added BeautifulSoup for YouTube metadata scraping to get actual video titles

@@ -170,20 +170,63 @@ class QuizGenerator:
                                   youtube_url: str) -> Optional[List[Dict]]:
         """Helper function to call the Gemini API with a YouTube URL."""
         try:
-            response = self.model.generate_content([youtube_url, prompt])
-            return self._process_and_validate_response(response)
+            import signal
+            
+            def timeout_handler(signum, frame):
+                raise TimeoutError("Gemini API call timed out after 30 seconds")
+            
+            # Set up timeout for API call
+            signal.signal(signal.SIGALRM, timeout_handler)
+            signal.alarm(30)  # 30 second timeout
+            
+            try:
+                response = self.model.generate_content([youtube_url, prompt])
+                signal.alarm(0)  # Cancel timeout
+                return self._process_and_validate_response(response)
+            except TimeoutError:
+                signal.alarm(0)  # Cancel timeout
+                logging.error("Gemini API call timed out - likely rate limiting or quota exceeded")
+                raise Exception("API limit hit. Please try after 10 minutes")
+                
         except Exception as e:
-            logging.error(
-                f"Error generating quiz with video '{youtube_url}': {e}")
+            error_message = str(e)
+            logging.error(f"Error generating quiz with video '{youtube_url}': {error_message}")
+            
+            # Check for specific API limit patterns
+            if any(keyword in error_message.lower() for keyword in ['timeout', 'rate', 'quota', 'limit']):
+                raise Exception("API limit hit. Please try after 10 minutes")
+            
             return None
 
     def _generate_quiz_from_text(self, prompt: str) -> Optional[List[Dict]]:
         """Helper function to call the Gemini API with a text prompt."""
         try:
-            response = self.model.generate_content(prompt)
-            return self._process_and_validate_response(response)
+            import signal
+            
+            def timeout_handler(signum, frame):
+                raise TimeoutError("Gemini API call timed out after 30 seconds")
+            
+            # Set up timeout for API call
+            signal.signal(signal.SIGALRM, timeout_handler)
+            signal.alarm(30)  # 30 second timeout
+            
+            try:
+                response = self.model.generate_content(prompt)
+                signal.alarm(0)  # Cancel timeout
+                return self._process_and_validate_response(response)
+            except TimeoutError:
+                signal.alarm(0)  # Cancel timeout
+                logging.error("Gemini API call timed out - likely rate limiting or quota exceeded")
+                raise Exception("API limit hit. Please try after 10 minutes")
+                
         except Exception as e:
-            logging.error(f"Error generating quiz from text: {e}")
+            error_message = str(e)
+            logging.error(f"Error generating quiz from text: {error_message}")
+            
+            # Check for specific API limit patterns
+            if any(keyword in error_message.lower() for keyword in ['timeout', 'rate', 'quota', 'limit']):
+                raise Exception("API limit hit. Please try after 10 minutes")
+            
             return None
 
     def _process_and_validate_response(self, response) -> Optional[List[Dict]]:
