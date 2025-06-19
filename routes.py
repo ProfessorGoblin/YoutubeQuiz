@@ -536,45 +536,67 @@ def check_quiz_status(session_id):
                 'redirect_url': url_for('quiz', session_id=session_id)
             })
         else:
-            # Generate quiz content in the background
+            # Generate quiz content in the background with timeout
             try:
                 logging.info(f"Starting quiz generation for session {session_id}")
                 
-                # Get transcript using YouTube processor
-                processor = YouTubeProcessor()
-                transcript = processor.get_transcript(content_session.youtube_url)
-                if not transcript:
-                    logging.error(f"Failed to fetch transcript for {content_session.youtube_url}")
-                    return jsonify({'complete': False, 'error': True, 'message': 'Failed to fetch transcript. Have logged the error to correct. Try using a shorter video or "Choose for me" option for demo.'})
+                def generate_quiz_with_timeout():
+                    # Get transcript using YouTube processor
+                    processor = YouTubeProcessor()
+                    transcript = processor.get_transcript(content_session.youtube_url)
+                    if not transcript:
+                        logging.error(f"Failed to fetch transcript for {content_session.youtube_url}")
+                        return None, 'Failed to fetch transcript. Have logged the error to correct. Try using a shorter video or "Choose for me" option for demo.'
+                    
+                    quiz_gen = get_quiz_generator()
+                    questions = quiz_gen.generate_from_transcript(transcript, content_session.difficulty_level, content_session.youtube_url)
+                    
+                    if questions:
+                        return questions, None
+                    else:
+                        return None, 'Quiz generation failed'
                 
-                quiz_gen = get_quiz_generator()
-                questions = quiz_gen.generate_from_transcript(transcript, content_session.difficulty_level, content_session.youtube_url)
-                
-                if questions:
-                    logging.info(f"Quiz generated successfully for session {session_id}")
-                    content_session.set_questions(questions, content_session.difficulty_level)
-                    content_session.quiz_generated = True
-                    
-                    # Store coverage information if available
-                    if transcript and hasattr(processor, 'last_transcript_chars'):
-                        content_session.transcript_chars = processor.last_transcript_chars
-                        content_session.transcript_duration = getattr(processor, 'last_transcript_duration', None)
-                        content_session.video_duration = getattr(processor, 'last_video_duration', None)
-                        content_session.quiz_chars_used = min(100000, len(transcript))
-                    
-                    db.session.commit()
-                    logging.info(f"Quiz questions generated and saved for session {session_id}")
-                    
-                    return jsonify({
-                        'complete': True,
-                        'redirect_url': url_for('quiz', session_id=session_id)
-                    })
-                else:
-                    logging.error(f"Quiz generation failed for session {session_id} - no questions returned")
-                    # Mark as failed to prevent infinite retries
-                    content_session.quiz_generated = True  # Mark as processed even if failed
-                    db.session.commit()
-                    return jsonify({'complete': False, 'error': True, 'message': 'Quiz generation failed'})
+                # Use ThreadPoolExecutor with 25-second timeout for background generation
+                with concurrent.futures.ThreadPoolExecutor() as executor:
+                    future = executor.submit(generate_quiz_with_timeout)
+                    try:
+                        questions, error_msg = future.result(timeout=25)
+                        
+                        if error_msg:
+                            logging.error(f"Quiz generation failed for session {session_id}: {error_msg}")
+                            content_session.quiz_generated = True  # Mark as processed to prevent retries
+                            db.session.commit()
+                            return jsonify({'complete': False, 'error': True, 'message': error_msg})
+                        
+                        if questions:
+                            logging.info(f"Quiz generated successfully for session {session_id}")
+                            content_session.set_questions(questions, content_session.difficulty_level)
+                            content_session.quiz_generated = True
+                            
+                            # Store coverage information
+                            processor = YouTubeProcessor()
+                            transcript = processor.get_transcript(content_session.youtube_url)
+                            if transcript:
+                                content_session.quiz_chars_used = min(100000, len(transcript))
+                            
+                            db.session.commit()
+                            logging.info(f"Quiz questions generated and saved for session {session_id}")
+                            
+                            return jsonify({
+                                'complete': True,
+                                'redirect_url': url_for('quiz', session_id=session_id)
+                            })
+                        else:
+                            logging.error(f"Quiz generation failed for session {session_id} - no questions returned")
+                            content_session.quiz_generated = True
+                            db.session.commit()
+                            return jsonify({'complete': False, 'error': True, 'message': 'Quiz generation failed'})
+                            
+                    except concurrent.futures.TimeoutError:
+                        logging.error(f"Quiz generation timed out for session {session_id} after 25 seconds")
+                        content_session.quiz_generated = True  # Mark as processed to prevent retries
+                        db.session.commit()
+                        return jsonify({'complete': False, 'error': True, 'message': 'Generation timed out. The video may be too complex. Try a shorter video or "Choose for me" option.'})
                     
             except Exception as gen_error:
                 error_message = str(gen_error)
