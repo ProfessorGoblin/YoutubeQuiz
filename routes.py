@@ -147,7 +147,8 @@ def generate_quiz():
         logging.info(f"Using transcript-based generation for {youtube_url}")
         transcript = processor.get_transcript(youtube_url)
         if not transcript:
-            flash('Could not extract transcript from video. Please try a different video.', 'error')
+            logging.error(f"Failed to fetch transcript for {youtube_url}")
+            flash('Failed to fetch transcript. Have logged the error to correct. Try using a shorter video or "Choose for me" option for demo.', 'error')
             return redirect(url_for('index'))
         
         questions = quiz_gen.generate_from_transcript(transcript, difficulty_level, youtube_url)
@@ -782,7 +783,8 @@ def api_generate_quiz(session_id, difficulty):
                 processor = YouTubeProcessor()
                 transcript = processor.get_transcript(content_session.youtube_url)
                 if not transcript:
-                    return jsonify({'error': 'Could not extract transcript from video'}), 500
+                    logging.error(f"Failed to fetch transcript for {content_session.youtube_url}")
+                    return jsonify({'error': 'Failed to fetch transcript. Have logged the error to correct. Try using a shorter video or "Choose for me" option for demo.'}), 500
                 
                 questions = quiz_gen.generate_from_transcript(transcript, difficulty.lower(), content_session.youtube_url)
                 

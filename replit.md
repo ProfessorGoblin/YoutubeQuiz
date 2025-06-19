@@ -88,6 +88,7 @@ The application is configured for cloud deployment with:
 
 ```
 Changelog:
+- June 19, 2025. ERROR HANDLING IMPROVED: Added helpful error messages for transcript failures suggesting shorter videos or "Choose for me" demo option
 - June 19, 2025. REVERTED TO JUNE 18TH: Completely removed problematic Gemini video analysis, using only YouTube transcript API + gemini-1.5-flash text generation
 - June 19, 2025. API ENDPOINTS FIXED: Updated all quiz generation endpoints to use transcript-only approach, eliminating worker timeouts
 - June 19, 2025. VIDEO UPDATE: Updated "Choose for me" button to use CQywdSdi5iA (anthropic video) and cleared old cache
