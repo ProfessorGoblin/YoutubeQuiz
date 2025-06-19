@@ -503,7 +503,7 @@ def check_learning_status(session_id):
                     
                     return jsonify({
                         'complete': True,
-                        'redirect_url': url_for('content_quiz', session_id=session_id) + '?mode=learn'
+                        'redirect_url': url_for('quiz', session_id=session_id)
                     })
                 else:
                     logging.error(f"Learning content generation failed for session {session_id} - no data returned")
@@ -587,67 +587,7 @@ def learn(session_id):
         flash('Learning session not found', 'error')
         return redirect(url_for('index'))
 
-@app.route('/content/quiz/<int:session_id>')
-@app.route('/content/quiz/<int:session_id>/<difficulty>')
-def content_quiz(session_id, difficulty=None):
-    """Display quiz using unified content session with optional difficulty switching"""
-    try:
-        content_session = ContentSession.query.get_or_404(session_id)
-        
-        # If difficulty is specified and different from current, update the session
-        if difficulty and difficulty.lower() != content_session.difficulty_level.lower():
-            content_session.difficulty_level = difficulty.lower()
-            db.session.commit()
-        
-        current_difficulty = content_session.difficulty_level
-        
-        # Check if quiz exists for current difficulty level
-        logging.info(f"Checking cache for session {session_id}, difficulty: {current_difficulty}")
-        
-        # Force refresh session from database to get latest cache data
-        db.session.refresh(content_session)
-        
-        if not content_session.has_quiz_for_difficulty(current_difficulty):
-            logging.info(f"Cache miss - generating new quiz for difficulty: {current_difficulty}")
-            processor = YouTubeProcessor()
-            quiz_gen = get_quiz_generator()
-            
-            if content_session.processing_mode == 'enhanced_direct':
-                questions = quiz_gen.generate_enhanced_direct(content_session.youtube_url, current_difficulty)
-            elif content_session.processing_mode == 'transcript':
-                transcript = processor.get_transcript(content_session.youtube_url)
-                if not transcript:
-                    flash('Could not extract transcript from video', 'error')
-                    return redirect(url_for('index'))
-                questions = quiz_gen.generate_from_transcript(transcript, current_difficulty)
-            else:  # direct_video
-                questions = quiz_gen.generate_from_video_direct(content_session.youtube_url, current_difficulty)
-            
-            if not questions:
-                flash('Could not generate quiz questions', 'error')
-                return redirect(url_for('index'))
-            
-            content_session.set_questions(questions, current_difficulty)
-            db.session.commit()
-        else:
-            logging.info(f"Cache hit - using cached quiz for difficulty: {current_difficulty}")
-        
-        # Get quiz questions for current difficulty
-        questions = content_session.get_questions(current_difficulty)
-        
-        # Extract video ID for embedding
-        processor = YouTubeProcessor()
-        video_id = processor._extract_video_id(content_session.youtube_url)
-        
-        return render_template('content_quiz.html', 
-                             content_session=content_session,
-                             questions=questions,
-                             video_id=video_id)
-        
-    except Exception as e:
-        logging.error(f"Error in content_quiz: {str(e)}")
-        flash('An error occurred while loading the quiz', 'error')
-        return redirect(url_for('index'))
+
 
 @app.route('/content/learning/<int:session_id>')
 def content_learning(session_id):
