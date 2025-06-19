@@ -176,6 +176,9 @@ def generate_quiz():
 def quiz(session_id):
     """Display quiz questions with embedded video and learning content"""
     try:
+        # Check for difficulty parameter in URL
+        requested_difficulty = request.args.get('difficulty')
+        
         # CRITICAL FIX: Use only ContentSession to prevent data corruption
         content_session = ContentSession.query.get(session_id)
         
@@ -192,6 +195,12 @@ def quiz(session_id):
         
         logging.info(f"Using ContentSession {session_id} for URL: {content_session.youtube_url}, Title: {content_session.video_title}")
         selected_session = content_session
+        
+        # Update difficulty if provided in URL parameter
+        if requested_difficulty and requested_difficulty.lower() in ['easy', 'medium', 'hard', 'advanced']:
+            content_session.difficulty_level = requested_difficulty.capitalize()
+            db.session.commit()
+            logging.info(f"Updated session {session_id} difficulty to: {requested_difficulty}")
         
         # Validate content integrity for the session
         validate_session_content_integrity(content_session)
