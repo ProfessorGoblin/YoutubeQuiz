@@ -1,4 +1,5 @@
 import os
+import sys
 import logging
 from flask import Flask
 from flask_sqlalchemy import SQLAlchemy
@@ -6,7 +7,14 @@ from sqlalchemy.orm import DeclarativeBase
 from werkzeug.middleware.proxy_fix import ProxyFix
 
 # Set up library path for C++ runtime before any imports that might need it
-os.environ['LD_LIBRARY_PATH'] = '/usr/lib/x86_64-linux-gnu:' + os.environ.get('LD_LIBRARY_PATH', '')
+os.environ['LD_LIBRARY_PATH'] = '/usr/lib/x86_64-linux-gnu:/lib/x86_64-linux-gnu:' + os.environ.get('LD_LIBRARY_PATH', '')
+
+# Force reload of dynamic linker cache
+try:
+    import ctypes
+    libc = ctypes.CDLL("libc.so.6")
+except Exception:
+    pass
 
 # Set up logging
 logging.basicConfig(level=logging.DEBUG)
