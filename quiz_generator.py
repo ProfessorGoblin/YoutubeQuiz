@@ -134,7 +134,9 @@ class QuizGenerator:
         logging.info(f"PROMPT CONTENT CHECK: Transcript preview: {transcript[:200]}...")
         
         # Store URL for validation
+        logging.info(f"Calling Gemini API for quiz generation...")
         result = self._generate_quiz_from_text(prompt)
+        logging.info(f"Gemini API response received: {result is not None}")
         
         # CRITICAL: Validate content matches the video URL
         if result and youtube_url:

@@ -217,20 +217,14 @@ def quiz(session_id):
             learning_data = None
             questions = None
             
-            # CRITICAL: Force fresh generation for this video to prevent content mixing
-            # Always regenerate to ensure authentic content specific to each video
-            processor = YouTubeProcessor()
-            transcript = processor.get_transcript(content_session.youtube_url)
+            # Check if content already exists and is valid
+            need_learning = not content_session.learning_generated or not content_session.learning_content_json
+            need_quiz = not content_session.quiz_generated or not content_session.quiz_cache_json
             
-            # Force regeneration to prevent session data corruption
-            need_learning = True  # Always regenerate learning content
-            need_quiz = True      # Always regenerate quiz content
-            
-            # Clear any existing cached content to prevent mixing
-            content_session.learning_content_json = None
-            content_session.quiz_cache_json = None
-            content_session.learning_generated = False
-            content_session.quiz_generated = False
+            # Only regenerate if content is missing or invalid
+            if need_learning or need_quiz:
+                processor = YouTubeProcessor()
+                transcript = processor.get_transcript(content_session.youtube_url)
             
             # For videos without transcripts, we can still use direct video analysis
             if not transcript:
@@ -330,6 +324,13 @@ def quiz(session_id):
             # Get the final data
             questions = content_session.get_questions(content_session.difficulty_level)
             learning_content = content_session.get_learning_content()
+            
+            # Debug quiz retrieval
+            logging.info(f"Retrieved questions: {len(questions) if questions else 0}")
+            if not questions:
+                logging.error(f"No questions found for session {session_id}, difficulty {content_session.difficulty_level}")
+                logging.error(f"Quiz cache exists: {content_session.quiz_cache_json is not None}")
+                logging.error(f"Quiz generated flag: {content_session.quiz_generated}")
             
             # Process learning content for proper markdown rendering
             if learning_content and learning_content.get('content'):
