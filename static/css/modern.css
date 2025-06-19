@@ -217,6 +217,106 @@ body {
     to { transform: rotate(360deg); }
 }
 
+/* CTA Button Styles */
+.btn-cta-quiz {
+    background: linear-gradient(135deg, #4CAF50, #66BB6A);
+    border: 2px solid #4CAF50;
+    border-radius: var(--border-radius);
+    color: white;
+    font-weight: 600;
+    transition: all 0.3s ease;
+    box-shadow: 0 4px 12px rgba(76, 175, 80, 0.3);
+    position: relative;
+    overflow: hidden;
+}
+
+.btn-cta-quiz:hover {
+    background: linear-gradient(135deg, #45a049, #5cb85c);
+    border-color: #45a049;
+    box-shadow: 0 6px 16px rgba(76, 175, 80, 0.4);
+    transform: translateY(-2px);
+    color: white;
+}
+
+.btn-cta-quiz i {
+    color: white;
+}
+
+.btn-cta-quiz .cta-text {
+    color: #e8f5e8;
+}
+
+.btn-cta-quiz.selected {
+    background: linear-gradient(135deg, #2E7D32, #388E3C);
+    border-color: #2E7D32;
+    box-shadow: 0 6px 20px rgba(46, 125, 50, 0.5);
+}
+
+.btn-cta-quiz.selected .cta-text {
+    color: white;
+}
+
+.btn-cta-learn {
+    background: linear-gradient(135deg, #2196F3, #42A5F5);
+    border: 2px solid #2196F3;
+    border-radius: var(--border-radius);
+    color: white;
+    font-weight: 600;
+    transition: all 0.3s ease;
+    box-shadow: 0 4px 12px rgba(33, 150, 243, 0.3);
+    position: relative;
+    overflow: hidden;
+}
+
+.btn-cta-learn:hover {
+    background: linear-gradient(135deg, #1976D2, #1E88E5);
+    border-color: #1976D2;
+    box-shadow: 0 6px 16px rgba(33, 150, 243, 0.4);
+    transform: translateY(-2px);
+    color: white;
+}
+
+.btn-cta-learn i {
+    color: white;
+}
+
+.btn-cta-learn .cta-text {
+    color: #e3f2fd;
+}
+
+.btn-cta-learn.selected {
+    background: linear-gradient(135deg, #1565C0, #1976D2);
+    border-color: #1565C0;
+    box-shadow: 0 6px 20px rgba(21, 101, 192, 0.5);
+}
+
+.btn-cta-learn.selected .cta-text {
+    color: white;
+}
+
+/* Processing/Loading states for CTA buttons */
+.btn-cta-quiz.processing,
+.btn-cta-learn.processing {
+    opacity: 0.8;
+    cursor: not-allowed;
+    pointer-events: none;
+}
+
+.btn-cta-quiz.processing .cta-text,
+.btn-cta-learn.processing .cta-text {
+    color: rgba(255, 255, 255, 0.7);
+}
+
+.btn-cta-quiz.processing i,
+.btn-cta-learn.processing i {
+    animation: pulse 1.5s ease-in-out infinite;
+}
+
+@keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.5; }
+}
+
 /* Quiz Page Styles */
 .video-section {
     background: var(--white);
