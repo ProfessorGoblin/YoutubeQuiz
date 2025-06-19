@@ -88,6 +88,8 @@ The application is configured for cloud deployment with:
 
 ```
 Changelog:
+- June 19, 2025. Removed video length limit message from main description to keep it clean and focused
+- June 19, 2025. Enhanced difficulty switching loading overlay with prominent spinner positioning
 - June 19, 2025. Added user guidance message about video length limits (up to 45 minutes, recommending under 30 minutes)
 - June 19, 2025. CRITICAL FIX: Resolved infinite loading loops with comprehensive timeout mechanisms and error handling
 - June 19, 2025. Added 2-minute timeout on loading screens to prevent endless waiting in production
