@@ -406,21 +406,7 @@ def results(result_id):
                          user_answers=user_answers,
                          percentage=percentage)
 
-@app.errorhandler(404)
-def not_found_error(error):
-    # Redirect any invalid URL to home page
-    return redirect(url_for('index'))
 
-@app.errorhandler(500)
-def internal_error(error):
-    db.session.rollback()
-    return render_template('500.html'), 500
-
-# Catch-all route for any unmatched URLs
-@app.route('/<path:path>', methods=['GET', 'POST'])
-def catch_all(path):
-    """Redirect any unmatched URL to home page"""
-    return redirect(url_for('index'))
 
 
 @app.route('/loading/quiz/<int:session_id>')
@@ -802,3 +788,21 @@ def api_quiz_content(session_id, difficulty):
     except Exception as e:
         logging.error(f"Error fetching quiz content: {str(e)}")
         return jsonify({'error': 'Failed to fetch quiz content'}), 500
+
+# Error handlers
+@app.errorhandler(404)
+def not_found_error(error):
+    """Handle 404 errors by redirecting to home page"""
+    return redirect(url_for('index'))
+
+@app.errorhandler(500)
+def internal_error(error):
+    """Handle 500 errors by redirecting to home page"""
+    db.session.rollback()
+    return redirect(url_for('index'))
+
+# Catch-all route for any invalid URLs
+@app.route('/<path:path>')
+def catch_all(path):
+    """Redirect any unmatched URL to home page"""
+    return redirect(url_for('index'))
