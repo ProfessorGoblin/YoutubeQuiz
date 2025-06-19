@@ -237,7 +237,7 @@ body {
     border-radius: var(--border-radius);
     overflow: hidden;
     background: #000;
-    margin: 0 auto var(--spacing-sm) auto; /* Reduced bottom margin for tighter spacing */
+    margin: 0 auto var(--spacing-lg) auto; /* Added bottom margin for better spacing */
     box-shadow: var(--shadow-1); /* Subtle shadow for depth */
 }
 
