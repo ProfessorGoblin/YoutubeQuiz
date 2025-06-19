@@ -4,6 +4,7 @@ from models import ContentSession, QuizSession, QuizResult, LearningSession
 from youtube_processor import YouTubeProcessor
 from markdown_processor import process_markdown_content
 import logging
+import concurrent.futures
 
 # Lazy imports to handle system library issues
 _quiz_generator = None
@@ -483,7 +484,7 @@ def check_learning_status(session_id):
         else:
             # Generate learning content in the background
             try:
-                learning_gen = LearningGenerator()
+                learning_gen = get_learning_generator()
                 learning_data = learning_gen.generate_learning_content(content_session.youtube_url)
                 
                 if learning_data:
@@ -598,7 +599,7 @@ def content_quiz(session_id, difficulty=None):
         if not content_session.has_quiz_for_difficulty(current_difficulty):
             logging.info(f"Cache miss - generating new quiz for difficulty: {current_difficulty}")
             processor = YouTubeProcessor()
-            quiz_gen = QuizGenerator()
+            quiz_gen = get_quiz_generator()
             
             if content_session.processing_mode == 'enhanced_direct':
                 questions = quiz_gen.generate_enhanced_direct(content_session.youtube_url, current_difficulty)
@@ -645,7 +646,7 @@ def content_learning(session_id):
         
         # Generate learning content if not already generated or if retry requested
         if not content_session.learning_generated or request.args.get('retry') == 'true':
-            learning_gen = LearningGenerator()
+            learning_gen = get_learning_generator()
             learning_data = learning_gen.generate_learning_content(content_session.youtube_url)
             
             if learning_data:
@@ -723,7 +724,7 @@ def api_generate_quiz(session_id, difficulty):
             # Generate quiz for new difficulty if not cached
             if not content_session.has_quiz_for_difficulty(difficulty.lower()):
                 logging.info(f"Generating quiz for session {session_id}, difficulty: {difficulty}")
-                quiz_gen = QuizGenerator()
+                quiz_gen = get_quiz_generator()
                 questions = quiz_gen.generate_enhanced_direct(content_session.youtube_url, difficulty.lower())
                 
                 if questions:
@@ -746,7 +747,7 @@ def api_generate_quiz(session_id, difficulty):
             
             # For legacy sessions, generate new quiz with different difficulty
             logging.info(f"Generating quiz for legacy session {session_id}, difficulty: {difficulty}")
-            quiz_gen = QuizGenerator()
+            quiz_gen = get_quiz_generator()
             questions = quiz_gen.generate_enhanced_direct(quiz_session.youtube_url, difficulty.lower())
             
             if questions:
