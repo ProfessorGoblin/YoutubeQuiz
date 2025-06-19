@@ -170,23 +170,20 @@ class QuizGenerator:
                                   youtube_url: str) -> Optional[List[Dict]]:
         """Helper function to call the Gemini API with a YouTube URL."""
         try:
-            import signal
+            import concurrent.futures
             
-            def timeout_handler(signum, frame):
-                raise TimeoutError("Gemini API call timed out after 30 seconds")
+            def api_call():
+                return self.model.generate_content([youtube_url, prompt])
             
-            # Set up timeout for API call
-            signal.signal(signal.SIGALRM, timeout_handler)
-            signal.alarm(30)  # 30 second timeout
-            
-            try:
-                response = self.model.generate_content([youtube_url, prompt])
-                signal.alarm(0)  # Cancel timeout
-                return self._process_and_validate_response(response)
-            except TimeoutError:
-                signal.alarm(0)  # Cancel timeout
-                logging.error("Gemini API call timed out - likely rate limiting or quota exceeded")
-                raise Exception("API limit hit. Please try after 10 minutes")
+            # Use ThreadPoolExecutor with timeout for thread-safe timeout handling
+            with concurrent.futures.ThreadPoolExecutor() as executor:
+                future = executor.submit(api_call)
+                try:
+                    response = future.result(timeout=30)  # 30 second timeout
+                    return self._process_and_validate_response(response)
+                except concurrent.futures.TimeoutError:
+                    logging.error("Gemini API call timed out after 30 seconds - likely rate limiting or quota exceeded")
+                    raise Exception("API limit hit. Please try after 10 minutes")
                 
         except Exception as e:
             error_message = str(e)
@@ -201,23 +198,21 @@ class QuizGenerator:
     def _generate_quiz_from_text(self, prompt: str) -> Optional[List[Dict]]:
         """Helper function to call the Gemini API with a text prompt."""
         try:
-            import signal
+            import concurrent.futures
+            import time
             
-            def timeout_handler(signum, frame):
-                raise TimeoutError("Gemini API call timed out after 30 seconds")
+            def api_call():
+                return self.model.generate_content(prompt)
             
-            # Set up timeout for API call
-            signal.signal(signal.SIGALRM, timeout_handler)
-            signal.alarm(30)  # 30 second timeout
-            
-            try:
-                response = self.model.generate_content(prompt)
-                signal.alarm(0)  # Cancel timeout
-                return self._process_and_validate_response(response)
-            except TimeoutError:
-                signal.alarm(0)  # Cancel timeout
-                logging.error("Gemini API call timed out - likely rate limiting or quota exceeded")
-                raise Exception("API limit hit. Please try after 10 minutes")
+            # Use ThreadPoolExecutor with timeout for thread-safe timeout handling
+            with concurrent.futures.ThreadPoolExecutor() as executor:
+                future = executor.submit(api_call)
+                try:
+                    response = future.result(timeout=30)  # 30 second timeout
+                    return self._process_and_validate_response(response)
+                except concurrent.futures.TimeoutError:
+                    logging.error("Gemini API call timed out after 30 seconds - likely rate limiting or quota exceeded")
+                    raise Exception("API limit hit. Please try after 10 minutes")
                 
         except Exception as e:
             error_message = str(e)
