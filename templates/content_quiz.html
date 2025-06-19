@@ -325,6 +325,19 @@ function loadLearningContent() {
 document.addEventListener('DOMContentLoaded', function() {
     console.log('Quiz page loaded, initializing interactions...');
     
+    // Check URL parameters for initial mode
+    const urlParams = new URLSearchParams(window.location.search);
+    const mode = urlParams.get('mode');
+    console.log('URL search params:', window.location.search);
+    console.log('Initial mode from URL:', mode);
+    
+    // Set initial tab based on URL parameter
+    if (mode === 'learn') {
+        showLearnMode();
+    } else {
+        showQuizMode(); // Default to quiz mode
+    }
+    
     // Initialize form validation and interactions
     const form = document.getElementById('quizForm');
     if (form) {
