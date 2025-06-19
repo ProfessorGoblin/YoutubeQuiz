@@ -2,7 +2,7 @@ modules = ["python-3.11", "postgresql-16", "python3"]
 
 [nix]
 channel = "stable-24_05"
-packages = ["gcc", "gcc-unwrapped", "glibc", "glibc_multi", "libcxx", "libgcc", "libstdcxx5", "openssl", "patchelf", "postgresql", "gcc_multi"]
+packages = ["gcc", "gcc-unwrapped", "gcc_multi", "glibc", "glibc_multi", "libcxx", "libgcc", "libstdcxx5", "openssl", "patchelf", "postgresql"]
 
 [deployment]
 deploymentTarget = "autoscale"
