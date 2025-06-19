@@ -295,10 +295,10 @@ class QuizGenerator:
             with concurrent.futures.ThreadPoolExecutor() as executor:
                 future = executor.submit(api_call)
                 try:
-                    response = future.result(timeout=30)  # 30 second timeout
+                    response = future.result(timeout=120)  # 30 second timeout
                     return self._process_and_validate_response(response)
                 except concurrent.futures.TimeoutError:
-                    logging.error("Gemini API call timed out after 30 seconds - likely rate limiting or quota exceeded")
+                    logging.error("Gemini API call timed out after 120 seconds - likely rate limiting or quota exceeded")
                     raise Exception("API limit hit. Please try after 10 minutes")
                 
         except Exception as e:
@@ -324,10 +324,10 @@ class QuizGenerator:
             with concurrent.futures.ThreadPoolExecutor() as executor:
                 future = executor.submit(api_call)
                 try:
-                    response = future.result(timeout=30)  # 30 second timeout
+                    response = future.result(timeout=120)  # 30 second timeout
                     return self._process_and_validate_response(response)
                 except concurrent.futures.TimeoutError:
-                    logging.error("Gemini API call timed out after 30 seconds - likely rate limiting or quota exceeded")
+                    logging.error("Gemini API call timed out after 120 seconds - likely rate limiting or quota exceeded")
                     raise Exception("API limit hit. Please try after 10 minutes")
                 
         except Exception as e:

@@ -556,11 +556,11 @@ def check_quiz_status(session_id):
                     else:
                         return None, 'Quiz generation failed'
                 
-                # Use ThreadPoolExecutor with 25-second timeout for background generation
+                # Use ThreadPoolExecutor with 120-second timeout for background generation
                 with concurrent.futures.ThreadPoolExecutor() as executor:
                     future = executor.submit(generate_quiz_with_timeout)
                     try:
-                        questions, error_msg = future.result(timeout=25)
+                        questions, error_msg = future.result(timeout=120)
                         
                         if error_msg:
                             logging.error(f"Quiz generation failed for session {session_id}: {error_msg}")
@@ -593,10 +593,10 @@ def check_quiz_status(session_id):
                             return jsonify({'complete': False, 'error': True, 'message': 'Quiz generation failed'})
                             
                     except concurrent.futures.TimeoutError:
-                        logging.error(f"Quiz generation timed out for session {session_id} after 25 seconds")
+                        logging.error(f"Quiz generation timed out for session {session_id} after 120 seconds")
                         content_session.quiz_generated = True  # Mark as processed to prevent retries
                         db.session.commit()
-                        return jsonify({'complete': False, 'error': True, 'message': 'Generation timed out. The video may be too complex. Try a shorter video or "Choose for me" option.'})
+                        return jsonify({'complete': False, 'error': True, 'message': 'Generation timed out after 2 minutes. The video may be too complex. Try a shorter video or "Choose for me" option.'})
                     
             except Exception as gen_error:
                 error_message = str(gen_error)
