@@ -88,6 +88,7 @@ The application is configured for cloud deployment with:
 
 ```
 Changelog:
+- June 19, 2025. PRODUCTION FIX: Cleaned corrupted database sessions with invalid video titles ("22", "1.8K")
 - June 19, 2025. CRITICAL FIX: Replaced signal-based timeouts with ThreadPoolExecutor for production compatibility
 - June 19, 2025. Simplified to single /quiz/ route only by commenting out /learn/ route for cleaner session handling
 - June 19, 2025. Removed remaining /content/ routes to ensure clean path structure
