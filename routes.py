@@ -2,10 +2,34 @@ from flask import render_template, request, redirect, url_for, flash, session, j
 from app import app, db
 from models import ContentSession, QuizSession, QuizResult, LearningSession
 from youtube_processor import YouTubeProcessor
-from quiz_generator import QuizGenerator
-from learning_generator import LearningGenerator
 from markdown_processor import process_markdown_content
 import logging
+
+# Lazy imports to handle system library issues
+_quiz_generator = None
+_learning_generator = None
+
+def get_quiz_generator():
+    global _quiz_generator
+    if _quiz_generator is None:
+        try:
+            from quiz_generator import QuizGenerator
+            _quiz_generator = QuizGenerator()
+        except ImportError as e:
+            logging.error(f"Failed to import QuizGenerator: {e}")
+            raise RuntimeError("Quiz generation service is currently unavailable. Please check system dependencies.")
+    return _quiz_generator
+
+def get_learning_generator():
+    global _learning_generator
+    if _learning_generator is None:
+        try:
+            from learning_generator import LearningGenerator
+            _learning_generator = LearningGenerator()
+        except ImportError as e:
+            logging.error(f"Failed to import LearningGenerator: {e}")
+            raise RuntimeError("Learning content generation service is currently unavailable. Please check system dependencies.")
+    return _learning_generator
 
 @app.route('/')
 def index():
@@ -33,7 +57,11 @@ def generate_quiz():
             return redirect(url_for('index'))
         
         # Generate quiz based on processing mode
-        quiz_gen = QuizGenerator()
+        try:
+            quiz_gen = get_quiz_generator()
+        except RuntimeError as e:
+            flash(str(e), 'error')
+            return redirect(url_for('index'))
         
         if processing_mode == 'direct_video':
             questions = quiz_gen.generate_from_video_direct(youtube_url, difficulty_level)
@@ -163,13 +191,13 @@ def quiz(session_id):
                 
                 def generate_learning():
                     if need_learning:
-                        learning_gen = LearningGenerator()
+                        learning_gen = get_learning_generator()
                         return learning_gen.generate_learning_content(content_session.youtube_url)
                     return None
                 
                 def generate_quiz():
                     if need_quiz:
-                        quiz_gen = QuizGenerator()
+                        quiz_gen = get_quiz_generator()
                         return quiz_gen.generate_enhanced_direct(content_session.youtube_url, content_session.difficulty_level)
                     return None
                 
@@ -229,7 +257,7 @@ def quiz(session_id):
             else:
                 # Generate new learning content for legacy quiz sessions
                 logging.info(f"Legacy quiz session {session_id}, generating learning content")
-                learning_gen = LearningGenerator()
+                learning_gen = get_learning_generator()
                 learning_data = learning_gen.generate_learning_content(quiz_session.youtube_url)
                 
                 if learning_data:
@@ -278,7 +306,7 @@ def quiz(session_id):
             # Generate quiz for new difficulty if not cached
             if not content_session.has_quiz_for_difficulty(url_difficulty.lower()):
                 logging.info(f"Generating quiz for new difficulty: {url_difficulty}")
-                quiz_gen = QuizGenerator()
+                quiz_gen = get_quiz_generator()
                 questions = quiz_gen.generate_enhanced_direct(content_session.youtube_url, url_difficulty.lower())
                 
                 if questions:
@@ -293,7 +321,7 @@ def quiz(session_id):
             quiz_session = QuizSession.query.get_or_404(session_id)
             if url_difficulty.lower() != quiz_session.difficulty_level.lower():
                 # For legacy sessions, create new quiz with different difficulty
-                quiz_gen = QuizGenerator()
+                quiz_gen = get_quiz_generator()
                 questions = quiz_gen.generate_enhanced_direct(quiz_session.youtube_url, url_difficulty.lower())
                 
                 if questions:
