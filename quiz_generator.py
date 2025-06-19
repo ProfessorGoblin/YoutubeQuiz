@@ -131,6 +131,7 @@ class QuizGenerator:
         prompt_words = len(prompt.split())
         estimated_prompt_tokens = int(prompt_words * 1.3)
         logging.info(f"Quiz generation prompt: {len(prompt)} chars, {prompt_words} words, ~{estimated_prompt_tokens} tokens")
+        logging.info(f"PROMPT CONTENT CHECK: Transcript preview: {transcript[:200]}...")
         
         # Store URL for validation
         result = self._generate_quiz_from_text(prompt)
