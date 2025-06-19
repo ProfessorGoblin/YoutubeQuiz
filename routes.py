@@ -566,8 +566,9 @@ def generate_learning():
         return redirect(url_for('index'))
 
 
-@app.route('/learn/<int:session_id>')
-def learn(session_id):
+# Temporarily commented out /learn/ route for cleaner session handling
+# @app.route('/learn/<int:session_id>')
+def learn_deprecated(session_id):
     """Display learning content"""
     try:
         learning_session = LearningSession.query.get_or_404(session_id)
