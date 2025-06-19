@@ -308,48 +308,82 @@ def quiz(session_id):
                             return None
                     return None
                 
-                # Execute in parallel using ThreadPoolExecutor
+                # Execute in parallel using ThreadPoolExecutor with isolated error handling
                 with concurrent.futures.ThreadPoolExecutor(max_workers=2) as executor:
                     future_learning = executor.submit(generate_learning) if need_learning else None
                     future_quiz = executor.submit(generate_quiz) if need_quiz else None
                     
-                    # Wait for results
+                    # Handle results independently to prevent cross-contamination
+                    learning_success = False
+                    quiz_success = False
+                    
                     if future_learning:
                         try:
-                            learning_data = future_learning.result(timeout=30)
+                            learning_data = future_learning.result(timeout=120)  # Extended timeout for large videos
                             if learning_data:
                                 content_session.set_learning_content(learning_data)
                                 content_session.learning_generated = True
+                                learning_success = True
                                 logging.info(f"Learning content generated and saved for session {session_id}")
                             else:
-                                logging.warning(f"Failed to generate learning content for session {session_id}")
+                                logging.warning(f"Learning generation returned empty result for session {session_id}")
+                        except concurrent.futures.TimeoutError:
+                            logging.error(f"Learning content generation timed out for session {session_id}")
                         except Exception as e:
-                            logging.error(f"Error generating learning content: {str(e)}")
+                            logging.error(f"Learning content generation failed for session {session_id}: {str(e)}")
                     
                     if future_quiz:
                         try:
-                            questions = future_quiz.result(timeout=30)
+                            questions = future_quiz.result(timeout=120)  # Extended timeout for large videos
                             if questions:
                                 content_session.set_questions(questions, content_session.difficulty_level)
+                                content_session.quiz_generated = True
+                                quiz_success = True
                                 logging.info(f"Quiz questions generated and saved for session {session_id}")
                             else:
-                                logging.warning(f"Failed to generate quiz questions for session {session_id}")
+                                logging.warning(f"Quiz generation returned empty result for session {session_id}")
+                        except concurrent.futures.TimeoutError:
+                            logging.error(f"Quiz generation timed out for session {session_id}")
                         except Exception as e:
-                            logging.error(f"Error generating quiz questions: {str(e)}")
+                            logging.error(f"Quiz generation failed for session {session_id}: {str(e)}")
+                    
+                    # Log final generation status for debugging
+                    logging.info(f"Generation results for session {session_id}: Learning={learning_success}, Quiz={quiz_success}")
                 
                 # Commit all changes at once
                 db.session.commit()
             
-            # Get the final data
+            # Get the final data with independent validation
             questions = content_session.get_questions(content_session.difficulty_level)
             learning_content = content_session.get_learning_content()
             
-            # Debug quiz retrieval
+            # Debug quiz retrieval with isolated error checking
             logging.info(f"Retrieved questions: {len(questions) if questions else 0}")
             if not questions:
-                logging.error(f"No questions found for session {session_id}, difficulty {content_session.difficulty_level}")
-                logging.error(f"Quiz cache exists: {content_session.quiz_cache_json is not None}")
-                logging.error(f"Quiz generated flag: {content_session.quiz_generated}")
+                logging.warning(f"No questions found for session {session_id}, difficulty {content_session.difficulty_level}")
+                # Check if this is a generation failure vs retrieval issue
+                if content_session.quiz_generated:
+                    logging.error(f"Quiz marked as generated but questions missing - potential data corruption")
+                else:
+                    logging.info(f"Quiz not yet generated for this difficulty level")
+                
+                # Independent quiz generation fallback if learning failed but transcript is available
+                if not content_session.quiz_generated:
+                    try:
+                        processor = YouTubeProcessor()
+                        transcript = processor.get_transcript(content_session.youtube_url)
+                        if transcript:
+                            logging.info(f"Attempting fallback quiz generation for session {session_id}")
+                            quiz_gen = get_quiz_generator()
+                            fallback_questions = quiz_gen.generate_enhanced_direct(content_session.youtube_url, content_session.difficulty_level)
+                            if fallback_questions and validate_quiz_content(fallback_questions, content_session):
+                                content_session.set_questions(fallback_questions, content_session.difficulty_level)
+                                content_session.quiz_generated = True
+                                db.session.commit()
+                                questions = fallback_questions
+                                logging.info(f"Fallback quiz generation successful for session {session_id}")
+                    except Exception as e:
+                        logging.error(f"Fallback quiz generation failed: {str(e)}")
             
             # Process learning content for proper markdown rendering
             if learning_content and learning_content.get('content'):
