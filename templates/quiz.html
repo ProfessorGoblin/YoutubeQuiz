@@ -693,11 +693,12 @@ function showDifficultyLoading(button, difficulty) {
         overlay.id = 'difficulty-loading-overlay';
         overlay.className = 'loading-overlay';
         overlay.innerHTML = `
-            <div class="loading-content">
-                <div class="spinner-border text-primary mb-3" role="status">
+            <div class="loading-content text-center">
+                <div class="spinner-border text-primary mb-3" role="status" style="width: 3rem; height: 3rem;">
                     <span class="visually-hidden">Loading...</span>
                 </div>
-                <p class="loading-message">Preparing ${difficulty} questions...</p>
+                <h5 class="text-primary mb-2">Loading Questions</h5>
+                <p class="loading-message text-muted">Preparing ${difficulty} questions...</p>
             </div>
         `;
         overlay.style.cssText = `
