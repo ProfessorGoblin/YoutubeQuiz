@@ -30,22 +30,82 @@ class LearningGenerator:
                 return None
 
             if not transcript:
-                logging.error("Could not extract transcript")
-                return None
-
-            # Generate learning content using Gemini
-            learning_data = self._generate_with_gemini(transcript, video_info)
+                logging.warning(f"No transcript available for {youtube_url}. Falling back to direct video analysis.")
+                # Fall back to direct video analysis
+                learning_data = self._generate_with_direct_analysis(youtube_url, video_info)
+            else:
+                # Generate learning content using Gemini with transcript
+                learning_data = self._generate_with_gemini(transcript, video_info)
 
             if learning_data:
                 # Add video info and transcript metadata
                 learning_data['video_info'] = video_info
-                learning_data['transcript_length'] = len(transcript)
-                learning_data['token_count'] = len(transcript.split())
+                if transcript:
+                    learning_data['transcript_length'] = len(transcript)
+                    learning_data['token_count'] = len(transcript.split())
+                else:
+                    learning_data['transcript_length'] = 0
+                    learning_data['token_count'] = 0
 
             return learning_data
 
         except Exception as e:
             logging.error(f"Error in generate_learning_content: {str(e)}")
+            return None
+
+    def _generate_with_direct_analysis(self, youtube_url: str, video_info: Dict) -> Optional[Dict]:
+        """Generate learning content using direct video analysis when transcript unavailable"""
+        try:
+            logging.info("Using direct video analysis for learning content generation")
+            
+            # Prepare prompt for direct video analysis
+            prompt = f"""
+You are an expert educator analyzing this YouTube video directly to create comprehensive learning content.
+
+Please analyze this YouTube video and generate structured, user-facing learning content with *all* of the following sections, in order below. Do not use tables in output since UI cant render tables:
+---
+
+📌 QUICK SUMMARY
+
+Provide a concise 2–3 sentence overview clearly addressing these questions with title and content in response - What is this video primarily about?, Why should learners care about it?
+
+🎯 LEARNING OBJECTIVES
+
+List 3–5 actionable objectives for the learner, starting with strong verbs (e.g., understand, apply, analyze, create, evaluate): 
+ Examples follow the format Title: Brief explanatory sentence: 
+- Learn LLM basics: Learn about how LLMs were built .
+- Experiment on LLMs: Build something of your own.
+
+📘 DETAILED LEARNING CONTENT
+
+Break down the video content into digestible sections with clear headings and explanations. Focus on key concepts, examples, and practical applications.
+
+🔗 KEY TAKEAWAYS
+
+List the most important points or insights from the video that learners should remember.
+
+💡 ADDITIONAL INSIGHTS
+
+Provide supplementary information, context, or related concepts that enhance understanding of the video content.
+
+Video URL: {youtube_url}
+Video Title: {video_info.get('title', 'Unknown')}
+"""
+
+            logging.info(f"Direct video analysis prompt: {len(prompt)} chars")
+            
+            # Generate content using Gemini with video URL
+            response = self.model.generate_content([prompt, youtube_url])
+            
+            if response and response.text:
+                logging.info("Received response from Gemini API for direct analysis")
+                return self._parse_learning_content(response.text)
+            else:
+                logging.error("No response from Gemini API for direct analysis")
+                return None
+                
+        except Exception as e:
+            logging.error(f"Error in direct video analysis: {str(e)}")
             return None
 
     def _generate_with_gemini(self, transcript: str,
