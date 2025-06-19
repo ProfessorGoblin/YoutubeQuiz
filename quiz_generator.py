@@ -400,18 +400,70 @@ class QuizGenerator:
 
     def _extract_json_from_response(self, text: str) -> Optional[str]:
         """Robustly extracts a JSON object from a string, cleaning it if necessary."""
-        start_index = text.find('{')
-        end_index = text.rfind('}')
-
-        if start_index != -1 and end_index != -1 and end_index > start_index:
-            return text[start_index:end_index + 1]
-
         import re
-        match = re.search(r'```json\s*(\{.*?\})\s*```', text, re.DOTALL)
-        if match:
-            return match.group(1).strip()
-
-        logging.warning("Could not find any JSON object in the response text.")
+        import json
+        
+        # Log the raw response for debugging
+        logging.debug(f"Raw response preview: {text[:500]}...")
+        
+        # Try multiple extraction methods
+        extraction_methods = [
+            # Method 1: Find JSON code blocks
+            lambda t: re.search(r'```json\s*(\{.*?\})\s*```', t, re.DOTALL),
+            lambda t: re.search(r'```\s*(\{.*?\})\s*```', t, re.DOTALL),
+            
+            # Method 2: Find JSON between braces
+            lambda t: re.search(r'(\{[^{}]*"questions"[^{}]*\[.*?\]\s*\})', t, re.DOTALL),
+            
+            # Method 3: Extract largest JSON-like structure
+            lambda t: re.search(r'(\{.*\})', t, re.DOTALL),
+        ]
+        
+        for i, method in enumerate(extraction_methods):
+            try:
+                match = method(text)
+                if match:
+                    candidate = match.group(1).strip()
+                    # Test if it's valid JSON
+                    json.loads(candidate)
+                    logging.info(f"JSON extracted using method {i+1}")
+                    return candidate
+            except (json.JSONDecodeError, AttributeError, IndexError):
+                continue
+        
+        # Method 4: Manual cleanup for common issues
+        try:
+            # Find the main JSON structure
+            start = text.find('{')
+            if start != -1:
+                # Count braces to find proper end
+                brace_count = 0
+                end = start
+                for i, char in enumerate(text[start:], start):
+                    if char == '{':
+                        brace_count += 1
+                    elif char == '}':
+                        brace_count -= 1
+                        if brace_count == 0:
+                            end = i
+                            break
+                
+                if end > start:
+                    candidate = text[start:end+1]
+                    # Clean common formatting issues
+                    candidate = re.sub(r'\n\s*', ' ', candidate)  # Remove newlines
+                    candidate = re.sub(r',\s*}', '}', candidate)  # Remove trailing commas
+                    candidate = re.sub(r',\s*]', ']', candidate)
+                    
+                    # Test if it's valid JSON
+                    json.loads(candidate)
+                    logging.info("JSON extracted using manual cleanup")
+                    return candidate
+        except (json.JSONDecodeError, Exception):
+            pass
+        
+        logging.error("Could not extract valid JSON from response")
+        logging.error(f"Response text sample: {text[:1000]}...")
         return None
 
     def _get_question_count(self, difficulty: str) -> int:
