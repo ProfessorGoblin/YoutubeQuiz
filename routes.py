@@ -114,6 +114,19 @@ def generate_quiz():
             flash('Please fill in all fields', 'error')
             return redirect(url_for('index'))
         
+        # CHECK FOR EXISTING SESSION FIRST - Always reuse cached content
+        existing_session = ContentSession.query.filter_by(youtube_url=youtube_url).first()
+        
+        if existing_session:
+            # Check if we have quiz for this difficulty
+            if existing_session.has_quiz_for_difficulty(difficulty_level):
+                logging.info(f"Reusing cached quiz for {youtube_url}, difficulty: {difficulty_level}")
+                return redirect(url_for('quiz', session_id=existing_session.id))
+            else:
+                # Update existing session with new difficulty
+                existing_session.difficulty_level = difficulty_level
+                logging.info(f"Using existing session {existing_session.id}, generating {difficulty_level} quiz")
+        
         # Process YouTube video
         processor = YouTubeProcessor()
         video_info = processor.get_video_info(youtube_url)
@@ -147,22 +160,25 @@ def generate_quiz():
             flash('Could not generate quiz questions', 'error')
             return redirect(url_for('index'))
         
-        # CRITICAL FIX: Use ContentSession consistently to prevent data corruption
-        content_session = ContentSession()
-        content_session.youtube_url = youtube_url
-        content_session.video_title = video_info.get('title', f'YouTube Video {video_info.get("id", "")}')
-        content_session.processing_mode = processing_mode
-        content_session.difficulty_level = difficulty_level
+        # Use existing session or create new one
+        if existing_session:
+            content_session = existing_session
+            logging.info(f"Using existing ContentSession {content_session.id}")
+        else:
+            content_session = ContentSession()
+            content_session.youtube_url = youtube_url
+            content_session.video_title = video_info.get('title', f'YouTube Video {video_info.get("id", "")}')
+            content_session.processing_mode = processing_mode
+            db.session.add(content_session)
+            logging.info(f"Creating new ContentSession for {youtube_url}")
         
-        # Store quiz questions in unified format
+        # Update session difficulty and store quiz questions
+        content_session.difficulty_level = difficulty_level
         content_session.set_questions(questions, difficulty_level)
         content_session.quiz_generated = True
-        content_session.learning_generated = False
         
-        db.session.add(content_session)
         db.session.commit()
-        
-        logging.info(f"Created ContentSession {content_session.id} for {youtube_url} with {len(questions)} questions")
+        logging.info(f"Saved ContentSession {content_session.id} for {youtube_url} with {len(questions)} questions")
         
         # Redirect to quiz display
         return redirect(url_for('quiz', session_id=content_session.id))
