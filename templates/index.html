@@ -131,28 +131,22 @@
     <div class="features-section py-5">
         <div class="row g-4 justify-content-center">
             <div class="col-md-5">
-                <div class="feature-card text-center p-4" onclick="selectLearnMode()">
+                <div class="feature-card text-center p-4">
                     <div class="feature-icon mb-3">
-                        <i class="fas fa-graduation-cap fs-1"></i>
+                        <i class="fas fa-graduation-cap fs-1 text-success"></i>
                     </div>
-                    <h4 class="text-dark mb-3">Learn</h4>
+                    <h4 class="text-dark mb-3">Enhanced Learning</h4>
                     <p class="text-dark">Transform any YouTube video into comprehensive learning modules with structured content, key insights, and expert knowledge to accelerate your understanding</p>
-                    <div class="mt-3">
-                        <button type="button" class="btn btn-primary btn-sm">Choose</button>
-                    </div>
                 </div>
             </div>
             
             <div class="col-md-5">
-                <div class="feature-card text-center p-4" onclick="selectQuizMode()">
+                <div class="feature-card text-center p-4">
                     <div class="feature-icon mb-3">
-                        <i class="fas fa-brain fs-1"></i>
+                        <i class="fas fa-brain fs-1 text-primary"></i>
                     </div>
-                    <h4 class="text-dark mb-3">Quiz</h4>
+                    <h4 class="text-dark mb-3">Assessments</h4>
                     <p class="text-dark">Test your knowledge with AI-generated quizzes that adapt to different difficulty levels and provide detailed explanations for every answer</p>
-                    <div class="mt-3">
-                        <button type="button" class="btn btn-success btn-sm">Choose</button>
-                    </div>
                 </div>
             </div>
         </div>
@@ -222,56 +216,6 @@ function chooseRandomVideo() {
     setTimeout(() => {
         urlInput.style.borderColor = '';
     }, 1500);
-}
-
-function selectLearnMode() {
-    // Show the main form and focus on URL input
-    const urlInput = document.getElementById('youtubeUrlInput');
-    const form = document.getElementById('main-form');
-    const startBtn = document.getElementById('startQuizBtn');
-    
-    // Update button to Learning mode
-    startBtn.innerHTML = '<i class="fas fa-book-open me-2"></i>Start Learning';
-    startBtn.className = 'btn btn-primary btn-lg px-5 py-3';
-    startBtn.onclick = () => submitForm('learning');
-    
-    // Focus on URL input
-    urlInput.focus();
-    
-    // Scroll to form
-    form.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    
-    // Add visual feedback
-    const learnCard = document.querySelector('.feature-card:first-child');
-    learnCard.style.transform = 'scale(1.05)';
-    setTimeout(() => {
-        learnCard.style.transform = '';
-    }, 200);
-}
-
-function selectQuizMode() {
-    // Show the main form and focus on URL input
-    const urlInput = document.getElementById('youtubeUrlInput');
-    const form = document.getElementById('main-form');
-    const startBtn = document.getElementById('startQuizBtn');
-    
-    // Update button to Quiz mode
-    startBtn.innerHTML = '<i class="fas fa-play me-2"></i>Start Quiz';
-    startBtn.className = 'btn btn-success btn-lg px-5 py-3';
-    startBtn.onclick = () => submitForm('quiz');
-    
-    // Focus on URL input
-    urlInput.focus();
-    
-    // Scroll to form
-    form.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    
-    // Add visual feedback
-    const quizCard = document.querySelector('.feature-card:last-child');
-    quizCard.style.transform = 'scale(1.05)';
-    setTimeout(() => {
-        quizCard.style.transform = '';
-    }, 200);
 }
 
 function selectQuiz() {
