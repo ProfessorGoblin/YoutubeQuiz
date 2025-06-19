@@ -17,6 +17,7 @@ class ContentSession(db.Model):
     # Learning content  
     learning_content_json = db.Column(db.Text)
     learning_generated = db.Column(db.Boolean, default=False)
+    show_learn_tab = db.Column(db.Boolean, default=False)  # Flag to remember Learn mode
     
     # Coverage tracking
     transcript_duration = db.Column(db.Float)  # Actual transcript duration in seconds

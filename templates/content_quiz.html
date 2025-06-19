@@ -326,10 +326,15 @@ document.addEventListener('DOMContentLoaded', function() {
     console.log('Quiz page loaded, initializing interactions...');
     
     // Check URL parameters for initial mode
-    const urlParams = new URLSearchParams(window.location.search);
+    const fullUrl = window.location.href;
+    const searchParams = window.location.search;
+    const urlParams = new URLSearchParams(searchParams);
     const mode = urlParams.get('mode');
-    console.log('URL search params:', window.location.search);
+    
+    console.log('Full URL:', fullUrl);
+    console.log('URL search params:', searchParams);
     console.log('Initial mode from URL:', mode);
+    console.log('All URL parameters:', Object.fromEntries(urlParams));
     
     // Set initial tab based on URL parameter
     if (mode === 'learn') {

@@ -619,6 +619,10 @@ def check_learning_status(session_id):
                 return jsonify({'complete': False, 'error': True, 'message': 'No sessions available'})
         
         if content_session.learning_generated:
+            # Set a flag in the session to remember this came from Learn mode
+            content_session.show_learn_tab = True
+            db.session.commit()
+            
             return jsonify({
                 'complete': True,
                 'redirect_url': url_for('quiz', session_id=session_id) + '?mode=learn'
