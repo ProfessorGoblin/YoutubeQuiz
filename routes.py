@@ -437,10 +437,23 @@ def loading_quiz(session_id):
     session = QuizSession.query.get_or_404(session_id)
     return render_template('loading_simple.html', session=session, content_type='quiz')
 
-@app.route('/loading/learning/<int:session_id>')
+@app.route('/loading/learning/<session_id>')
 def loading_learning(session_id):
     """Show loading screen while generating learning content"""
-    session = ContentSession.query.get_or_404(session_id)
+    # Resolve session identifier (hash or integer)
+    session = resolve_session_identifier(session_id)
+    if not session:
+        flash('Session not found', 'error')
+        return redirect(url_for('index'))
+    
+    # If user accessed with integer ID, redirect to hash-based URL
+    try:
+        int(session_id)  # If this succeeds, it's an integer ID
+        hash_url = url_for('loading_learning', session_id=session.get_url_hash())
+        return redirect(hash_url)
+    except ValueError:
+        pass  # It's already a hash, continue normally
+    
     return render_template('loading_simple.html', session=session, content_type='learning')
 
 @app.route('/check-status/quiz/<int:session_id>')
@@ -461,11 +474,18 @@ def check_quiz_status(session_id):
         logging.error(f"Error checking quiz status: {str(e)}")
         return jsonify({'complete': False, 'error': True})
 
-@app.route('/check-status/learning/<int:session_id>')
+@app.route('/check-status/learning/<session_id>')
 def check_learning_status(session_id):
     """Check if learning generation is complete, generate if needed"""
     try:
-        content_session = ContentSession.query.get(session_id)
+        # Resolve session identifier (hash or integer)
+        content_session = resolve_session_identifier(session_id)
+        
+        # For status checks, use internal ID for database operations
+        if content_session:
+            internal_session_id = content_session.id
+        else:
+            content_session = None
         
         # Create session on-demand if it doesn't exist
         if not content_session:
@@ -489,7 +509,7 @@ def check_learning_status(session_id):
         if content_session.learning_generated:
             return jsonify({
                 'complete': True,
-                'redirect_url': url_for('quiz', session_id=session_id) + '?mode=learn'
+                'redirect_url': url_for('content_learning', session_id=content_session.get_url_hash())
             })
         else:
             # Generate learning content in the background
@@ -515,7 +535,7 @@ def check_learning_status(session_id):
                     
                     return jsonify({
                         'complete': True,
-                        'redirect_url': url_for('quiz', session_id=session_id) + '?mode=learn'
+                        'redirect_url': url_for('content_learning', session_id=content_session.get_url_hash())
                     })
                 else:
                     return jsonify({'complete': False, 'error': True})
@@ -556,8 +576,8 @@ def generate_learning():
         db.session.add(content_session)
         db.session.commit()
         
-        # Redirect to loading screen immediately, generation happens in background
-        return redirect(url_for('loading_learning', session_id=content_session.id))
+        # Redirect to loading screen immediately with hash-based URL
+        return redirect(url_for('loading_learning', session_id=content_session.get_url_hash()))
         
     except Exception as e:
         logging.error(f"Error in generate_learning: {str(e)}")
@@ -586,7 +606,7 @@ def learn(session_id):
         flash('Learning session not found', 'error')
         return redirect(url_for('index'))
 
-@app.route('/content/quiz/<int:session_id>')
+@app.route('/content/quiz/<session_id>')
 @app.route('/content/quiz/<session_id>/<difficulty>')
 def content_quiz(session_id, difficulty=None):
     """Display quiz using unified content session with optional difficulty switching"""
@@ -660,11 +680,23 @@ def content_quiz(session_id, difficulty=None):
         flash('An error occurred while loading the quiz', 'error')
         return redirect(url_for('index'))
 
-@app.route('/content/learning/<int:session_id>')
+@app.route('/content/learning/<session_id>')
 def content_learning(session_id):
     """Display learning content using unified content session"""
     try:
-        content_session = ContentSession.query.get_or_404(session_id)
+        # Resolve session identifier (hash or integer)
+        content_session = resolve_session_identifier(session_id)
+        if not content_session:
+            flash('Learning session not found', 'error')
+            return redirect(url_for('index'))
+        
+        # If user accessed with integer ID, redirect to hash-based URL
+        try:
+            int(session_id)  # If this succeeds, it's an integer ID
+            hash_url = url_for('content_learning', session_id=content_session.get_url_hash())
+            return redirect(hash_url)
+        except ValueError:
+            pass  # It's already a hash, continue normally
         
         # Generate learning content if not already generated or if retry requested
         if not content_session.learning_generated or request.args.get('retry') == 'true':
