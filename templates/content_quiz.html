@@ -424,8 +424,10 @@ document.addEventListener('DOMContentLoaded', function() {
                     quizForm.innerHTML = loadingHTML;
                 }
                 
-                // Navigate to difficulty-specific URL
-                window.location.href = `/content/quiz/${sessionId}/${selectedDifficulty}`;
+                // Navigate to difficulty-specific URL, preserving mode parameter
+                const currentMode = new URLSearchParams(window.location.search).get('mode');
+                const modeParam = currentMode ? `?mode=${currentMode}` : '';
+                window.location.href = `/content/quiz/${sessionId}/${selectedDifficulty}${modeParam}`;
                 
             } catch (error) {
                 console.error('Error switching difficulty:', error);
