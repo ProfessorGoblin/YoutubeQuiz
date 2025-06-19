@@ -13,7 +13,7 @@ class QuizGenerator:
         if not api_key:
             raise ValueError("GEMINI_API_KEY environment variable not set.")
         genai.configure(api_key=api_key)
-        self.model = genai.GenerativeModel('gemini-2.0-flash-preview-image-generation')
+        self.model = genai.GenerativeModel('gemini-2.0-flash')
 
     def generate_from_video_direct(self, youtube_url: str,
                                    difficulty: str) -> Optional[List[Dict]]:
