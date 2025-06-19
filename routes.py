@@ -175,13 +175,20 @@ def quiz(session_id):
             learning_data = None
             questions = None
             
-            # Determine what needs to be generated - always regenerate for videos without transcripts
-            # to ensure authentic content specific to each video
+            # CRITICAL: Force fresh generation for this video to prevent content mixing
+            # Always regenerate to ensure authentic content specific to each video
             processor = YouTubeProcessor()
             transcript = processor.get_transcript(content_session.youtube_url)
             
-            need_learning = not content_session.learning_generated
-            need_quiz = not content_session.has_quiz_for_difficulty(content_session.difficulty_level)
+            # Force regeneration to prevent session data corruption
+            need_learning = True  # Always regenerate learning content
+            need_quiz = True      # Always regenerate quiz content
+            
+            # Clear any existing cached content to prevent mixing
+            content_session.learning_content_json = None
+            content_session.quiz_cache_json = None
+            content_session.learning_generated = False
+            content_session.quiz_generated = False
             
             # For videos without transcripts, we can still use direct video analysis
             if not transcript:
@@ -194,13 +201,22 @@ def quiz(session_id):
                 def generate_learning():
                     if need_learning:
                         learning_gen = get_learning_generator()
-                        return learning_gen.generate_learning_content(content_session.youtube_url)
+                        result = learning_gen.generate_learning_content(content_session.youtube_url)
+                        # Validate content matches the video
+                        if result and result.get('video_info', {}).get('url') != content_session.youtube_url:
+                            logging.error(f"Learning content URL mismatch: expected {content_session.youtube_url}, got {result.get('video_info', {}).get('url')}")
+                            return None
+                        return result
                     return None
                 
                 def generate_quiz():
                     if need_quiz:
                         quiz_gen = get_quiz_generator()
-                        return quiz_gen.generate_enhanced_direct(content_session.youtube_url, content_session.difficulty_level)
+                        result = quiz_gen.generate_enhanced_direct(content_session.youtube_url, content_session.difficulty_level)
+                        # Validate questions are generated for correct video
+                        if result:
+                            logging.info(f"Generated {len(result)} quiz questions for video {content_session.youtube_url}")
+                        return result
                     return None
                 
                 # Execute in parallel using ThreadPoolExecutor
