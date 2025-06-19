@@ -17,8 +17,55 @@ class YouTubeProcessor:
             if not video_id:
                 return None
             
-            # For basic implementation, return video ID and constructed title
-            # In production, you might want to use YouTube Data API for more details
+            # Try to extract title from YouTube page
+            import requests
+            from bs4 import BeautifulSoup
+            
+            try:
+                headers = {
+                    'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/91.0.4472.124 Safari/537.36'
+                }
+                response = requests.get(youtube_url, headers=headers, timeout=10)
+                
+                if response.status_code == 200:
+                    soup = BeautifulSoup(response.text, 'html.parser')
+                    
+                    # Try multiple methods to extract title
+                    title = None
+                    
+                    # Method 1: meta property og:title
+                    title_meta = soup.find('meta', property='og:title')
+                    if title_meta and title_meta.get('content'):
+                        title = title_meta['content']
+                    
+                    # Method 2: title tag
+                    if not title:
+                        title_tag = soup.find('title')
+                        if title_tag:
+                            title = title_tag.get_text().replace(' - YouTube', '')
+                    
+                    # Method 3: search for title in script tags
+                    if not title:
+                        for script in soup.find_all('script'):
+                            if script.string and '"title":' in script.string:
+                                import re
+                                match = re.search(r'"title":"([^"]+)"', script.string)
+                                if match:
+                                    title = match.group(1).replace('\\u0026', '&')
+                                    break
+                    
+                    if title:
+                        logging.info(f"Extracted video title: {title}")
+                        return {
+                            'video_id': video_id,
+                            'title': title,
+                            'url': youtube_url
+                        }
+            
+            except Exception as e:
+                logging.warning(f"Could not extract video metadata: {str(e)}")
+            
+            # Fallback to generic title
             return {
                 'video_id': video_id,
                 'title': f'YouTube Video {video_id}',
