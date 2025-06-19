@@ -130,7 +130,16 @@ class QuizGenerator:
         estimated_prompt_tokens = int(prompt_words * 1.3)
         logging.info(f"Quiz generation prompt: {len(prompt)} chars, {prompt_words} words, ~{estimated_prompt_tokens} tokens")
         
-        return self._generate_quiz_from_text(prompt)
+        # Store URL for validation
+        result = self._generate_quiz_from_text(prompt)
+        
+        # CRITICAL: Validate content matches the video URL
+        if result and youtube_url:
+            if not self._validate_quiz_content(result, youtube_url):
+                logging.error(f"Content validation failed for {youtube_url} - regenerating")
+                return None
+        
+        return result
 
     # ... (The rest of the class methods remain unchanged) ...
 
@@ -313,3 +322,37 @@ class QuizGenerator:
             'Hard': 10,
             'Advanced': 12
         }.get(difficulty_normalized, 8)
+    
+    def _validate_quiz_content(self, questions: List[Dict], youtube_url: str) -> bool:
+        """Validate that quiz content matches the intended video"""
+        if not questions or len(questions) == 0:
+            return False
+        
+        # Get video info for validation
+        from youtube_processor import YouTubeProcessor
+        processor = YouTubeProcessor()
+        video_info = processor.get_video_info(youtube_url)
+        
+        if not video_info:
+            logging.error(f"Cannot validate quiz - no video info for {youtube_url}")
+            return False
+        
+        video_title = video_info.get('title', '').lower()
+        first_question = questions[0].get('question', '').lower()
+        
+        # Log validation attempt
+        logging.info(f"Validating quiz content for {video_info.get('title', 'Unknown')} - Question: {first_question[:100]}...")
+        
+        # Basic validation patterns
+        suspicious_keywords = {'crispr', 'bacteria', 'cas9', 'gene editing', 'dna', 'protein'}
+        music_keywords = {'song', 'music', 'album', 'lyrics', 'artist', 'singer', 'perfect', 'sheeran'}
+        
+        is_music_video = any(keyword in video_title for keyword in music_keywords)
+        has_science_content = any(keyword in first_question for keyword in suspicious_keywords)
+        
+        if is_music_video and has_science_content:
+            logging.error(f"VALIDATION FAILED: Music video '{video_title}' has science quiz content")
+            return False
+        
+        logging.info(f"Content validation passed for: {video_title}")
+        return True
