@@ -211,12 +211,24 @@ function showToast(message) {
 }
 
 function chooseRandomVideo() {
+    console.log('Choose for me button clicked');
     const urlInput = document.getElementById('youtubeUrlInput');
+    
+    if (!urlInput) {
+        console.error('URL input not found');
+        return;
+    }
+    
     urlInput.value = 'https://www.youtube.com/watch?v=LP5OCa20Zpg';
+    urlInput.focus();
     
     // Add a subtle animation to highlight the populated field
     urlInput.style.transition = 'border-color 0.3s ease';
     urlInput.style.borderColor = '#28a745';
+    
+    // Show toast notification
+    showToast('Video URL loaded - ready to generate content!');
+    
     setTimeout(() => {
         urlInput.style.borderColor = '';
     }, 1500);
