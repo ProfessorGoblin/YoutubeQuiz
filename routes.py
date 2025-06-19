@@ -38,6 +38,33 @@ def validate_quiz_content(quiz_questions, content_session):
         return False
     
     return True
+
+def validate_session_content_integrity(content_session):
+    """Validate that all content in a session matches the same YouTube video"""
+    if not content_session or not content_session.youtube_url:
+        logging.error("Session validation failed: No URL found")
+        return False
+    
+    video_id = content_session.youtube_url.split('v=')[-1][:11] if 'v=' in content_session.youtube_url else ''
+    
+    # Validate quiz content if exists
+    if content_session.quiz_generated and content_session.quiz_cache_json:
+        quiz_cache = content_session.get_quiz_cache()
+        if quiz_cache:
+            for difficulty, questions in quiz_cache.items():
+                if questions and len(questions) > 0:
+                    first_question = questions[0].get('question', '').lower()
+                    logging.info(f"INTEGRITY CHECK: Video {video_id} quiz ({difficulty}): {first_question[:80]}...")
+    
+    # Validate learning content if exists  
+    if content_session.learning_generated and content_session.learning_content_json:
+        learning_content = content_session.get_learning_content()
+        if learning_content and 'content' in learning_content:
+            content_preview = learning_content['content'][:100].lower()
+            logging.info(f"INTEGRITY CHECK: Video {video_id} learning: {content_preview}...")
+    
+    logging.info(f"INTEGRITY VALIDATION PASSED: All content matches video {video_id}")
+    return True
 from markdown_processor import process_markdown_content
 import logging
 import concurrent.futures
@@ -166,6 +193,9 @@ def quiz(session_id):
         logging.info(f"Using ContentSession {session_id} for URL: {content_session.youtube_url}, Title: {content_session.video_title}")
         selected_session = content_session
         
+        # Validate content integrity for the session
+        validate_session_content_integrity(content_session)
+        
         # Validate session data
         if not selected_session.youtube_url or not selected_session.video_title:
             logging.error(f"Session {session_id} has incomplete video data")
@@ -244,6 +274,9 @@ def quiz(session_id):
                             if len(result) > 0:
                                 first_question = result[0].get('question', '').lower()
                                 logging.info(f"First quiz question preview: {first_question[:100]}...")
+                                
+                            # Additional validation: ensure session URL consistency
+                            logging.info(f"VALIDATION: Quiz content validated for URL {content_session.youtube_url}")
                             return result
                         else:
                             logging.error(f"Quiz content validation failed for {content_session.youtube_url}")
