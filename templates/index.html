@@ -56,34 +56,16 @@
                     </h3>
                     <p class="text-center text-muted mb-4">Choose one to start with</p>
                     
-                    <!-- Mode Selection Cards -->
-                    <div class="row g-3 justify-content-center mb-4">
-                        <div class="col-lg-3 col-md-4 col-6">
-                            <div class="mode-card quiz-card" onclick="selectQuiz()">
-                                <div class="mode-card-content">
-                                    <div class="mode-icon">
-                                        <i class="fas fa-brain"></i>
-                                    </div>
-                                    <h4 class="mode-title">Quiz</h4>
-                                    <div class="mode-cta">
-                                        <span class="btn btn-success">Choose</span>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                        <div class="col-lg-3 col-md-4 col-6">
-                            <div class="mode-card learn-card" onclick="selectLearn()">
-                                <div class="mode-card-content">
-                                    <div class="mode-icon">
-                                        <i class="fas fa-book-open"></i>
-                                    </div>
-                                    <h4 class="mode-title">Learn</h4>
-                                    <div class="mode-cta">
-                                        <span class="btn btn-outline-secondary">Choose</span>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
+                    <!-- Primary and Secondary CTAs -->
+                    <div class="action-buttons d-flex gap-3 justify-content-center mb-4">
+                        <button type="button" class="btn btn-primary btn-lg px-5 py-3" id="quizBtn" onclick="selectQuiz()">
+                            <i class="fas fa-brain me-2"></i>
+                            Quiz
+                        </button>
+                        <button type="button" class="btn btn-outline-secondary btn-lg px-5 py-3" id="learnBtn" onclick="selectLearn()">
+                            <i class="fas fa-book-open me-2"></i>
+                            Learn
+                        </button>
                     </div>
                     
                     <!-- Difficulty Selection (Hidden by default) -->
@@ -269,9 +251,17 @@ function selectLearn() {
 function resetSelection() {
     // Hide difficulty section
     const difficultySection = document.getElementById('difficultySection');
-    if (difficultySection) {
-        difficultySection.style.display = 'none';
-    }
+    difficultySection.style.display = 'none';
+    
+    // Reset button states
+    const quizBtn = document.getElementById('quizBtn');
+    const learnBtn = document.getElementById('learnBtn');
+    
+    quizBtn.classList.remove('btn-success');
+    quizBtn.classList.add('btn-primary');
+    
+    learnBtn.classList.remove('btn-success');
+    learnBtn.classList.add('btn-outline-secondary');
 }
 
 function submitForm(mode) {
@@ -329,24 +319,16 @@ function submitForm(mode) {
         submitForm.appendChild(modeInput);
     }
     
-    // Show loading state for mode cards
-    const quizCard = document.querySelector('.quiz-card');
-    const learnCard = document.querySelector('.learn-card');
+    // Show loading state
+    const buttons = document.querySelectorAll('.action-buttons .btn');
     const startQuizBtn = document.getElementById('startQuizBtn');
     
-    if (mode === 'quiz' && quizCard) {
-        const quizBtn = quizCard.querySelector('.btn');
-        if (quizBtn) {
-            quizBtn.innerHTML = '<i class="fas fa-spinner fa-spin me-1"></i>Loading...';
-            quizBtn.disabled = true;
+    buttons.forEach(btn => {
+        btn.disabled = true;
+        if (btn.textContent.includes(mode === 'learn' ? 'Learn' : 'Quiz')) {
+            btn.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i>Generating...';
         }
-    } else if (mode === 'learn' && learnCard) {
-        const learnBtn = learnCard.querySelector('.btn');
-        if (learnBtn) {
-            learnBtn.innerHTML = '<i class="fas fa-spinner fa-spin me-1"></i>Loading...';
-            learnBtn.disabled = true;
-        }
-    }
+    });
     
     // Enhanced loading state for Start Quiz button
     if (startQuizBtn && mode === 'quiz') {

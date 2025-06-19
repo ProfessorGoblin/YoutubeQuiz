@@ -88,9 +88,6 @@ The application is configured for cloud deployment with:
 
 ```
 Changelog:
-- June 19, 2025. ENHANCED: Redesigned home page with unified Quiz/Learn selection cards featuring shadows and clear "Choose" CTAs
-- June 19, 2025. FIXED: Learning content text overlap issue with comprehensive CSS positioning and z-index fixes
-- June 19, 2025. Added mode selection cards with hover effects, gradients, and improved visual hierarchy
 - June 19, 2025. REVERTED: URL hash system implementation that broke existing functionality
 - June 19, 2025. Restored original /quiz/ route structure without breaking changes
 - June 19, 2025. Added comprehensive error handling with catch-all route to redirect invalid URLs to home page
