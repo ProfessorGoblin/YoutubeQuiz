@@ -114,18 +114,20 @@ def generate_quiz():
             flash('Please fill in all fields', 'error')
             return redirect(url_for('index'))
         
-        # CHECK FOR EXISTING SESSION FIRST - Always reuse cached content
-        existing_session = ContentSession.query.filter_by(youtube_url=youtube_url).first()
+        # Only cache random videos to prevent repeated API calls
+        is_random_video = request.form.get('is_random') == 'true'
+        existing_session = None
         
-        if existing_session:
-            # Check if we have quiz for this difficulty
-            if existing_session.has_quiz_for_difficulty(difficulty_level):
-                logging.info(f"Reusing cached quiz for {youtube_url}, difficulty: {difficulty_level}")
+        if is_random_video:
+            # Check for cached random video content
+            existing_session = ContentSession.query.filter_by(
+                youtube_url=youtube_url,
+                difficulty_level=difficulty_level
+            ).first()
+            
+            if existing_session and existing_session.quiz_generated:
+                logging.info(f"Reusing cached random video {youtube_url}")
                 return redirect(url_for('quiz', session_id=existing_session.id))
-            else:
-                # Update existing session with new difficulty
-                existing_session.difficulty_level = difficulty_level
-                logging.info(f"Using existing session {existing_session.id}, generating {difficulty_level} quiz")
         
         # Process YouTube video
         processor = YouTubeProcessor()
@@ -160,22 +162,20 @@ def generate_quiz():
             flash('Could not generate quiz questions', 'error')
             return redirect(url_for('index'))
         
-        # Use existing session or create new one
-        if existing_session:
-            content_session = existing_session
-            logging.info(f"Using existing ContentSession {content_session.id}")
-        else:
-            content_session = ContentSession()
-            content_session.youtube_url = youtube_url
-            content_session.video_title = video_info.get('title', f'YouTube Video {video_info.get("id", "")}')
-            content_session.processing_mode = processing_mode
-            db.session.add(content_session)
-            logging.info(f"Creating new ContentSession for {youtube_url}")
-        
-        # Update session difficulty and store quiz questions
+        # Always create fresh session except for random videos
+        content_session = ContentSession()
+        content_session.youtube_url = youtube_url
+        content_session.video_title = video_info.get('title', f'YouTube Video {video_info.get("id", "")}')
+        content_session.processing_mode = processing_mode
         content_session.difficulty_level = difficulty_level
+        
+        # Store quiz questions
         content_session.set_questions(questions, difficulty_level)
         content_session.quiz_generated = True
+        content_session.learning_generated = False
+        
+        db.session.add(content_session)
+        logging.info(f"Creating fresh ContentSession for {youtube_url}")
         
         db.session.commit()
         logging.info(f"Saved ContentSession {content_session.id} for {youtube_url} with {len(questions)} questions")
@@ -233,18 +233,15 @@ def quiz(session_id):
             learning_data = None
             questions = None
             
-            # Check if content already exists and is valid
-            need_learning = not content_session.learning_generated or not content_session.learning_content_json
-            need_quiz = not content_session.quiz_generated or not content_session.quiz_cache_json
+            # Always generate fresh content to prevent corruption
+            need_learning = not content_session.learning_generated
+            need_quiz = not content_session.quiz_generated
             
-            transcript = None
-            # Only regenerate if content is missing or invalid
-            if need_learning or need_quiz:
-                processor = YouTubeProcessor()
-                transcript = processor.get_transcript(content_session.youtube_url)
+            processor = YouTubeProcessor()
+            transcript = processor.get_transcript(content_session.youtube_url)
             
-            # For videos without transcripts, we can still use direct video analysis
-            if need_learning or need_quiz and not transcript:
+            # For videos without transcripts, use direct video analysis
+            if not transcript:
                 logging.info(f"No transcript available for {content_session.youtube_url}. Using direct video analysis instead.")
                 # Enhanced direct mode can work without transcripts
             
