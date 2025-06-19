@@ -156,13 +156,16 @@ document.addEventListener('DOMContentLoaded', function() {
             })
             .catch(error => {
                 console.log('Check failed:', error);
-                // If check fails multiple times, redirect to home
-                if (!completionChecked) {
+                // If check fails, try again a few times before giving up
+                checkAttempts = (checkAttempts || 0) + 1;
+                if (checkAttempts > 5 && !completionChecked) {
+                    completionChecked = true;
+                    progressText.textContent = 'Taking longer than expected...';
+                    currentStep.textContent = 'Redirecting you back to try again';
+                    stepDetail.textContent = 'There may be an issue with the video content';
                     setTimeout(() => {
-                        if (!completionChecked) {
-                            window.location.href = '/';
-                        }
-                    }, 30000);
+                        window.location.href = '/';
+                    }, 3000);
                 }
             });
     };
@@ -176,6 +179,20 @@ document.addEventListener('DOMContentLoaded', function() {
             clearInterval(pollInterval);
         }
     }, 1500);
+    
+    // Add overall timeout after 2 minutes
+    setTimeout(() => {
+        if (!completionChecked) {
+            completionChecked = true;
+            clearInterval(pollInterval);
+            progressText.textContent = 'Content generation timed out';
+            currentStep.textContent = 'Taking you back to try again';
+            stepDetail.textContent = 'The video may be too complex or service temporarily unavailable';
+            setTimeout(() => {
+                window.location.href = '/';
+            }, 3000);
+        }
+    }, 120000); // 2 minutes timeout
 });
 </script>
 {% endblock %}

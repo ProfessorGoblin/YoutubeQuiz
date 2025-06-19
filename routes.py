@@ -472,10 +472,12 @@ def check_learning_status(session_id):
         else:
             # Generate learning content in the background
             try:
+                logging.info(f"Starting learning content generation for session {session_id}")
                 learning_gen = get_learning_generator()
                 learning_data = learning_gen.generate_learning_content(content_session.youtube_url)
                 
                 if learning_data:
+                    logging.info(f"Learning content generated successfully for session {session_id}")
                     content_session.set_learning_content(learning_data)
                     content_session.learning_generated = True
                     
@@ -490,17 +492,25 @@ def check_learning_status(session_id):
                         content_session.quiz_chars_used = min(100000, len(transcript))
                     
                     db.session.commit()
+                    logging.info(f"Learning content stored and committed for session {session_id}")
                     
                     return jsonify({
                         'complete': True,
-                        'redirect_url': url_for('quiz', session_id=session_id) + '?mode=learn'
+                        'redirect_url': url_for('content_quiz', session_id=session_id) + '?mode=learn'
                     })
                 else:
-                    return jsonify({'complete': False, 'error': True})
+                    logging.error(f"Learning content generation failed for session {session_id} - no data returned")
+                    # Mark as failed to prevent infinite retries
+                    content_session.learning_generated = True  # Mark as processed even if failed
+                    db.session.commit()
+                    return jsonify({'complete': False, 'error': True, 'message': 'Content generation failed'})
                     
             except Exception as gen_error:
-                logging.error(f"Error generating learning content: {str(gen_error)}")
-                return jsonify({'complete': False, 'error': True})
+                logging.error(f"Exception during learning content generation for session {session_id}: {str(gen_error)}")
+                # Mark as failed to prevent infinite retries
+                content_session.learning_generated = True
+                db.session.commit()
+                return jsonify({'complete': False, 'error': True, 'message': 'Generation error occurred'})
             
     except Exception as e:
         logging.error(f"Error checking learning status: {str(e)}")
