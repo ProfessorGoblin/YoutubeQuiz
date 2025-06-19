@@ -161,14 +161,16 @@ class QuizGenerator:
         Generate quiz using Gemini's video transcription then quiz generation.
         """
         try:
-            # Step 1: Get transcription from Gemini video analysis
-            transcript = self._get_transcript_from_gemini(youtube_url)
+            # For now, use existing transcript API then work on Gemini video analysis
+            from youtube_processor import YouTubeProcessor
+            processor = YouTubeProcessor()
+            transcript = processor.get_transcript(youtube_url)
+
             if not transcript:
-                logging.error(f"Could not get transcript from Gemini for {youtube_url}")
+                logging.error(f"No transcript available for {youtube_url}. Cannot generate quiz without transcript.")
                 return None
-            
-            # Step 2: Generate quiz from the transcript
-            logging.info(f"Generating quiz from Gemini transcript for {youtube_url}")
+                
+            logging.info(f"Transcript found for {youtube_url}. Generating quiz from text.")
             return self.generate_from_transcript(transcript, difficulty, youtube_url)
             
         except Exception as e:
