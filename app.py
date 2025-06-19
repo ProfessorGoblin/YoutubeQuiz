@@ -61,12 +61,37 @@ app = Flask(__name__)
 app.secret_key = os.environ.get("SESSION_SECRET", "dev-secret-key-change-in-production")
 app.wsgi_app = ProxyFix(app.wsgi_app, x_proto=1, x_host=1)
 
-# Configure the database
-app.config["SQLALCHEMY_DATABASE_URI"] = os.environ.get("DATABASE_URL", "sqlite:///quiz_generator.db")
-app.config["SQLALCHEMY_ENGINE_OPTIONS"] = {
-    "pool_recycle": 300,
-    "pool_pre_ping": True,
-}
+# Production environment detection
+IS_PRODUCTION = (
+    os.environ.get('REPLIT_DEPLOYMENT') == '1' or 
+    os.environ.get('REPL_DEPLOYMENT') == '1' or
+    'replit.app' in os.environ.get('REPLIT_DOMAINS', '')
+)
+
+# Configure the database with production-ready settings
+database_url = os.environ.get("DATABASE_URL", "sqlite:///quiz_generator.db")
+app.config["SQLALCHEMY_DATABASE_URI"] = database_url
+
+if IS_PRODUCTION:
+    logging.info("Production environment detected - applying enhanced configurations")
+    app.config["SQLALCHEMY_ENGINE_OPTIONS"] = {
+        "pool_recycle": 280,
+        "pool_pre_ping": True,
+        "pool_timeout": 20,
+        "pool_size": 5,
+        "max_overflow": 10,
+        "connect_args": {"connect_timeout": 30} if "postgresql" in database_url else {}
+    }
+    # Production security settings
+    app.config['SESSION_COOKIE_SECURE'] = True
+    app.config['SESSION_COOKIE_HTTPONLY'] = True
+    app.config['SESSION_COOKIE_SAMESITE'] = 'Lax'
+else:
+    logging.info("Development environment detected")
+    app.config["SQLALCHEMY_ENGINE_OPTIONS"] = {
+        "pool_recycle": 300,
+        "pool_pre_ping": True,
+    }
 
 # Initialize the app with the extension
 db.init_app(app)
@@ -77,17 +102,21 @@ with app.app_context():
     db.create_all()
     
     # Migration: Add quiz_cache_json column if it doesn't exist
+    # Production-ready database migration
     try:
-        from sqlalchemy import text
-        with db.engine.connect() as conn:
-            # Check if column exists
-            result = conn.execute(text("PRAGMA table_info(content_session)"))
-            columns = [row[1] for row in result.fetchall()]
+        from sqlalchemy import text, inspect
+        inspector = inspect(db.engine)
+        
+        # Check if content_session table exists and get its columns
+        if inspector.has_table('content_session'):
+            columns = [col['name'] for col in inspector.get_columns('content_session')]
             
             if 'quiz_cache_json' not in columns:
-                conn.execute(text("ALTER TABLE content_session ADD COLUMN quiz_cache_json TEXT"))
-                conn.commit()
-                print("Added quiz_cache_json column to content_session table")
+                with db.engine.connect() as conn:
+                    # Use PostgreSQL compatible syntax
+                    conn.execute(text("ALTER TABLE content_session ADD COLUMN quiz_cache_json TEXT"))
+                    conn.commit()
+                    print("Added quiz_cache_json column to content_session table")
     except Exception as e:
         print(f"Migration error (likely already applied): {e}")
 

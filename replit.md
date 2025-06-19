@@ -88,6 +88,9 @@ The application is configured for cloud deployment with:
 
 ```
 Changelog:
+- June 19, 2025. PRODUCTION FIX: Added environment detection and enhanced database configuration for production deployment stability
+- June 19, 2025. TRANSCRIPT ROUTING BUG: Fixed incorrect error display where transcript check occurred even for existing content, causing false "no transcript" errors
+- June 19, 2025. JSON PARSING ENHANCEMENT: Improved robust JSON extraction methods with multiple fallback strategies for malformed API responses
 - June 19, 2025. CRITICAL FIX: Resolved Google Generative AI library dependency error that caused content generation failures for Ed Sheeran and other videos
 - June 19, 2025. LIBRARY ENVIRONMENT: Added comprehensive library environment setup to both quiz_generator.py and learning_generator.py using ctypes.CDLL for libstdc++.so.6 compatibility
 - June 19, 2025. VERIFIED: Ed Sheeran "Perfect" video (2Vv-BfVoq4g) now successfully generates both quiz and learning content after library fix
