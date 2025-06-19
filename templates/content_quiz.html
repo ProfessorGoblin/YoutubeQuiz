@@ -337,7 +337,11 @@ document.addEventListener('DOMContentLoaded', function() {
     console.log('All URL parameters:', Object.fromEntries(urlParams));
     
     // Set initial tab based on URL parameter or server flag
-    const shouldShowLearn = mode === 'learn' || {{ 'true' if content_session.show_learn_tab else 'false' }};
+    const serverFlag = {{ 'true' if content_session.show_learn_tab else 'false' }};
+    const shouldShowLearn = mode === 'learn' || serverFlag;
+    
+    console.log('Server learn flag:', serverFlag);
+    console.log('Should show learn:', shouldShowLearn);
     
     if (shouldShowLearn) {
         console.log('Showing Learn mode (from URL param or server flag)');

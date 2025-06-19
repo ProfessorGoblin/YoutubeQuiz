@@ -705,6 +705,7 @@ def generate_learning():
         content_session.video_title = video_info.get('title', 'Unknown')
         content_session.processing_mode = 'enhanced_direct'
         content_session.difficulty_level = difficulty_level
+        content_session.show_learn_tab = True  # Set flag for Learn mode
         db.session.add(content_session)
         db.session.commit()
         
