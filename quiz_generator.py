@@ -74,7 +74,7 @@ class QuizGenerator:
         return self._generate_quiz_with_video(prompt, youtube_url)
 
     def generate_from_transcript(self, transcript: str,
-                                 difficulty: str) -> Optional[List[Dict]]:
+                                 difficulty: str, youtube_url: str = None) -> Optional[List[Dict]]:
         """
         Generate quiz from a transcript, but frame all output as if analyzing the original video.
         """
@@ -82,12 +82,17 @@ class QuizGenerator:
         question_count = self._get_question_count(difficulty)
 
         prompt = f"""
+        **CRITICAL: VIDEO IDENTIFICATION REQUIRED**
+        You are analyzing this specific YouTube video: {youtube_url or 'UNKNOWN'}
+        
         **Primary Goal:** Create {question_count} high-quality quiz questions based on the provided content. Even though you are working from a transcript, you must frame all questions and explanations as if you analyzed the original video. To the user, the source is always the video.
 
         **SOURCE CONTENT (from a video transcript):**
         ---
         {transcript[:100000]}
         ---
+        
+        **CONTENT VALIDATION:** Before generating questions, verify the transcript content matches the video topic. If there's any mismatch, return an error instead of generating questions.
 
         **TASK INSTRUCTIONS:**
         Generate EXACTLY {question_count} quiz questions at the **{difficulty}** level.

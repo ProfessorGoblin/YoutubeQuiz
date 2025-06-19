@@ -223,16 +223,19 @@ def quiz(session_id):
                     if need_quiz:
                         quiz_gen = get_quiz_generator()
                         result = quiz_gen.generate_enhanced_direct(content_session.youtube_url, content_session.difficulty_level)
-                        # Validate questions are generated for correct video
-                        if result:
+                        
+                        # CRITICAL: Content validation to prevent data corruption
+                        if result and validate_quiz_content(result, content_session):
                             video_id = content_session.youtube_url.split('v=')[-1][:11] if 'v=' in content_session.youtube_url else ''
                             logging.info(f"Generated {len(result)} quiz questions for video {video_id}")
                             
-                            # Content validation - check if questions seem unrelated to video context
                             if len(result) > 0:
                                 first_question = result[0].get('question', '').lower()
                                 logging.info(f"First quiz question preview: {first_question[:100]}...")
-                        return result
+                            return result
+                        else:
+                            logging.error(f"Quiz content validation failed for {content_session.youtube_url}")
+                            return None
                     return None
                 
                 # Execute in parallel using ThreadPoolExecutor
