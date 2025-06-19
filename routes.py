@@ -143,25 +143,17 @@ def generate_quiz():
             flash(str(e), 'error')
             return redirect(url_for('index'))
         
-        # Try direct video analysis first, fallback to transcript for long videos
-        questions = None
-        try:
-            # First attempt: Direct video analysis (works for short videos)
-            questions = quiz_gen.generate_from_video_direct(youtube_url, difficulty_level)
-        except Exception as e:
-            logging.info(f"Direct video analysis failed: {str(e)}")
-            
-        # Fallback: Use transcript API for longer videos
-        if not questions:
-            logging.info(f"Falling back to transcript-based generation for {youtube_url}")
-            transcript = processor.get_transcript(youtube_url)
-            if transcript:
-                questions = quiz_gen.generate_from_transcript(transcript, difficulty_level, youtube_url)
-            else:
-                logging.error(f"No transcript available for {youtube_url}")
+        # Use transcript-based generation (more reliable)
+        logging.info(f"Using transcript-based generation for {youtube_url}")
+        transcript = processor.get_transcript(youtube_url)
+        if not transcript:
+            flash('Could not extract transcript from video. Please try a different video.', 'error')
+            return redirect(url_for('index'))
+        
+        questions = quiz_gen.generate_from_transcript(transcript, difficulty_level, youtube_url)
         
         if not questions:
-            flash('Could not generate quiz questions. Video may be too long or transcript unavailable.', 'error')
+            flash('Could not generate quiz questions from transcript.', 'error')
             return redirect(url_for('index'))
         
         # Always create fresh session except for random videos
