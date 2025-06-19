@@ -198,7 +198,8 @@ class QuizGenerator:
             import concurrent.futures
             
             def api_call():
-                return self.model.generate_content([youtube_url, prompt])
+                # Use Gemini's video analysis with YouTube URL
+                return self.model.generate_content([prompt, youtube_url])
             
             # Use ThreadPoolExecutor with timeout for thread-safe timeout handling
             with concurrent.futures.ThreadPoolExecutor() as executor:
