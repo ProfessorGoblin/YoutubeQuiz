@@ -28,17 +28,14 @@ class LearningGenerator:
                 logging.error("Could not extract video information")
                 return None
 
-            # Get transcript using youtube-transcript-api as fallback for now
-            from youtube_processor import YouTubeProcessor
-            processor = YouTubeProcessor()
-            transcript = processor.get_transcript(youtube_url)
-            
+            # Step 1: Get transcription from Gemini video analysis
+            transcript = self._get_transcript_from_gemini(youtube_url)
             if not transcript:
-                logging.error(f"No transcript available for {youtube_url}")
+                logging.error(f"Could not get transcript from Gemini for {youtube_url}")
                 return None
             
-            # Generate learning content from transcript
-            logging.info(f"Generating learning content from transcript for {youtube_url}")
+            # Step 2: Generate learning content from the transcript
+            logging.info(f"Generating learning content from Gemini transcript for {youtube_url}")
             learning_data = self._generate_with_gemini(transcript, video_info)
 
             if learning_data:
@@ -53,6 +50,71 @@ class LearningGenerator:
 
         except Exception as e:
             logging.error(f"Error in generate_learning_content: {str(e)}")
+            return None
+
+    def _get_transcript_from_gemini(self, youtube_url: str) -> Optional[str]:
+        """Get transcript from video using Gemini's video analysis."""
+        try:
+            import concurrent.futures
+            
+            def api_call():
+                # Use direct REST API call for video analysis
+                import requests
+                api_key = os.getenv("GEMINI_API_KEY")
+                
+                request_body = {
+                    "contents": [{
+                        "parts": [
+                            {
+                                "file_data": {
+                                    "file_uri": youtube_url
+                                }
+                            },
+                            {
+                                "text": "Transcribe the audio from this video, giving timestamps for salient events in the video. Also provide visual descriptions."
+                            }
+                        ]
+                    }]
+                }
+                
+                response = requests.post(
+                    f"https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash-exp:generateContent?key={api_key}",
+                    json=request_body,
+                    headers={"Content-Type": "application/json"}
+                )
+                
+                if response.status_code == 200:
+                    result = response.json()
+                    if 'candidates' in result and result['candidates']:
+                        text_content = result['candidates'][0]['content']['parts'][0]['text']
+                        return text_content
+                    else:
+                        raise Exception("No content in API response")
+                else:
+                    raise Exception(f"API call failed with status {response.status_code}: {response.text}")
+            
+            # Use ThreadPoolExecutor with timeout
+            with concurrent.futures.ThreadPoolExecutor() as executor:
+                future = executor.submit(api_call)
+                try:
+                    transcript = future.result(timeout=180)  # 3 minutes for video processing
+                    if transcript:
+                        logging.info(f"Successfully got transcript from Gemini for {youtube_url}")
+                        return transcript
+                    else:
+                        logging.error("Empty response from Gemini transcription")
+                        return None
+                except concurrent.futures.TimeoutError:
+                    logging.error("Gemini transcription timed out after 3 minutes")
+                    raise Exception("Video processing took too long. Please try a shorter video.")
+                
+        except Exception as e:
+            error_message = str(e)
+            logging.error(f"Error getting transcript from Gemini: {error_message}")
+            
+            if any(keyword in error_message.lower() for keyword in ['timeout', 'rate', 'quota', 'limit']):
+                raise Exception("API limit hit. Please try after 10 minutes")
+            
             return None
 
     def _generate_with_direct_analysis(self, youtube_url: str,

@@ -161,16 +161,14 @@ class QuizGenerator:
         Generate quiz using Gemini's video transcription then quiz generation.
         """
         try:
-            # For now, use existing transcript API then work on Gemini video analysis
-            from youtube_processor import YouTubeProcessor
-            processor = YouTubeProcessor()
-            transcript = processor.get_transcript(youtube_url)
-
+            # Step 1: Get transcription from Gemini video analysis
+            transcript = self._get_transcript_from_gemini(youtube_url)
             if not transcript:
-                logging.error(f"No transcript available for {youtube_url}. Cannot generate quiz without transcript.")
+                logging.error(f"Could not get transcript from Gemini for {youtube_url}")
                 return None
-                
-            logging.info(f"Transcript found for {youtube_url}. Generating quiz from text.")
+            
+            # Step 2: Generate quiz from the transcript
+            logging.info(f"Generating quiz from Gemini transcript for {youtube_url}")
             return self.generate_from_transcript(transcript, difficulty, youtube_url)
             
         except Exception as e:
@@ -189,15 +187,46 @@ class QuizGenerator:
             import concurrent.futures
             
             def api_call():
-                # Use Gemini's video analysis to get transcription
-                # Try the direct approach with YouTube URL
-                transcription_prompt = f"""
-Analyze this YouTube video: {youtube_url}
-
-Transcribe the audio from this video, giving timestamps for salient events in the video. Also provide visual descriptions.
-"""
+                # Use direct REST API call for video analysis
+                import requests
+                api_key = os.getenv("GEMINI_API_KEY")
                 
-                response = self.model.generate_content(transcription_prompt)
+                request_body = {
+                    "contents": [{
+                        "parts": [
+                            {
+                                "file_data": {
+                                    "file_uri": youtube_url
+                                }
+                            },
+                            {
+                                "text": "Transcribe the audio from this video, giving timestamps for salient events in the video. Also provide visual descriptions."
+                            }
+                        ]
+                    }]
+                }
+                
+                response = requests.post(
+                    f"https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash-exp:generateContent?key={api_key}",
+                    json=request_body,
+                    headers={"Content-Type": "application/json"}
+                )
+                
+                if response.status_code == 200:
+                    result = response.json()
+                    if 'candidates' in result and result['candidates']:
+                        text_content = result['candidates'][0]['content']['parts'][0]['text']
+                        
+                        # Create mock response object to match existing interface
+                        class MockResponse:
+                            def __init__(self, text):
+                                self.text = text
+                        
+                        return MockResponse(text_content)
+                    else:
+                        raise Exception("No content in API response")
+                else:
+                    raise Exception(f"API call failed with status {response.status_code}: {response.text}")
                 
                 return response
             
@@ -205,7 +234,7 @@ Transcribe the audio from this video, giving timestamps for salient events in th
             with concurrent.futures.ThreadPoolExecutor() as executor:
                 future = executor.submit(api_call)
                 try:
-                    response = future.result(timeout=60)  # Longer timeout for transcription
+                    response = future.result(timeout=180)  # 3 minutes for video processing
                     if response and response.text:
                         logging.info(f"Successfully got transcript from Gemini for {youtube_url}")
                         return response.text
