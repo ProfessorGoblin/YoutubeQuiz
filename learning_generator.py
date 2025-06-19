@@ -1,8 +1,24 @@
 import os
-import google.generativeai as genai
 import logging
 from typing import Dict, Optional, List
 from youtube_processor import YouTubeProcessor
+
+# Set up library environment for Google Generative AI
+import ctypes
+import sys
+
+def setup_library_environment():
+    """Set up the environment for Google Generative AI to work properly"""
+    try:
+        # Load libstdc++.so.6 with RTLD_GLOBAL to make it available system-wide
+        ctypes.CDLL("libstdc++.so.6", mode=ctypes.RTLD_GLOBAL)
+    except OSError as e:
+        logging.warning(f"Could not load libstdc++.so.6: {e}")
+
+# Set up the environment before importing google.generativeai
+setup_library_environment()
+
+import google.generativeai as genai
 
 
 class LearningGenerator:
