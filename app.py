@@ -1,20 +1,52 @@
 import os
 import sys
 import logging
+import ctypes
 from flask import Flask
 from flask_sqlalchemy import SQLAlchemy
 from sqlalchemy.orm import DeclarativeBase
 from werkzeug.middleware.proxy_fix import ProxyFix
 
-# Set up library path for C++ runtime before any imports that might need it
-os.environ['LD_LIBRARY_PATH'] = '/usr/lib/x86_64-linux-gnu:/lib/x86_64-linux-gnu:' + os.environ.get('LD_LIBRARY_PATH', '')
+# Comprehensive fix for Google Generative AI system library dependencies
+def setup_gemini_environment():
+    """Set up environment for Google Generative AI to work properly"""
+    try:
+        # Set multiple library search paths
+        lib_paths = [
+            '/usr/lib/x86_64-linux-gnu',
+            '/lib/x86_64-linux-gnu',
+            '/usr/lib',
+            '/lib',
+            '/usr/local/lib'
+        ]
+        
+        current_path = os.environ.get('LD_LIBRARY_PATH', '')
+        new_paths = [p for p in lib_paths if os.path.exists(p)]
+        if current_path:
+            new_paths.append(current_path)
+        os.environ['LD_LIBRARY_PATH'] = ':'.join(new_paths)
+        
+        # Pre-load essential libraries using ctypes with RTLD_GLOBAL
+        essential_libs = [
+            '/usr/lib/x86_64-linux-gnu/libstdc++.so.6',
+            '/lib/x86_64-linux-gnu/libgcc_s.so.1',
+            '/lib/x86_64-linux-gnu/libc.so.6'
+        ]
+        
+        for lib_path in essential_libs:
+            if os.path.exists(lib_path):
+                try:
+                    ctypes.CDLL(lib_path, mode=ctypes.RTLD_GLOBAL)
+                except OSError:
+                    continue
+                    
+        return True
+    except Exception as e:
+        logging.error(f"Failed to setup Gemini environment: {e}")
+        return False
 
-# Force reload of dynamic linker cache
-try:
-    import ctypes
-    libc = ctypes.CDLL("libc.so.6")
-except Exception:
-    pass
+# Set up the environment before any other imports
+setup_gemini_environment()
 
 # Set up logging
 logging.basicConfig(level=logging.DEBUG)
