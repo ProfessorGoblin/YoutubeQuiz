@@ -933,6 +933,9 @@ body {
     color: var(--gray-17);
     line-height: 1.6;
     max-width: none;
+    overflow: visible;
+    position: relative;
+    z-index: 1;
 }
 
 .markdown-content h1 {
@@ -950,8 +953,10 @@ body {
     color: var(--gray-17);
     margin: 32px 0 16px 0;
     padding: 0;
-    display: flex;
-    align-items: center;
+    display: block;
+    clear: both;
+    position: relative;
+    z-index: 2;
 }
 
 .markdown-content h2:before {
@@ -961,6 +966,8 @@ body {
     background: var(--ka-blue);
     margin-right: 12px;
     border-radius: 2px;
+    display: inline-block;
+    vertical-align: middle;
 }
 
 .markdown-content h3 {
@@ -975,11 +982,17 @@ body {
     color: var(--gray-17);
     font-size: 15px;
     line-height: 1.6;
+    clear: both;
+    position: relative;
+    z-index: 1;
 }
 
 .markdown-content ul, .markdown-content ol {
     margin: 16px 0;
     padding-left: 24px;
+    clear: both;
+    position: relative;
+    z-index: 1;
 }
 
 .markdown-content li {
@@ -987,6 +1000,9 @@ body {
     color: var(--gray-17);
     font-size: 15px;
     line-height: 1.6;
+    clear: both;
+    position: relative;
+    z-index: 1;
 }
 
 .markdown-content strong {
@@ -1042,6 +1058,48 @@ body {
 .markdown-content h2:contains("Key Insights") + ul li {
     padding: 8px 0;
     border-bottom: 1px solid var(--gray-90);
+}
+
+/* Fix for text overlap issues */
+.markdown-content * {
+    position: relative;
+    z-index: auto;
+}
+
+/* Ensure proper spacing and prevent float issues */
+.markdown-content:after {
+    content: "";
+    display: table;
+    clear: both;
+}
+
+/* Specific fixes for sections that may overlap */
+.markdown-content h1,
+.markdown-content h2,
+.markdown-content h3,
+.markdown-content h4,
+.markdown-content h5,
+.markdown-content h6 {
+    clear: both;
+    display: block;
+    width: 100%;
+    box-sizing: border-box;
+}
+
+/* Ensure list items don't overlap */
+.markdown-content ul li,
+.markdown-content ol li {
+    display: list-item;
+    width: 100%;
+    box-sizing: border-box;
+    min-height: 1.5em;
+}
+
+/* Fix for potential float issues in content */
+.markdown-content > * {
+    float: none !important;
+    display: block;
+    width: auto;
 }
 
 .markdown-content h2:contains("Learning Objectives") + ul li:last-child,
