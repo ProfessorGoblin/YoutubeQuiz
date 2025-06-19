@@ -14,7 +14,7 @@ class LearningGenerator:
             raise ValueError("GEMINI_API_KEY environment variable is required")
 
         genai.configure(api_key=self.api_key)
-        self.model = genai.GenerativeModel('gemini-1.5-flash')
+        self.model = genai.GenerativeModel('gemini-2.0-flash-lite')
 
         self.youtube_processor = YouTubeProcessor()
 
