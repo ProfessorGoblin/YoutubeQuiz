@@ -222,6 +222,13 @@ function selectQuiz() {
     // Hide difficulty section if Learn was previously selected
     resetSelection();
     
+    // Update button states
+    const quizBtn = document.getElementById('quizBtn');
+    const learnBtn = document.getElementById('learnBtn');
+    
+    quizBtn.classList.add('selected');
+    learnBtn.classList.remove('selected');
+    
     // Show difficulty selection section with smooth animation
     const difficultySection = document.getElementById('difficultySection');
     
@@ -245,6 +252,14 @@ function selectQuiz() {
 function selectLearn() {
     // Hide difficulty section and submit Learn directly
     resetSelection();
+    
+    // Update button states
+    const quizBtn = document.getElementById('quizBtn');
+    const learnBtn = document.getElementById('learnBtn');
+    
+    learnBtn.classList.add('selected');
+    quizBtn.classList.remove('selected');
+    
     submitForm('learn');
 }
 
@@ -257,11 +272,8 @@ function resetSelection() {
     const quizBtn = document.getElementById('quizBtn');
     const learnBtn = document.getElementById('learnBtn');
     
-    quizBtn.classList.remove('btn-success');
-    quizBtn.classList.add('btn-primary');
-    
-    learnBtn.classList.remove('btn-success');
-    learnBtn.classList.add('btn-outline-secondary');
+    quizBtn.classList.remove('selected', 'processing');
+    learnBtn.classList.remove('selected', 'processing');
 }
 
 function submitForm(mode) {
@@ -272,6 +284,18 @@ function submitForm(mode) {
     if (!youtubeUrl) {
         showToast('Please enter the YouTube URL');
         return;
+    }
+    
+    // Add processing state to selected button
+    const quizBtn = document.getElementById('quizBtn');
+    const learnBtn = document.getElementById('learnBtn');
+    
+    if (mode === 'learn') {
+        learnBtn.classList.add('processing');
+        learnBtn.querySelector('.cta-text').textContent = 'Processing...';
+    } else if (mode === 'quiz') {
+        quizBtn.classList.add('processing');
+        quizBtn.querySelector('.cta-text').textContent = 'Starting...';
     }
     
     // Create a new form for submission
