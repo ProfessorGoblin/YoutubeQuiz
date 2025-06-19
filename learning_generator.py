@@ -104,27 +104,47 @@ REMINDER: Generate content ONLY for video URL: {youtube_url}
             # Use the video file object for direct analysis
             import requests
 
-            # Use enhanced analysis with transcript content
-            from youtube_processor import YouTubeProcessor
-            processor = YouTubeProcessor()
+            # Use Gemini's file_data structure for direct video analysis
+            request_body = {
+                "contents": [{
+                    "parts": [
+                        {
+                            "file_data": {
+                                "file_uri": youtube_url
+                            }
+                        },
+                        {
+                            "text": prompt
+                        }
+                    ]
+                }]
+            }
             
-            # Get transcript for content analysis
-            transcript = processor.get_transcript(youtube_url)
-            if not transcript:
-                raise Exception("No transcript available for this video")
+            # Make direct API call using requests
+            import requests
+            api_key = os.getenv("GEMINI_API_KEY")
             
-            # Enhanced prompt with actual video content
-            enhanced_prompt = f"""
-{prompt}
-
-**ACTUAL VIDEO CONTENT TO ANALYZE:**
-Title: {video_info.get('title', 'Unknown')}
-Transcript: {transcript[:15000]}  # Use substantial portion of transcript
-
-Based on this video's actual spoken content, generate comprehensive learning material.
-"""
+            api_response = requests.post(
+                f"https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash-exp:generateContent?key={api_key}",
+                json=request_body,
+                headers={"Content-Type": "application/json"}
+            )
             
-            response = self.model.generate_content(enhanced_prompt)
+            if api_response.status_code == 200:
+                result = api_response.json()
+                if 'candidates' in result and result['candidates']:
+                    text_content = result['candidates'][0]['content']['parts'][0]['text']
+                    
+                    # Create a mock response object to match existing interface
+                    class MockResponse:
+                        def __init__(self, text):
+                            self.text = text
+                    
+                    response = MockResponse(text_content)
+                else:
+                    raise Exception("No content in API response")
+            else:
+                raise Exception(f"API call failed with status {api_response.status_code}: {api_response.text}")
 
             if response and response.text:
                 logging.info(
