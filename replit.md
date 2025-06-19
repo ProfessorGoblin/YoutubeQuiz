@@ -88,6 +88,8 @@ The application is configured for cloud deployment with:
 
 ```
 Changelog:
+- June 19, 2025. CRITICAL FIX: Replaced signal-based timeouts with ThreadPoolExecutor for production compatibility
+- June 19, 2025. Removed remaining /content/ routes to ensure clean /quiz/ and /learn/ path structure
 - June 19, 2025. PRODUCTION FIX: Added 30-second timeout handling for Gemini API calls to prevent infinite hangs
 - June 19, 2025. Fixed production timeout issue with video "2hTuEYtHxB8" caused by hanging API calls
 - June 19, 2025. Added API limit error handling with "API limit hit. Please try after 10 minutes" message

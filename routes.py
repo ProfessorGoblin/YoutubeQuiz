@@ -589,8 +589,7 @@ def learn(session_id):
 
 
 
-@app.route('/content/learning/<int:session_id>')
-def content_learning(session_id):
+def content_learning_deprecated(session_id):
     """Display learning content using unified content session"""
     try:
         content_session = ContentSession.query.get_or_404(session_id)
