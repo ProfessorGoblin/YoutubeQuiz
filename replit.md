@@ -11,7 +11,7 @@ The application follows a traditional MVC (Model-View-Controller) architecture p
 - **Frontend**: HTML templates with Bootstrap and custom CSS styling inspired by Khan Academy's design system
 - **Backend**: Flask application with SQLAlchemy ORM for database operations
 - **AI Integration**: Google Gemini 2.0 Flash model for quiz generation
-- **Data Storage**: SQLite database (configurable to PostgreSQL via environment variables)
+- **Data Storage**: PostgreSQL database with environment variable configuration
 - **Deployment**: Gunicorn WSGI server with autoscale deployment target
 
 ## Key Components
@@ -88,6 +88,10 @@ The application is configured for cloud deployment with:
 
 ```
 Changelog:
+- June 19, 2025. PRODUCTION FIX: Created fresh PostgreSQL database to resolve infinite loading loops in production
+- June 19, 2025. Updated system architecture to use PostgreSQL instead of SQLite for better production stability
+- June 19, 2025. Enhanced CTA button styling with greenish/bluish gradients and "Generating..." processing text
+- June 19, 2025. Fixed learning content text overlap issues with comprehensive CSS positioning fixes
 - June 19, 2025. REVERTED: URL hash system implementation that broke existing functionality
 - June 19, 2025. Restored original /quiz/ route structure without breaking changes
 - June 19, 2025. Added comprehensive error handling with catch-all route to redirect invalid URLs to home page
