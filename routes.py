@@ -428,12 +428,19 @@ def check_quiz_status(session_id):
         quiz_session = QuizSession.query.get_or_404(session_id)
         
         if quiz_session.questions_json:
+            logging.info(f"Quiz session {session_id} is complete, redirecting")
             return jsonify({
                 'complete': True,
                 'redirect_url': url_for('quiz', session_id=session_id) + '?mode=quiz'
             })
         else:
-            return jsonify({'complete': False})
+            # Check if session has been trying for too long (older than 5 minutes)
+            from datetime import datetime, timedelta
+            if quiz_session.created_at < datetime.utcnow() - timedelta(minutes=5):
+                logging.warning(f"Quiz session {session_id} timed out, marking as failed")
+                return jsonify({'complete': False, 'error': True, 'timeout': True})
+            else:
+                return jsonify({'complete': False})
             
     except Exception as e:
         logging.error(f"Error checking quiz status: {str(e)}")
