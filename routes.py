@@ -114,8 +114,8 @@ def generate_quiz():
             flash('Please fill in all fields', 'error')
             return redirect(url_for('index'))
         
-        # Only cache the specific random video to prevent repeated API calls
-        is_cached_video = youtube_url == "https://www.youtube.com/watch?v=EDb37y_MhRw"
+        # Only cache the specific "Choose for me" video to prevent repeated API calls
+        is_cached_video = youtube_url == "https://www.youtube.com/watch?v=LP5OCa20Zpg&t=1s"
         
         if is_cached_video:
             # Check for cached content for this specific video

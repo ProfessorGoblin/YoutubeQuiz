@@ -88,7 +88,8 @@ The application is configured for cloud deployment with:
 
 ```
 Changelog:
-- June 19, 2025. NO-CACHE APPROACH: Removed general caching system, only cache specific video (EDb37y_MhRw) to prevent session corruption
+- June 19, 2025. CHOOSE FOR ME: Updated cached video to LP5OCa20Zpg and changed button text from "Choose random" to "Choose for me"
+- June 19, 2025. NO-CACHE APPROACH: Removed general caching system, only cache specific video to prevent session corruption
 - June 19, 2025. FINAL FIX: Fixed quiz display issue where generated content wasn't showing in UI despite correct database storage
 - June 19, 2025. PRODUCTION FIX: Resolved variable scope error in quiz route that prevented question retrieval
 - June 19, 2025. ENHANCED: Improved learning content parsing to extract structured sections from Gemini responses
