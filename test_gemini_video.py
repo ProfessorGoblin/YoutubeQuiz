@@ -16,7 +16,7 @@ def test_gemini_video_analysis():
             return False
         
         # Test YouTube URL
-        youtube_url = "https://www.youtube.com/watch?v=LP5OCa20Zpg"
+        youtube_url = "https://www.youtube.com/watch?v=x-8pBqWiTzk"
         
         print(f"Testing Gemini video analysis with: {youtube_url}")
         
