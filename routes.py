@@ -268,6 +268,18 @@ def quiz(session_id):
                         
                         # CRITICAL: Content validation to prevent data corruption
                         if result and validate_quiz_content(result, content_session):
+                            # Emergency CRISPR contamination check
+                            contaminated = False
+                            for question in result:
+                                question_text = str(question.get('question', '')).lower()
+                                if any(keyword in question_text for keyword in ['crispr', 'cas9', 'bacteria', 'gene editing', 'dna', 'protein']):
+                                    logging.error(f"EMERGENCY: CRISPR contamination blocked for {content_session.youtube_url}")
+                                    contaminated = True
+                                    break
+                            
+                            if contaminated:
+                                return None
+                                
                             video_id = content_session.youtube_url.split('v=')[-1][:11] if 'v=' in content_session.youtube_url else ''
                             logging.info(f"Generated {len(result)} quiz questions for video {video_id}")
                             

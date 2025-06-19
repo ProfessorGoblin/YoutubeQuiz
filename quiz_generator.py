@@ -85,6 +85,8 @@ class QuizGenerator:
         **CRITICAL: VIDEO IDENTIFICATION REQUIRED**
         You are analyzing this specific YouTube video: {youtube_url or 'UNKNOWN'}
         
+        **ABSOLUTE REQUIREMENT:** You must ONLY generate questions about the content in the transcript below. Do NOT generate questions about CRISPR, Cas9, bacteria, gene editing, DNA, or any scientific topics unless they appear in this specific transcript.
+        
         **Primary Goal:** Create {question_count} high-quality quiz questions based on the provided content. Even though you are working from a transcript, you must frame all questions and explanations as if you analyzed the original video. To the user, the source is always the video.
 
         **SOURCE CONTENT (from a video transcript):**
@@ -92,7 +94,7 @@ class QuizGenerator:
         {transcript[:100000]}
         ---
         
-        **CONTENT VALIDATION:** Before generating questions, verify the transcript content matches the video topic. If there's any mismatch, return an error instead of generating questions.
+        **CONTENT VALIDATION:** Before generating questions, verify the transcript content matches the video topic. If there's any mismatch, return an error instead of generating questions. DO NOT generate CRISPR or science questions for non-science videos.
 
         **TASK INSTRUCTIONS:**
         Generate EXACTLY {question_count} quiz questions at the **{difficulty}** level.
@@ -136,8 +138,15 @@ class QuizGenerator:
         # CRITICAL: Validate content matches the video URL
         if result and youtube_url:
             if not self._validate_quiz_content(result, youtube_url):
-                logging.error(f"Content validation failed for {youtube_url} - regenerating")
+                logging.error(f"Content validation failed for {youtube_url} - BLOCKING CORRUPTED CONTENT")
                 return None
+            
+            # Emergency filter for persistent CRISPR contamination
+            for question in result:
+                question_text = question.get('question', '').lower()
+                if any(keyword in question_text for keyword in ['crispr', 'cas9', 'bacteria', 'gene editing', 'dna']):
+                    logging.error(f"EMERGENCY BLOCK: CRISPR contamination detected for {youtube_url}")
+                    return None
         
         return result
 
