@@ -230,14 +230,16 @@ def quiz(session_id):
             need_learning = not content_session.learning_generated
             need_quiz = not content_session.quiz_generated
             
-            processor = YouTubeProcessor()
-            transcript = processor.get_transcript(content_session.youtube_url)
-            
-            # For videos without transcripts, don't proceed with generation
-            if not transcript and (need_learning or need_quiz):
-                logging.error(f"No transcript available for {content_session.youtube_url}. Cannot generate reliable content without transcript.")
-                flash("Looks like this video doesn't have captions/transcript available yet. Working on adding support for more video types! For now, try another video or hit 'Choose for me' to see how it works.", 'error')
-                return redirect(url_for('index'))
+            # Only check transcript if we need to generate new content
+            if need_learning or need_quiz:
+                processor = YouTubeProcessor()
+                transcript = processor.get_transcript(content_session.youtube_url)
+                
+                # For videos without transcripts, don't proceed with generation
+                if not transcript:
+                    logging.error(f"No transcript available for {content_session.youtube_url}. Cannot generate reliable content without transcript.")
+                    flash("Looks like this video doesn't have captions/transcript available yet. Working on adding support for more video types! For now, try another video or hit 'Choose for me' to see how it works.", 'error')
+                    return redirect(url_for('index'))
             
             if need_learning or need_quiz:
                 logging.info(f"Generating content in parallel - Learning: {need_learning}, Quiz: {need_quiz}")
