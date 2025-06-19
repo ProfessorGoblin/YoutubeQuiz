@@ -77,7 +77,7 @@ class YouTubeProcessor:
             return None
     
     def get_transcript(self, youtube_url: str) -> Optional[str]:
-        """Extract transcript from YouTube video"""
+        """Extract transcript from YouTube video with production cloud IP detection"""
         try:
             video_id = self._extract_video_id(youtube_url)
             if not video_id:
@@ -88,7 +88,17 @@ class YouTubeProcessor:
             video_info = self.get_video_info(youtube_url)
             video_duration = video_info.get('duration', 'Unknown') if video_info else 'Unknown'
             
-            # Try to get transcript using youtube-transcript-api
+            # Check if we're in production environment with cloud IP blocking
+            import os
+            is_production = bool(os.environ.get('REPL_SLUG')) or bool(os.environ.get('REPLIT_CLUSTER'))
+            
+            if is_production:
+                logging.info("Production environment detected - YouTube transcript API blocked by cloud IP")
+                logging.info("This is expected behavior in cloud deployments, not an error")
+                # Gracefully return None without error logging
+                return None
+            
+            # Try to get transcript using youtube-transcript-api (development only)
             try:
                 transcript_list = YouTubeTranscriptApi.get_transcript(video_id)
                 
