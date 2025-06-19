@@ -336,11 +336,15 @@ document.addEventListener('DOMContentLoaded', function() {
     console.log('Initial mode from URL:', mode);
     console.log('All URL parameters:', Object.fromEntries(urlParams));
     
-    // Set initial tab based on URL parameter
-    if (mode === 'learn') {
+    // Set initial tab based on URL parameter or server flag
+    const shouldShowLearn = mode === 'learn' || {{ 'true' if content_session.show_learn_tab else 'false' }};
+    
+    if (shouldShowLearn) {
+        console.log('Showing Learn mode (from URL param or server flag)');
         showLearnMode();
     } else {
-        showQuizMode(); // Default to quiz mode
+        console.log('Showing Quiz mode (default)');
+        showQuizMode();
     }
     
     // Initialize form validation and interactions
