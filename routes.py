@@ -114,19 +114,9 @@ def generate_quiz():
             flash('Please fill in all fields', 'error')
             return redirect(url_for('index'))
         
-        # Only cache the specific "Choose for me" video to prevent repeated API calls
-        is_cached_video = youtube_url == "https://www.youtube.com/watch?v=CQywdSdi5iA&pp=ygUJYW50aHJvcGlj"
-        
-        if is_cached_video:
-            # Check for cached content for this specific video
-            existing_session = ContentSession.query.filter_by(
-                youtube_url=youtube_url,
-                difficulty_level=difficulty_level
-            ).first()
-            
-            if existing_session and existing_session.quiz_generated:
-                logging.info(f"Reusing cached content for specific video {youtube_url}")
-                return redirect(url_for('quiz', session_id=existing_session.id))
+        # Complete session isolation - every new call creates a fresh session
+        # No caching or reuse to prevent error contamination
+        logging.info(f"Creating fresh session for {youtube_url} - no session reuse")
         
         # Process YouTube video
         processor = YouTubeProcessor()
@@ -151,7 +141,7 @@ def generate_quiz():
             flash('Failed to fetch transcript. Have logged the error to correct. Try using a shorter video or "Choose for me" option for demo.', 'error')
             return redirect(url_for('index'))
         
-        # Create session first, then redirect to loading screen
+        # Always create a completely fresh session - no reuse to prevent contamination
         content_session = ContentSession()
         content_session.youtube_url = youtube_url
         content_session.video_title = video_info.get('title', f'YouTube Video {video_info.get("id", "")}')
@@ -160,9 +150,22 @@ def generate_quiz():
         content_session.quiz_generated = False
         content_session.learning_generated = False
         
+        # Clean up any previous failed sessions for this URL to prevent contamination
+        try:
+            failed_sessions = ContentSession.query.filter_by(youtube_url=youtube_url).filter(
+                ContentSession.quiz_generated == False,
+                ContentSession.learning_generated == False
+            ).all()
+            for session in failed_sessions:
+                db.session.delete(session)
+            if failed_sessions:
+                logging.info(f"Cleaned up {len(failed_sessions)} failed sessions for {youtube_url}")
+        except Exception as e:
+            logging.warning(f"Failed to clean up old sessions: {e}")
+        
         db.session.add(content_session)
         db.session.commit()
-        logging.info(f"Created ContentSession {content_session.id} for {youtube_url}, redirecting to loading screen")
+        logging.info(f"Created fresh ContentSession {content_session.id} for {youtube_url} (no session reuse)")
         
         # Redirect to loading screen for quiz generation
         return redirect(url_for('loading_quiz', session_id=content_session.id))
@@ -346,6 +349,12 @@ def quiz(session_id):
                             logging.error(f"Quiz generation timed out for session {session_id}")
                         except Exception as e:
                             logging.error(f"Quiz generation failed for session {session_id}: {str(e)}")
+                    
+                    # If both generation attempts failed, mark session as failed and redirect to fresh attempt
+                    if not learning_success and not quiz_success:
+                        logging.error(f"Complete generation failure for session {session_id} - redirecting to create new session")
+                        flash('Content generation failed. Please try again with a fresh session.', 'error')
+                        return redirect(url_for('index'))
                     
                     # Log final generation status for debugging
                     logging.info(f"Generation results for session {session_id}: Learning={learning_success}, Quiz={quiz_success}")
