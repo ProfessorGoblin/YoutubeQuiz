@@ -128,7 +128,12 @@ class YouTubeProcessor:
                 return transcript_text
                 
             except Exception as transcript_error:
-                logging.warning(f"Could not get transcript for video {video_id}: {str(transcript_error)}")
+                error_message = str(transcript_error)
+                logging.warning(f"Could not get transcript for video {video_id}: {error_message}")
+                
+                # Check for API rate limit errors
+                if "too many requests" in error_message.lower() or "rate limit" in error_message.lower() or "quota" in error_message.lower():
+                    raise Exception("API limit hit. Please try after 10 minutes")
                 
                 # Try to get auto-generated captions in different languages
                 try:
@@ -171,7 +176,13 @@ class YouTubeProcessor:
                         return transcript_text
                         
                 except Exception as list_error:
-                    logging.error(f"Could not list transcripts for video {video_id}: {str(list_error)}")
+                    error_message = str(list_error)
+                    logging.error(f"Could not list transcripts for video {video_id}: {error_message}")
+                    
+                    # Check for API rate limit errors in fallback attempt
+                    if "too many requests" in error_message.lower() or "rate limit" in error_message.lower() or "quota" in error_message.lower():
+                        raise Exception("API limit hit. Please try after 10 minutes")
+                    
                     return None
             
         except Exception as e:

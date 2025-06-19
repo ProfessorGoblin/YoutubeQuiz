@@ -88,6 +88,7 @@ The application is configured for cloud deployment with:
 
 ```
 Changelog:
+- June 19, 2025. Added API limit error handling with "API limit hit. Please try after 10 minutes" message
 - June 19, 2025. CRITICAL FIX: Fixed video/content mismatch by implementing proper video title extraction
 - June 19, 2025. Added BeautifulSoup for YouTube metadata scraping to get actual video titles
 - June 19, 2025. CRITICAL FIX: Added direct video analysis fallback for learning content when transcripts unavailable

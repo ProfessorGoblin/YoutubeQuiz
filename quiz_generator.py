@@ -157,8 +157,13 @@ class QuizGenerator:
             logging.warning("Falling back to direct video analysis.")
             return self.generate_from_video_direct(youtube_url, difficulty)
         except Exception as e:
-            logging.error(
-                f"An error occurred in generate_enhanced_direct: {e}")
+            error_message = str(e)
+            logging.error(f"An error occurred in generate_enhanced_direct: {error_message}")
+            
+            # Check for API limit errors and re-raise them
+            if "API limit hit" in error_message:
+                raise e
+            
             return None
 
     def _generate_quiz_with_video(self, prompt: str,

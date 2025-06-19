@@ -513,7 +513,13 @@ def check_learning_status(session_id):
                     return jsonify({'complete': False, 'error': True, 'message': 'Content generation failed'})
                     
             except Exception as gen_error:
-                logging.error(f"Exception during learning content generation for session {session_id}: {str(gen_error)}")
+                error_message = str(gen_error)
+                logging.error(f"Exception during learning content generation for session {session_id}: {error_message}")
+                
+                # Check for API limit errors and provide specific message
+                if "API limit hit" in error_message:
+                    return jsonify({'complete': False, 'error': True, 'message': error_message})
+                
                 # Mark as failed to prevent infinite retries
                 content_session.learning_generated = True
                 db.session.commit()

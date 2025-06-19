@@ -152,6 +152,18 @@ document.addEventListener('DOMContentLoaded', function() {
                     setTimeout(() => {
                         window.location.href = data.redirect_url;
                     }, 500);
+                } else if (data.error && data.message && !completionChecked) {
+                    completionChecked = true;
+                    
+                    // Show specific error message
+                    progressText.textContent = 'Error Occurred';
+                    currentStep.textContent = data.message;
+                    stepDetail.textContent = 'Please try again later or use a different video';
+                    
+                    // Redirect back to home after showing error
+                    setTimeout(() => {
+                        window.location.href = '/';
+                    }, 5000);
                 }
             })
             .catch(error => {
