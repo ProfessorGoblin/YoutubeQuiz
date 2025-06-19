@@ -158,36 +158,70 @@ class QuizGenerator:
     def generate_enhanced_direct(self, youtube_url: str,
                                  difficulty: str) -> Optional[List[Dict]]:
         """
-        Generate quiz using Gemini's direct video analysis with YouTube URL.
+        Generate quiz using Gemini's video transcription then quiz generation.
         """
-        question_count = self._get_question_count(difficulty)
+        try:
+            # Step 1: Get transcription from Gemini video analysis
+            transcript = self._get_transcript_from_gemini(youtube_url)
+            if not transcript:
+                logging.error(f"Could not get transcript from Gemini for {youtube_url}")
+                return None
+            
+            # Step 2: Generate quiz from the transcript
+            logging.info(f"Generating quiz from Gemini transcript for {youtube_url}")
+            return self.generate_from_transcript(transcript, difficulty, youtube_url)
+            
+        except Exception as e:
+            error_message = str(e)
+            logging.error(f"Error in generate_enhanced_direct: {error_message}")
+            
+            # Check for API limit errors and re-raise them
+            if "API limit hit" in error_message:
+                raise e
+            
+            return None
 
-        prompt = f"""
-        Generate EXACTLY {question_count} quiz questions at the **{difficulty}** level based on this YouTube video.
+    def _get_transcript_from_gemini(self, youtube_url: str) -> Optional[str]:
+        """Get transcript from video using Gemini's video analysis."""
+        try:
+            import concurrent.futures
+            
+            def api_call():
+                # Use Gemini's video analysis to get transcription
+                # Try the direct approach with YouTube URL
+                transcription_prompt = f"""
+Analyze this YouTube video: {youtube_url}
 
-        **DIFFICULTY-SPECIFIC REQUIREMENTS:**
-        * **Easy (Remember/Understand):** Questions testing recall of definitions and facts from the content.
-        * **Medium (Apply/Analyze):** Questions requiring connection of concepts or inference from the content.
-        * **Hard (Evaluate/Create):** Questions challenging the user to analyze arguments or evaluate evidence.
-        * **Advanced (Expert-level Synthesis):** Questions requiring synthesis of information to address complex scenarios.
-
-        **OUTPUT FORMAT:**
-        Return ONLY a valid JSON object:
-
-        {{
-            "questions": [
-                {{
-                    "question": "A clear and specific question about the video content",
-                    "options": {{ "A": "Option A", "B": "Option B", "C": "Option C", "D": "Option D" }},
-                    "correct_answer": "A",
-                    "explanation": "A detailed explanation based on the video content"
-                }}
-            ]
-        }}
-        """
-
-        logging.info(f"Calling Gemini API for direct video analysis of {youtube_url}")
-        return self._generate_quiz_with_video_url(prompt, youtube_url)
+Transcribe the audio from this video, giving timestamps for salient events in the video. Also provide visual descriptions.
+"""
+                
+                response = self.model.generate_content(transcription_prompt)
+                
+                return response
+            
+            # Use ThreadPoolExecutor with timeout
+            with concurrent.futures.ThreadPoolExecutor() as executor:
+                future = executor.submit(api_call)
+                try:
+                    response = future.result(timeout=60)  # Longer timeout for transcription
+                    if response and response.text:
+                        logging.info(f"Successfully got transcript from Gemini for {youtube_url}")
+                        return response.text
+                    else:
+                        logging.error("Empty response from Gemini transcription")
+                        return None
+                except concurrent.futures.TimeoutError:
+                    logging.error("Gemini transcription timed out after 60 seconds")
+                    raise Exception("API limit hit. Please try after 10 minutes")
+                
+        except Exception as e:
+            error_message = str(e)
+            logging.error(f"Error getting transcript from Gemini: {error_message}")
+            
+            if any(keyword in error_message.lower() for keyword in ['timeout', 'rate', 'quota', 'limit']):
+                raise Exception("API limit hit. Please try after 10 minutes")
+            
+            return None
 
     def _generate_quiz_with_video_url(self, prompt: str,
                                      youtube_url: str) -> Optional[List[Dict]]:
@@ -196,47 +230,21 @@ class QuizGenerator:
             import concurrent.futures
             
             def api_call():
-                # Use Gemini's file_data structure for YouTube video analysis
-                request_body = {
-                    "contents": [{
-                        "parts": [
-                            {
-                                "file_data": {
-                                    "file_uri": youtube_url
-                                }
-                            },
-                            {
-                                "text": prompt
-                            }
+                # Use Gemini's video analysis with YouTube URL
+                import google.generativeai.types as types
+                
+                response = self.model.generate_content(
+                    contents=types.Content(
+                        parts=[
+                            types.Part(
+                                file_data=types.FileData(file_uri=youtube_url)
+                            ),
+                            types.Part(text=prompt)
                         ]
-                    }]
-                }
-                
-                # Make direct API call using requests
-                import requests
-                api_key = os.getenv("GEMINI_API_KEY")
-                
-                response = requests.post(
-                    f"https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash-exp:generateContent?key={api_key}",
-                    json=request_body,
-                    headers={"Content-Type": "application/json"}
+                    )
                 )
                 
-                if response.status_code == 200:
-                    result = response.json()
-                    if 'candidates' in result and result['candidates']:
-                        text_content = result['candidates'][0]['content']['parts'][0]['text']
-                        
-                        # Create a mock response object to match existing interface
-                        class MockResponse:
-                            def __init__(self, text):
-                                self.text = text
-                        
-                        return MockResponse(text_content)
-                    else:
-                        raise Exception("No content in API response")
-                else:
-                    raise Exception(f"API call failed with status {response.status_code}: {response.text}")
+                return response
             
             # Use ThreadPoolExecutor with timeout for thread-safe timeout handling
             with concurrent.futures.ThreadPoolExecutor() as executor:

@@ -28,9 +28,18 @@ class LearningGenerator:
                 logging.error("Could not extract video information")
                 return None
 
-            # Generate learning content using Gemini's direct video analysis
-            learning_data = self._generate_with_direct_analysis(
-                youtube_url, video_info)
+            # Get transcript using youtube-transcript-api as fallback for now
+            from youtube_processor import YouTubeProcessor
+            processor = YouTubeProcessor()
+            transcript = processor.get_transcript(youtube_url)
+            
+            if not transcript:
+                logging.error(f"No transcript available for {youtube_url}")
+                return None
+            
+            # Generate learning content from transcript
+            logging.info(f"Generating learning content from transcript for {youtube_url}")
+            learning_data = self._generate_with_gemini(transcript, video_info)
 
             if learning_data:
                 # Add video info metadata
@@ -104,47 +113,19 @@ REMINDER: Generate content ONLY for video URL: {youtube_url}
             # Use the video file object for direct analysis
             import requests
 
-            # Use Gemini's file_data structure for direct video analysis
-            request_body = {
-                "contents": [{
-                    "parts": [
-                        {
-                            "file_data": {
-                                "file_uri": youtube_url
-                            }
-                        },
-                        {
-                            "text": prompt
-                        }
+            # Use Gemini's video analysis with YouTube URL
+            import google.generativeai.types as types
+            
+            response = self.model.generate_content(
+                contents=types.Content(
+                    parts=[
+                        types.Part(
+                            file_data=types.FileData(file_uri=youtube_url)
+                        ),
+                        types.Part(text=prompt)
                     ]
-                }]
-            }
-            
-            # Make direct API call using requests
-            import requests
-            api_key = os.getenv("GEMINI_API_KEY")
-            
-            api_response = requests.post(
-                f"https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash-exp:generateContent?key={api_key}",
-                json=request_body,
-                headers={"Content-Type": "application/json"}
+                )
             )
-            
-            if api_response.status_code == 200:
-                result = api_response.json()
-                if 'candidates' in result and result['candidates']:
-                    text_content = result['candidates'][0]['content']['parts'][0]['text']
-                    
-                    # Create a mock response object to match existing interface
-                    class MockResponse:
-                        def __init__(self, text):
-                            self.text = text
-                    
-                    response = MockResponse(text_content)
-                else:
-                    raise Exception("No content in API response")
-            else:
-                raise Exception(f"API call failed with status {api_response.status_code}: {api_response.text}")
 
             if response and response.text:
                 logging.info(
