@@ -143,19 +143,20 @@ def generate_quiz():
             flash(str(e), 'error')
             return redirect(url_for('index'))
         
-        if processing_mode == 'direct_video':
-            questions = quiz_gen.generate_from_video_direct(youtube_url, difficulty_level)
-        elif processing_mode == 'transcript':
-            transcript = processor.get_transcript(youtube_url)
-            if not transcript:
-                flash('Could not extract transcript from video', 'error')
-                return redirect(url_for('index'))
+        # Check for transcript availability first - required for reliable content generation
+        transcript = processor.get_transcript(youtube_url)
+        if not transcript:
+            flash('This video does not have a transcript available. Please try a different video with captions enabled.', 'error')
+            return redirect(url_for('index'))
+        
+        # Generate questions using transcript-based approach only
+        if processing_mode == 'transcript':
             questions = quiz_gen.generate_from_transcript(transcript, difficulty_level)
         elif processing_mode == 'enhanced_direct':
-            questions = quiz_gen.generate_enhanced_direct(youtube_url, difficulty_level)
+            questions = quiz_gen.generate_from_transcript(transcript, difficulty_level, youtube_url)
         else:
-            flash('Invalid processing mode', 'error')
-            return redirect(url_for('index'))
+            # Default to transcript-based generation
+            questions = quiz_gen.generate_from_transcript(transcript, difficulty_level, youtube_url)
         
         if not questions:
             flash('Could not generate quiz questions', 'error')
@@ -239,10 +240,11 @@ def quiz(session_id):
             processor = YouTubeProcessor()
             transcript = processor.get_transcript(content_session.youtube_url)
             
-            # For videos without transcripts, use direct video analysis
-            if not transcript:
-                logging.info(f"No transcript available for {content_session.youtube_url}. Using direct video analysis instead.")
-                # Enhanced direct mode can work without transcripts
+            # For videos without transcripts, don't proceed with generation
+            if not transcript and (need_learning or need_quiz):
+                logging.error(f"No transcript available for {content_session.youtube_url}. Cannot generate reliable content without transcript.")
+                flash('This video does not have a transcript available. Please try a different video with captions enabled.', 'error')
+                return redirect(url_for('index'))
             
             if need_learning or need_quiz:
                 logging.info(f"Generating content in parallel - Learning: {need_learning}, Quiz: {need_quiz}")

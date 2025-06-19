@@ -30,12 +30,11 @@ class LearningGenerator:
                 return None
 
             if not transcript:
-                logging.warning(f"No transcript available for {youtube_url}. Falling back to direct video analysis.")
-                # Fall back to direct video analysis
-                learning_data = self._generate_with_direct_analysis(youtube_url, video_info)
-            else:
-                # Generate learning content using Gemini with transcript
-                learning_data = self._generate_with_gemini(transcript, video_info)
+                logging.error(f"No transcript available for {youtube_url}. Cannot generate learning content without transcript.")
+                return None
+            
+            # Generate learning content using Gemini with transcript only
+            learning_data = self._generate_with_gemini(transcript, video_info)
 
             if learning_data:
                 # Add video info and transcript metadata

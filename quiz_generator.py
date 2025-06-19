@@ -158,30 +158,19 @@ class QuizGenerator:
     def generate_enhanced_direct(self, youtube_url: str,
                                  difficulty: str) -> Optional[List[Dict]]:
         """
-        Generate an enhanced quiz. It prioritizes using a transcript for textual accuracy, 
-        but falls back to direct video analysis if a transcript is unavailable.
+        Generate quiz using transcript only - requires transcript for reliable content generation.
         """
         try:
             from youtube_processor import YouTubeProcessor
             processor = YouTubeProcessor()
             transcript = processor.get_transcript(youtube_url)
 
-            if transcript:
-                logging.info(
-                    f"Transcript found for {youtube_url}. Generating quiz from text."
-                )
-                return self.generate_from_transcript(transcript, difficulty)
-            else:
-                logging.warning(
-                    f"No transcript available for {youtube_url}. Falling back to direct video analysis."
-                )
-                return self.generate_from_video_direct(youtube_url, difficulty)
-        except ImportError:
-            logging.error(
-                "YouTubeProcessor could not be imported. Please ensure youtube_processor.py is available."
-            )
-            logging.warning("Falling back to direct video analysis.")
-            return self.generate_from_video_direct(youtube_url, difficulty)
+            if not transcript:
+                logging.error(f"No transcript available for {youtube_url}. Cannot generate quiz without transcript.")
+                return None
+                
+            logging.info(f"Transcript found for {youtube_url}. Generating quiz from text.")
+            return self.generate_from_transcript(transcript, difficulty, youtube_url)
         except Exception as e:
             error_message = str(e)
             logging.error(f"An error occurred in generate_enhanced_direct: {error_message}")
