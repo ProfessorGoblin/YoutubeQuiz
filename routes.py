@@ -507,7 +507,7 @@ def check_learning_status(session_id):
                     
                     return jsonify({
                         'complete': True,
-                        'redirect_url': url_for('content_learning', session_id=content_session.get_url_hash())
+                        'redirect_url': url_for('quiz', session_id=session_id) + '?mode=learn'
                     })
                 else:
                     return jsonify({'complete': False, 'error': True})
@@ -640,23 +640,11 @@ def content_quiz(session_id, difficulty=None):
         flash('An error occurred while loading the quiz', 'error')
         return redirect(url_for('index'))
 
-@app.route('/content/learning/<session_id>')
+@app.route('/content/learning/<int:session_id>')
 def content_learning(session_id):
     """Display learning content using unified content session"""
     try:
-        # Resolve session identifier (hash or integer)
-        content_session = resolve_session_identifier(session_id)
-        if not content_session:
-            flash('Learning session not found', 'error')
-            return redirect(url_for('index'))
-        
-        # If user accessed with integer ID, redirect to hash-based URL
-        try:
-            int(session_id)  # If this succeeds, it's an integer ID
-            hash_url = url_for('content_learning', session_id=content_session.get_url_hash())
-            return redirect(hash_url)
-        except ValueError:
-            pass  # It's already a hash, continue normally
+        content_session = ContentSession.query.get_or_404(session_id)
         
         # Generate learning content if not already generated or if retry requested
         if not content_session.learning_generated or request.args.get('retry') == 'true':
