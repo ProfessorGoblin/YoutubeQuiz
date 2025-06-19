@@ -269,17 +269,9 @@ function selectLearn() {
 function resetSelection() {
     // Hide difficulty section
     const difficultySection = document.getElementById('difficultySection');
-    difficultySection.style.display = 'none';
-    
-    // Reset button states
-    const quizBtn = document.getElementById('quizBtn');
-    const learnBtn = document.getElementById('learnBtn');
-    
-    quizBtn.classList.remove('btn-success');
-    quizBtn.classList.add('btn-primary');
-    
-    learnBtn.classList.remove('btn-success');
-    learnBtn.classList.add('btn-outline-secondary');
+    if (difficultySection) {
+        difficultySection.style.display = 'none';
+    }
 }
 
 function submitForm(mode) {
@@ -337,16 +329,24 @@ function submitForm(mode) {
         submitForm.appendChild(modeInput);
     }
     
-    // Show loading state
-    const buttons = document.querySelectorAll('.action-buttons .btn');
+    // Show loading state for mode cards
+    const quizCard = document.querySelector('.quiz-card');
+    const learnCard = document.querySelector('.learn-card');
     const startQuizBtn = document.getElementById('startQuizBtn');
     
-    buttons.forEach(btn => {
-        btn.disabled = true;
-        if (btn.textContent.includes(mode === 'learn' ? 'Learn' : 'Quiz')) {
-            btn.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i>Generating...';
+    if (mode === 'quiz' && quizCard) {
+        const quizBtn = quizCard.querySelector('.btn');
+        if (quizBtn) {
+            quizBtn.innerHTML = '<i class="fas fa-spinner fa-spin me-1"></i>Loading...';
+            quizBtn.disabled = true;
         }
-    });
+    } else if (mode === 'learn' && learnCard) {
+        const learnBtn = learnCard.querySelector('.btn');
+        if (learnBtn) {
+            learnBtn.innerHTML = '<i class="fas fa-spinner fa-spin me-1"></i>Loading...';
+            learnBtn.disabled = true;
+        }
+    }
     
     // Enhanced loading state for Start Quiz button
     if (startQuizBtn && mode === 'quiz') {
