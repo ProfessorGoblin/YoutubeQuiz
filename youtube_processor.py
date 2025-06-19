@@ -54,7 +54,7 @@ class YouTubeProcessor:
                                     title = match.group(1).replace('\\u0026', '&')
                                     break
                     
-                    if title:
+                    if title and self._is_valid_title(title):
                         logging.info(f"Extracted video title: {title}")
                         return {
                             'video_id': video_id,
@@ -188,6 +188,29 @@ class YouTubeProcessor:
         except Exception as e:
             logging.error(f"Error getting transcript: {str(e)}")
             return None
+    
+    def _is_valid_title(self, title: str) -> bool:
+        """Validate if extracted title is actually a valid video title"""
+        if not title or len(title.strip()) < 3:
+            return False
+        
+        # Filter out common non-title patterns
+        invalid_patterns = [
+            r'^\d+(\.\d+)?[KMB]?$',  # Numbers like "22", "1.8K", "5M"
+            r'^\d+$',                 # Pure numbers
+            r'^[KMB]\d+$',           # Patterns like "K22", "M5"
+            r'^\d+:\d+$',            # Time patterns like "5:30"
+            r'^views?$',             # Just "view" or "views"
+            r'^like[ds]?$',          # "like", "liked", "likes"
+            r'^subscribe[ds]?$',     # Subscribe variations
+        ]
+        
+        title_clean = title.strip()
+        for pattern in invalid_patterns:
+            if re.match(pattern, title_clean, re.IGNORECASE):
+                return False
+        
+        return True
     
     def _extract_video_id(self, youtube_url: str) -> Optional[str]:
         """Extract video ID from various YouTube URL formats"""
