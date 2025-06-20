@@ -294,11 +294,13 @@ function resetSelection() {
 }
 
 function submitForm(mode) {
-    const form = document.getElementById('contentForm');
     const youtubeUrlInput = document.getElementById('youtubeUrlInput');
     const youtubeUrl = youtubeUrlInput ? youtubeUrlInput.value.trim() : '';
     
-    if (!youtubeUrl) {
+    console.log('Submit form called with mode:', mode);
+    console.log('YouTube URL found:', youtubeUrl);
+    
+    if (!youtubeUrl || youtubeUrl === 'https://www.youtube.com/watch?v=...') {
         showToast('Please enter the YouTube URL');
         return;
     }
