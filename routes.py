@@ -320,13 +320,13 @@ def quiz_display(session_id):
                 # Independent quiz generation fallback if learning failed but transcript is available
                 if not content_session.quiz_generated:
                     try:
+                        from youtube_processor import YouTubeProcessor
                         processor = YouTubeProcessor()
                         transcript = processor.get_transcript(content_session.youtube_url)
                         if transcript:
                             logging.info(f"Attempting fallback quiz generation for session {session_id}")
                             quiz_gen = get_quiz_generator()
                             # Use transcript-based fallback
-                            from youtube_processor import YouTubeProcessor
                             processor = YouTubeProcessor()
                             transcript = processor.get_transcript(content_session.youtube_url)
                             fallback_questions = quiz_gen.generate_from_transcript(transcript, content_session.difficulty_level, content_session.youtube_url) if transcript else None
