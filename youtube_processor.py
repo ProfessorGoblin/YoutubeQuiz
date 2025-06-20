@@ -158,16 +158,16 @@ class YouTubeProcessor:
                     return None
             
         except Exception as e:
-            logging.error(f"Error getting transcript for {youtube_url}: {str(e)}")
+            logging.error(f"Error getting transcript: {str(e)}")
             return None
     
     def _extract_video_id(self, youtube_url: str) -> Optional[str]:
         """Extract video ID from various YouTube URL formats"""
         try:
-            # Handle different URL formats
+            # Handle different YouTube URL formats
             patterns = [
                 r'(?:youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/embed\/)([^&\n?#]+)',
-                r'youtube\.com\/v\/([^&\n?#]+)',
+                r'youtube\.com\/watch\?.*v=([^&\n?#]+)'
             ]
             
             for pattern in patterns:
@@ -175,25 +175,23 @@ class YouTubeProcessor:
                 if match:
                     return match.group(1)
             
-            # Try parsing as URL
-            parsed_url = urlparse(youtube_url)
-            if 'youtube.com' in parsed_url.netloc:
-                query_params = parse_qs(parsed_url.query)
-                if 'v' in query_params:
-                    return query_params['v'][0]
-            elif 'youtu.be' in parsed_url.netloc:
-                return parsed_url.path[1:]  # Remove the leading '/'
-            
             return None
             
         except Exception as e:
-            logging.error(f"Error extracting video ID from {youtube_url}: {str(e)}")
+            logging.error(f"Error extracting video ID: {str(e)}")
             return None
     
     def validate_youtube_url(self, url: str) -> bool:
         """Validate if the URL is a valid YouTube URL"""
         try:
-            video_id = self._extract_video_id(url)
-            return video_id is not None
-        except:
+            youtube_patterns = [
+                r'(https?://)?(www\.)?(youtube\.com|youtu\.be)',
+                r'youtube\.com\/watch\?.*v=',
+                r'youtu\.be\/'
+            ]
+            
+            return any(re.search(pattern, url) for pattern in youtube_patterns)
+            
+        except Exception as e:
+            logging.error(f"Error validating URL: {str(e)}")
             return False
