@@ -221,6 +221,18 @@ def quiz(session_id):
             
             # Get the final data
             questions = content_session.get_questions(content_session.difficulty_level)
+            
+            # Generate questions for current difficulty if not available
+            if not questions:
+                logging.info(f"No questions found for {content_session.difficulty_level}, generating now...")
+                quiz_gen = get_quiz_generator()
+                questions = quiz_gen.generate_enhanced_direct(content_session.youtube_url, content_session.difficulty_level)
+                
+                if questions:
+                    content_session.set_questions(questions, content_session.difficulty_level)
+                    db.session.commit()
+                    logging.info(f"Generated {len(questions)} questions for {content_session.difficulty_level}")
+            
             learning_content = content_session.get_learning_content()
             
             # Process learning content for proper markdown rendering
