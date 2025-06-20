@@ -588,33 +588,56 @@ class QuizGenerator:
         
         questions = []
         
-        # Pattern for numbered questions with answers
-        pattern = r'(\d+)\.\s*\*\*(.*?)\*\*\s*\(Answer:\s*(.*?)\)'
-        matches = re.findall(pattern, text, re.DOTALL)
+        # Enhanced pattern to match the actual Gemini markdown format
+        # Matches: 1. **Question:** ... **Answer & Explanation:** ...
+        question_pattern = r'(\d+)\.\s*\*\*Question:\*\*\s*(.*?)\s*\*\*Answer\s*&?\s*Explanation:\*\*\s*(.*?)(?=\d+\.\s*\*\*Question:\*\*|\Z)'
+        matches = re.findall(question_pattern, text, re.DOTALL | re.IGNORECASE)
         
-        for i, (num, question, answer) in enumerate(matches):
-            if len(questions) >= 8:  # Limit questions
+        for i, (num, question_text, answer_explanation) in enumerate(matches):
+            if len(questions) >= 10:  # Allow up to 10 questions for hard mode
                 break
                 
-            # Clean question text
-            question = question.strip()
-            answer = answer.strip()
+            # Clean and extract question
+            question = question_text.strip()
+            explanation = answer_explanation.strip()
             
-            # Create multiple choice options
+            # Extract multiple choice options if they exist in the question
+            options_match = re.search(r'[A-D]\)\s*.*?[A-D]\)\s*.*?[A-D]\)\s*.*?[A-D]\)\s*.*?', question, re.DOTALL)
+            
+            if options_match:
+                # Parse existing options
+                option_lines = re.findall(r'([A-D])\)\s*(.*?)(?=[A-D]\)|\Z)', question, re.DOTALL)
+                options = {}
+                for letter, text in option_lines:
+                    options[letter] = text.strip()[:100]  # Limit option length
+                
+                # Extract correct answer from explanation
+                correct_match = re.search(r'(?:correct|answer).*?([A-D])', explanation, re.IGNORECASE)
+                correct_answer = correct_match.group(1) if correct_match else "A"
+                
+                # Clean question text (remove options)
+                clean_question = re.sub(r'[A-D]\).*', '', question).strip()
+            else:
+                # Generate options from explanation for open-ended questions
+                options = {
+                    "A": explanation[:80] + "..." if len(explanation) > 80 else explanation,
+                    "B": "Alternative interpretation",
+                    "C": "Different perspective", 
+                    "D": "Other possibility"
+                }
+                correct_answer = "A"
+                clean_question = question
+            
             question_data = {
-                "question": question,
-                "options": {
-                    "A": answer[:80] + "..." if len(answer) > 80 else answer,
-                    "B": "Alternative answer",
-                    "C": "Different option",
-                    "D": "Another choice"
-                },
-                "correct_answer": "A",
-                "explanation": answer
+                "question": clean_question,
+                "options": options,
+                "correct_answer": correct_answer,
+                "explanation": explanation[:500] + "..." if len(explanation) > 500 else explanation
             }
             
             questions.append(question_data)
         
+        logging.info(f"Converted {len(questions)} questions from markdown format")
         return questions
 
     def _extract_json_from_response(self, text: str) -> Optional[str]:
@@ -626,7 +649,7 @@ class QuizGenerator:
         logging.debug(f"Raw response preview: {text[:500]}...")
         
         # First: Try to convert markdown questions to JSON format
-        if "**" in text and "Answer:" in text:
+        if "**Question:**" in text and ("**Answer" in text or "**Explanation:**" in text):
             try:
                 questions = self._convert_markdown_to_json(text)
                 if questions:
