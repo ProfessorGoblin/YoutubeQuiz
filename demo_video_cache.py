@@ -153,9 +153,6 @@ class DemoVideoCache:
         status = {}
         for cache_type, filename in cache_files.items():
             file_path = os.path.join(self.cache_dir, filename)
-            status[cache_type] = {
-                "cached": os.path.exists(file_path),
-                "size": os.path.getsize(file_path) if os.path.exists(file_path) else 0
-            }
+            status[cache_type] = os.path.exists(file_path)
         
         return status
