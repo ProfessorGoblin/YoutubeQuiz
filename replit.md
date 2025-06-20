@@ -89,6 +89,9 @@ The application is configured for cloud deployment with:
 
 ```
 Changelog:
+- June 20, 2025. UI IMPROVEMENTS: Enhanced button clarity and user experience
+  * Updated demo video button text from "Demo video" to "Use Demo Video" for better clarity
+  * Button text now clearly indicates the action users can take
 - June 20, 2025. NETWORK TIMEOUT INCREASED: Extended AI generation timeout from 30 to 60 seconds
   * Increased timeout for learning content generation from 30s to 60s for complex videos
   * Increased timeout for quiz generation from 30s to 60s to handle advanced difficulty levels
