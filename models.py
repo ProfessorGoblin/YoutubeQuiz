@@ -155,6 +155,21 @@ class QuizSession(db.Model):
         """Store learning content as JSON"""
         self.learning_content_json = json.dumps(content)
         self.learning_generated = True
+    
+    def has_quiz_for_difficulty(self, difficulty):
+        """Check if quiz exists for specific difficulty - simplified for QuizSession"""
+        return bool(self.questions_json)
+    
+    def get_quiz_cache(self):
+        """Get quiz cache - simplified for QuizSession"""
+        if self.questions_json:
+            return {self.difficulty_level.lower(): json.loads(self.questions_json)}
+        return {}
+    
+    def set_questions_for_difficulty(self, questions, difficulty):
+        """Store questions for specific difficulty - QuizSession stores one difficulty at a time"""
+        if difficulty.lower() == self.difficulty_level.lower():
+            self.set_questions(questions)
 
 class QuizResult(db.Model):
     id = db.Column(db.Integer, primary_key=True)
