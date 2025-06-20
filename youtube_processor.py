@@ -75,137 +75,30 @@ class YouTubeProcessor:
             return None
     
     def get_transcript(self, youtube_url: str) -> Optional[str]:
-        """Extract transcript from YouTube video"""
+        """Extract transcript from YouTube video using RapidAPI"""
         try:
-            video_id = self._extract_video_id(youtube_url)
-            if not video_id:
-                logging.error("Could not extract video ID from URL")
+            # Use RapidAPI transcript method
+            from rapidapi_transcript import RapidAPITranscript
+            
+            logging.info(f"RAPIDAPI: Starting transcript fetch for {youtube_url}")
+            rapidapi_fetcher = RapidAPITranscript()
+            transcript = rapidapi_fetcher.get_transcript(youtube_url)
+            
+            if transcript:
+                logging.info(f"RAPIDAPI SUCCESS: Got transcript with {len(transcript)} characters")
+                
+                # Store coverage info for compatibility
+                self.last_transcript_chars = len(transcript)
+                self.last_transcript_duration = None  # RapidAPI doesn't provide duration
+                self.last_video_duration = None
+                
+                return transcript
+            else:
+                logging.error("RAPIDAPI FAILED: No transcript returned")
                 return None
-            
-            # Get video info to check duration
-            video_info = self.get_video_info(youtube_url)
-            video_duration = video_info.get('duration', 'Unknown') if video_info else 'Unknown'
-            
-            # Try to get transcript using youtube-transcript-api with proxy if available
-            try:
-                logging.info(f"TRANSCRIPT FETCH START: video_id={video_id}, has_proxy={bool(self.proxy_config)}")
                 
-                if self.proxy_config:
-                    # Use proxy configuration for production
-                    logging.info(f"PROXY ATTEMPT: Using proxy for transcript fetch: {video_id}")
-                    try:
-                        yt_api = YouTubeTranscriptApi(proxy_config=self.proxy_config)
-                        transcript_list = yt_api.get_transcript(video_id)
-                        logging.info(f"PROXY SUCCESS: Got transcript with {len(transcript_list)} entries")
-                    except Exception as proxy_error:
-                        logging.error(f"PROXY FAILED: {str(proxy_error)}")
-                        logging.info("FALLBACK: Attempting direct API call without proxy")
-                        transcript_list = YouTubeTranscriptApi.get_transcript(video_id)
-                        logging.info(f"FALLBACK SUCCESS: Got transcript with {len(transcript_list)} entries")
-                else:
-                    # Direct API call for development
-                    logging.info(f"DIRECT FETCH: No proxy configured, using direct API call")
-                    transcript_list = YouTubeTranscriptApi.get_transcript(video_id)
-                    logging.info(f"DIRECT SUCCESS: Got transcript with {len(transcript_list)} entries")
-                
-                # Calculate transcript coverage
-                if transcript_list:
-                    first_timestamp = transcript_list[0]['start']
-                    last_entry = transcript_list[-1]
-                    last_timestamp = last_entry['start'] + last_entry.get('duration', 0)
-                    transcript_duration = last_timestamp - first_timestamp
-                    
-                    logging.info(f"Transcript coverage: {transcript_duration:.1f}s, Video duration: {video_duration}")
-                    logging.info(f"Transcript entries: {len(transcript_list)}")
-                    
-                    # Calculate coverage percentage if video duration is available
-                    if video_duration != 'Unknown' and isinstance(video_duration, (int, float)):
-                        coverage_percent = (transcript_duration / video_duration) * 100
-                        logging.info(f"Transcript coverage: {coverage_percent:.1f}% of video duration")
-                
-                # Combine all transcript entries into a single text
-                transcript_text = " ".join([entry['text'] for entry in transcript_list])
-                
-                # Clean up the transcript
-                transcript_text = transcript_text.replace('\n', ' ').strip()
-                
-                # Count words and estimate tokens
-                word_count = len(transcript_text.split())
-                estimated_tokens = int(word_count * 1.3)  # Rough estimate: 1 token ≈ 0.75 words
-                
-                logging.info(f"Successfully extracted transcript for video {video_id}")
-                logging.info(f"Transcript stats: {len(transcript_text)} chars, {word_count} words, ~{estimated_tokens} tokens")
-                
-                # Store coverage info for later use (stored as instance variables)
-                self.last_transcript_duration = transcript_duration
-                self.last_transcript_chars = len(transcript_text)
-                self.last_video_duration = video_duration if isinstance(video_duration, (int, float)) else None
-                
-                return transcript_text
-                
-            except Exception as transcript_error:
-                logging.error(f"TRANSCRIPT ERROR: Could not get transcript for video {video_id}: {str(transcript_error)}")
-                logging.error(f"ERROR TYPE: {type(transcript_error).__name__}")
-                logging.error(f"ERROR DETAILS: {repr(transcript_error)}")
-                
-                # Try to get auto-generated captions in different languages
-                try:
-                    logging.info(f"FALLBACK: Attempting to list available transcripts for {video_id}")
-                    if self.proxy_config:
-                        logging.info("FALLBACK WITH PROXY: Using proxy for transcript listing")
-                        transcript_list = YouTubeTranscriptApi.list_transcripts(video_id, proxies=self.proxy_config)
-                    else:
-                        logging.info("FALLBACK WITHOUT PROXY: Direct transcript listing")
-                        transcript_list = YouTubeTranscriptApi.list_transcripts(video_id)
-                    logging.info(f"FALLBACK SUCCESS: Found {len(list(transcript_list))} available transcripts")
-                    
-                    # Try to find English transcript first
-                    for transcript in transcript_list:
-                        if transcript.language_code.startswith('en'):
-                            transcript_data = transcript.fetch()
-                            
-                            # Calculate coverage for auto-generated transcript
-                            if transcript_data:
-                                first_timestamp = transcript_data[0]['start']
-                                last_entry = transcript_data[-1]
-                                last_timestamp = last_entry['start'] + last_entry.get('duration', 0)
-                                transcript_duration = last_timestamp - first_timestamp
-                                
-                                logging.info(f"Auto-generated transcript coverage: {transcript_duration:.1f}s, Entries: {len(transcript_data)}")
-                                if video_duration != 'Unknown' and isinstance(video_duration, (int, float)):
-                                    coverage_percent = (transcript_duration / video_duration) * 100
-                                    logging.info(f"Auto-generated transcript coverage: {coverage_percent:.1f}% of video duration")
-                            
-                            transcript_text = " ".join([entry['text'] for entry in transcript_data])
-                            transcript_text = transcript_text.replace('\n', ' ').strip()
-                            
-                            # Count words and estimate tokens for auto-generated
-                            word_count = len(transcript_text.split())
-                            estimated_tokens = int(word_count * 1.3)
-                            logging.info(f"Auto-generated transcript stats: {len(transcript_text)} chars, {word_count} words, ~{estimated_tokens} tokens")
-                            
-                            logging.info(f"Successfully extracted auto-generated English transcript for video {video_id}")
-                            return transcript_text
-                    
-                    # If no English, try the first available transcript
-                    for transcript in transcript_list:
-                        transcript_data = transcript.fetch()
-                        transcript_text = " ".join([entry['text'] for entry in transcript_data])
-                        transcript_text = transcript_text.replace('\n', ' ').strip()
-                        logging.info(f"Successfully extracted transcript in {transcript.language} for video {video_id}")
-                        return transcript_text
-                        
-                except Exception as list_error:
-                    logging.error(f"TRANSCRIPT LIST ERROR: Could not list transcripts for video {video_id}: {str(list_error)}")
-                    logging.error(f"LIST ERROR TYPE: {type(list_error).__name__}")
-                    logging.error(f"LIST ERROR DETAILS: {repr(list_error)}")
-                    return None
-            
-        except Exception as e:
-            logging.error(f"FATAL TRANSCRIPT ERROR: {str(e)}")
-            logging.error(f"FATAL ERROR TYPE: {type(e).__name__}")
-            logging.error(f"FATAL ERROR DETAILS: {repr(e)}")
-            logging.error(f"VIDEO_ID: {video_id}, PROXY_CONFIG: {bool(self.proxy_config)}")
+        except Exception as rapidapi_error:
+            logging.error(f"RAPIDAPI ERROR: {type(rapidapi_error).__name__}: {str(rapidapi_error)}")
             return None
     
     def _extract_video_id(self, youtube_url: str) -> Optional[str]:
