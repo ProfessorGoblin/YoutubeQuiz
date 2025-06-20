@@ -191,16 +191,22 @@ class QuizGenerator:
         logging.info("Received response from Gemini API")
 
         try:
+            # Log the first 500 characters of response for debugging
+            logging.debug(f"Gemini response preview: {response_text[:500]}...")
+            
             json_text = self._extract_json_from_response(response_text)
             if not json_text:
                 logging.error("Could not extract valid JSON from response")
+                logging.debug(f"Full response text: {response_text}")
                 return None
 
+            logging.debug(f"Extracted JSON: {json_text[:200]}...")
             quiz_data = json.loads(json_text)
             questions = quiz_data.get('questions', [])
 
             if not questions:
                 logging.error("No questions array found in parsed JSON")
+                logging.debug(f"JSON structure: {list(quiz_data.keys())}")
                 return None
 
             validated_questions = [
@@ -209,13 +215,15 @@ class QuizGenerator:
 
             if not validated_questions:
                 logging.warning("All questions failed validation")
+                logging.debug(f"Original questions count: {len(questions)}")
                 return None
 
             logging.info(f"Generated {len(validated_questions)} questions from API response")
             return validated_questions
 
         except json.JSONDecodeError as e:
-            logging.error("JSON parsing failed during quiz generation")
+            logging.error(f"JSON parsing failed during quiz generation: {e}")
+            logging.debug(f"Failed JSON text: {json_text if 'json_text' in locals() else 'Not extracted'}")
             return None
 
     def _validate_question(self, q: Dict) -> bool:
@@ -241,18 +249,51 @@ class QuizGenerator:
 
     def _extract_json_from_response(self, text: str) -> Optional[str]:
         """Robustly extracts a JSON object from a string, cleaning it if necessary."""
+        import re
+        
+        # Strategy 1: Look for JSON code blocks (```json ... ```)
+        json_block_match = re.search(r'```json\s*(\{.*?\})\s*```', text, re.DOTALL)
+        if json_block_match:
+            logging.debug("Found JSON in code block")
+            return json_block_match.group(1).strip()
+        
+        # Strategy 2: Look for any code blocks (``` ... ```)
+        code_block_match = re.search(r'```\s*(\{.*?\})\s*```', text, re.DOTALL)
+        if code_block_match:
+            logging.debug("Found JSON in generic code block")
+            return code_block_match.group(1).strip()
+        
+        # Strategy 3: Find the largest JSON-like structure
+        json_matches = re.findall(r'\{[^{}]*(?:\{[^{}]*\}[^{}]*)*\}', text, re.DOTALL)
+        if json_matches:
+            # Return the longest match (most likely to be complete)
+            longest_match = max(json_matches, key=len)
+            logging.debug("Found JSON using pattern matching")
+            return longest_match.strip()
+        
+        # Strategy 4: Look for simple curly brace boundaries
         start_index = text.find('{')
         end_index = text.rfind('}')
-
+        
         if start_index != -1 and end_index != -1 and end_index > start_index:
+            logging.debug("Found JSON using brace boundaries")
             return text[start_index:end_index + 1]
-
-        import re
-        match = re.search(r'```json\s*(\{.*?\})\s*```', text, re.DOTALL)
-        if match:
-            return match.group(1).strip()
-
+        
+        # Strategy 5: Try to extract from common AI response patterns
+        patterns = [
+            r'(?:Here(?:\'s| is)|Below is|I(?:\'ll| will) provide) .*?(\{.*?\})',
+            r'questions?.*?(\{.*?\})',
+            r'quiz.*?(\{.*?\})',
+        ]
+        
+        for pattern in patterns:
+            match = re.search(pattern, text, re.DOTALL | re.IGNORECASE)
+            if match:
+                logging.debug(f"Found JSON using pattern: {pattern[:20]}...")
+                return match.group(1).strip()
+        
         logging.warning("Could not find any JSON object in the response text.")
+        logging.debug(f"Response text length: {len(text)} characters")
         return None
 
     def _get_question_count(self, difficulty: str) -> int:
