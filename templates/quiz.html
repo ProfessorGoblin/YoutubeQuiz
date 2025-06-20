@@ -309,13 +309,13 @@
                         </div>
                         
                         <!-- Answer explanation (hidden initially) -->
-                        <div class="answer-explanation" id="explanation_{{ outer_loop.index }}" style="display: none;">
+                        <div class="answer-explanation" id="explanation_{{ outer_loop.index }}" style="display: none; margin-top: 1rem; padding: 1rem; background-color: #f8f9fa; border-left: 4px solid #17a2b8; border-radius: 0.5rem;">
                             <div class="explanation-content">
-                                <div class="correct-answer mb-2">
+                                <div class="correct-answer mb-2" style="color: #155724; font-weight: 600;">
                                     <i class="fas fa-check-circle text-success me-2"></i>
                                     <strong>Correct Answer: {{ question.correct_answer }}</strong>
                                 </div>
-                                <div class="explanation-text">
+                                <div class="explanation-text" style="color: #495057; line-height: 1.6;">
                                     <i class="fas fa-info-circle text-info me-2"></i>
                                     {{ question.explanation or "No explanation available for this question." }}
                                 </div>
@@ -471,6 +471,7 @@ function showAnswerFeedback(radioInput) {
     const correctAnswer = radioInput.dataset.correct;
     const questionContainer = radioInput.closest('.question-card');
     const allOptions = questionContainer.querySelectorAll('.option-card');
+    const questionNumber = radioInput.dataset.question;
     
     allOptions.forEach(optionCard => {
         const optionRadio = optionCard.querySelector('input[type="radio"]');
@@ -495,6 +496,13 @@ function showAnswerFeedback(radioInput) {
             feedbackTag.style.display = 'inline-block';
         }
     });
+    
+    // Show the explanation for this question
+    const explanationDiv = document.getElementById('explanation_' + questionNumber);
+    if (explanationDiv) {
+        explanationDiv.style.display = 'block';
+        explanationDiv.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
 }
 
 // Difficulty switching function - clean AJAX approach with loading states
