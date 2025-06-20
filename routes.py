@@ -53,8 +53,6 @@ def generate_quiz():
         processing_mode = request.form.get('processing_mode')
         difficulty_level = request.form.get('difficulty_level')
         
-        logging.info(f"Generate quiz called - URL: {youtube_url}, Mode: {processing_mode}, Difficulty: {difficulty_level}")
-        
         if not youtube_url or not processing_mode or not difficulty_level:
             flash('Please fill in all fields', 'error')
             return redirect(url_for('index'))
@@ -80,11 +78,8 @@ def generate_quiz():
         db.session.add(content_session)
         db.session.commit()
         
-        loading_url = url_for('loading_quiz', session_id=content_session.id)
-        logging.info(f"Redirecting to loading screen: {loading_url}")
-        
-        # Redirect to loading screen first, then to quiz mode
-        return redirect(loading_url)
+        # Redirect to unified content interface with quiz mode
+        return redirect(url_for('quiz', session_id=content_session.id) + '?mode=quiz')
         
     except Exception as e:
         logging.error(f"Error generating quiz: {str(e)}")
@@ -407,86 +402,28 @@ def results(result_id):
 @app.route('/loading/quiz/<int:session_id>')
 def loading_quiz(session_id):
     """Show loading screen while generating quiz content"""
-    # Check both ContentSession and QuizSession
-    session = ContentSession.query.get(session_id) or QuizSession.query.get(session_id)
-    if not session:
-        flash('Session not found', 'error')
-        return redirect(url_for('index'))
-    return render_template('loading.html', session=session, content_type='quiz')
+    session = QuizSession.query.get_or_404(session_id)
+    return render_template('loading_simple.html', session=session, content_type='quiz')
 
 @app.route('/loading/learning/<int:session_id>')
 def loading_learning(session_id):
     """Show loading screen while generating learning content"""
-    session = ContentSession.query.get(session_id) or QuizSession.query.get(session_id)
-    if not session:
-        flash('Session not found', 'error')
-        return redirect(url_for('index'))
-    return render_template('loading.html', session=session, content_type='learning')
+    session = ContentSession.query.get_or_404(session_id)
+    return render_template('loading_simple.html', session=session, content_type='learning')
 
 @app.route('/check-status/quiz/<int:session_id>')
 def check_quiz_status(session_id):
-    """Check if quiz generation is complete, trigger generation if needed"""
+    """Check if quiz generation is complete"""
     try:
-        # Check both ContentSession and QuizSession
-        content_session = ContentSession.query.get(session_id)
-        quiz_session = QuizSession.query.get(session_id)
+        quiz_session = QuizSession.query.get_or_404(session_id)
         
-        session = content_session or quiz_session
-        if not session:
-            return jsonify({'complete': False, 'error': True, 'message': 'Session not found'})
-        
-        # For ContentSession, check if quiz is generated for the difficulty
-        if content_session:
-            if content_session.has_quiz_for_difficulty(content_session.difficulty_level):
-                return jsonify({
-                    'complete': True,
-                    'redirect_url': url_for('quiz', session_id=session_id) + '?mode=quiz'
-                })
-            else:
-                # Generate quiz in background
-                try:
-                    quiz_gen = get_quiz_generator()
-                    questions = quiz_gen.generate_enhanced_direct(content_session.youtube_url, content_session.difficulty_level)
-                    
-                    if questions:
-                        content_session.set_questions(questions, content_session.difficulty_level)
-                        content_session.quiz_generated = True
-                        db.session.commit()
-                        return jsonify({
-                            'complete': True,
-                            'redirect_url': url_for('quiz', session_id=session_id) + '?mode=quiz'
-                        })
-                    else:
-                        return jsonify({'complete': False, 'error': True, 'message': 'Quiz generation failed'})
-                except Exception as e:
-                    logging.error(f"Error generating quiz: {str(e)}")
-                    return jsonify({'complete': False, 'error': True, 'message': 'Generation error'})
-        
-        # For QuizSession, check if questions exist
-        elif quiz_session:
-            if quiz_session.questions_json:
-                return jsonify({
-                    'complete': True,
-                    'redirect_url': url_for('quiz', session_id=session_id) + '?mode=quiz'
-                })
-            else:
-                # Generate quiz in background
-                try:
-                    quiz_gen = get_quiz_generator()
-                    questions = quiz_gen.generate_enhanced_direct(quiz_session.youtube_url, quiz_session.difficulty_level)
-                    
-                    if questions:
-                        quiz_session.set_questions(questions)
-                        db.session.commit()
-                        return jsonify({
-                            'complete': True,
-                            'redirect_url': url_for('quiz', session_id=session_id) + '?mode=quiz'
-                        })
-                    else:
-                        return jsonify({'complete': False, 'error': True, 'message': 'Quiz generation failed'})
-                except Exception as e:
-                    logging.error(f"Error generating quiz: {str(e)}")
-                    return jsonify({'complete': False, 'error': True, 'message': 'Generation error'})
+        if quiz_session.questions_json:
+            return jsonify({
+                'complete': True,
+                'redirect_url': url_for('quiz', session_id=session_id) + '?mode=quiz'
+            })
+        else:
+            return jsonify({'complete': False})
             
     except Exception as e:
         logging.error(f"Error checking quiz status: {str(e)}")
@@ -589,8 +526,8 @@ def generate_learning():
         db.session.add(quiz_session)
         db.session.commit()
         
-        # Redirect to loading screen first, then to learning mode
-        return redirect(url_for('loading_learning', session_id=quiz_session.id))
+        # Redirect to unified quiz interface with learning mode
+        return redirect(url_for('quiz', session_id=quiz_session.id) + '?mode=learn')
         
     except Exception as e:
         logging.error(f"Error in generate_learning: {str(e)}")
