@@ -89,6 +89,11 @@ The application is configured for cloud deployment with:
 
 ```
 Changelog:
+- June 20, 2025. ENHANCED ERROR HANDLING: Improved user experience for quiz generation failures
+  * Added intelligent retry mechanism with one-click retry buttons for failed quiz generation
+  * Enhanced error messages with specific feedback based on error type (timeout, rate limits, memory issues)
+  * Server returns 503 status with retry flag for temporary failures instead of generic 500 errors
+  * Loading overlay repositioned to top with gradient styling for better visibility during generation
 - June 20, 2025. PRODUCTION DEPLOYMENT READY: Application optimized and ready for deployment
   * Demo video caching system implemented for instant loading (transcript: 20,944 chars cached)
   * Loading overlay repositioned to top for better user visibility with gradient styling

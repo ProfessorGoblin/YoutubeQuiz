@@ -612,10 +612,31 @@ def api_generate_quiz(session_id, difficulty):
                     
                     return jsonify({'success': True, 'message': 'Quiz generated successfully'})
                 else:
-                    return jsonify({'error': 'Failed to generate quiz questions'}), 500
+                    logging.warning(f"Quiz generation returned empty result for difficulty {difficulty}")
+                    return jsonify({
+                        'error': 'Quiz generation temporarily unavailable',
+                        'retry': True,
+                        'message': 'Our AI service is currently busy. Please try again in a moment.'
+                    }), 503
             except Exception as e:
-                logging.error(f"Error generating quiz: {str(e)}")
-                return jsonify({'error': 'Failed to generate quiz questions'}), 500
+                error_type = type(e).__name__
+                logging.error(f"Error generating quiz ({error_type}): {str(e)}")
+                
+                # Provide different error messages based on error type
+                if 'timeout' in str(e).lower() or 'deadline' in str(e).lower():
+                    error_msg = 'Request timed out. Please try again.'
+                elif 'quota' in str(e).lower() or 'rate' in str(e).lower():
+                    error_msg = 'AI service is busy. Please wait a moment and try again.'
+                elif 'memory' in str(e).lower() or 'resource' in str(e).lower():
+                    error_msg = 'Server is processing other requests. Please try again shortly.'
+                else:
+                    error_msg = 'Quiz generation temporarily unavailable. Please try again.'
+                
+                return jsonify({
+                    'error': error_msg,
+                    'retry': True,
+                    'error_type': error_type
+                }), 503
         else:
             # Handle legacy QuizSession
             quiz_session = QuizSession.query.get(session_id)

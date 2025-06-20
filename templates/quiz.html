@@ -547,7 +547,8 @@ async function switchDifficulty(difficulty) {
             console.log('Generate response:', generateResponse.status);
             
             if (!generateResponse.ok) {
-                throw new Error(`Failed to generate quiz: ${generateResponse.status}`);
+                const errorData = await generateResponse.json().catch(() => ({}));
+                throw new Error(errorData.error || `Failed to generate quiz: ${generateResponse.status}`);
             }
         }
         
@@ -762,24 +763,48 @@ function hideDifficultyLoading() {
 function showDifficultyError(button, difficulty, errorMessage) {
     hideDifficultyLoading();
     
-    // Show error message
+    // Show enhanced error message with retry option
     const quizContent = document.getElementById('quizContent');
     if (quizContent) {
         const errorDiv = document.createElement('div');
-        errorDiv.className = 'alert alert-danger mt-3';
+        errorDiv.className = 'alert alert-warning mt-3';
         errorDiv.innerHTML = `
-            <i class="fas fa-exclamation-triangle me-2"></i>
-            <strong>Error switching to ${difficulty}:</strong> ${errorMessage}
-            <button type="button" class="btn-close float-end" onclick="this.parentElement.remove()"></button>
+            <div class="d-flex align-items-start">
+                <i class="fas fa-exclamation-triangle me-2 mt-1 text-warning"></i>
+                <div class="flex-grow-1">
+                    <strong>Quiz generation temporarily unavailable</strong>
+                    <p class="mb-2 mt-1 small">This can happen when our AI service is busy processing multiple requests. Please try again in a moment.</p>
+                    <button type="button" class="btn btn-sm btn-outline-primary me-2" onclick="retryDifficulty('${difficulty}', this.closest('.alert'))">
+                        <i class="fas fa-redo me-1"></i>Try Again
+                    </button>
+                    <button type="button" class="btn btn-sm btn-outline-secondary" onclick="this.closest('.alert').remove()">
+                        <i class="fas fa-times me-1"></i>Dismiss
+                    </button>
+                </div>
+            </div>
         `;
         quizContent.insertBefore(errorDiv, quizContent.firstChild);
         
-        // Auto-remove after 5 seconds
+        // Auto-remove after 10 seconds instead of 5
         setTimeout(() => {
             if (errorDiv.parentElement) {
                 errorDiv.remove();
             }
-        }, 5000);
+        }, 10000);
+    }
+}
+
+function retryDifficulty(difficulty, alertElement) {
+    // Remove the error alert
+    alertElement.remove();
+    
+    // Find and click the difficulty button to retry
+    const difficultyButton = document.querySelector(`[data-difficulty="${difficulty}"]`);
+    if (difficultyButton) {
+        // Wait a moment before retrying to avoid immediate repeat of the same error
+        setTimeout(() => {
+            switchDifficulty(difficulty);
+        }, 1000);
     }
 }
 
