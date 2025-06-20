@@ -94,16 +94,6 @@ class LearningGenerator:
             ],
             "video_info": video_info
         }
-                learning_data[
-                    'transcript_length'] = 0  # Not using transcript anymore
-                learning_data[
-                    'token_count'] = 0  # Will be calculated based on video analysis
-
-            return learning_data
-
-        except Exception as e:
-            logging.error(f"Error in generate_learning_content: {str(e)}")
-            return None
 
     def _get_transcript_from_gemini(self, youtube_url: str) -> Optional[str]:
         """Get transcript from video using Gemini's video analysis."""

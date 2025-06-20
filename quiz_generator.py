@@ -466,15 +466,18 @@ class QuizGenerator:
         
         # Try multiple extraction methods
         extraction_methods = [
-            # Method 1: Find JSON code blocks
+            # Method 1: Find JSON code blocks (improved regex for nested structures)
             lambda t: re.search(r'```json\s*(\{.*?\})\s*```', t, re.DOTALL),
             lambda t: re.search(r'```\s*(\{.*?\})\s*```', t, re.DOTALL),
             
-            # Method 2: Find JSON between braces
-            lambda t: re.search(r'(\{[^{}]*"questions"[^{}]*\[.*?\]\s*\})', t, re.DOTALL),
+            # Method 2: Find JSON with questions array (improved for nested braces)
+            lambda t: re.search(r'(\{(?:[^{}]|{[^{}]*})*"questions"(?:[^{}]|{[^{}]*})*\})', t, re.DOTALL),
             
             # Method 3: Extract largest JSON-like structure
             lambda t: re.search(r'(\{.*\})', t, re.DOTALL),
+            
+            # Method 4: Simple extraction from first { to last }
+            lambda t: self._extract_balanced_json(t),
         ]
         
         for i, method in enumerate(extraction_methods):
@@ -523,6 +526,29 @@ class QuizGenerator:
         logging.error("Could not extract valid JSON from response")
         logging.error(f"Response text sample: {text[:1000]}...")
         return None
+    
+    def _extract_balanced_json(self, text: str):
+        """Extract JSON by finding balanced braces"""
+        try:
+            start = text.find('{')
+            if start == -1:
+                return None
+            
+            brace_count = 0
+            for i, char in enumerate(text[start:], start):
+                if char == '{':
+                    brace_count += 1
+                elif char == '}':
+                    brace_count -= 1
+                    if brace_count == 0:
+                        candidate = text[start:i+1]
+                        # Test if it's valid JSON
+                        import json
+                        json.loads(candidate)
+                        return type('Match', (), {'group': lambda self, n: candidate})()
+            return None
+        except:
+            return None
 
     def _get_question_count(self, difficulty: str) -> int:
         """Get the number of questions to generate based on difficulty."""
