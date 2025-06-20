@@ -598,13 +598,10 @@ function updateQuizDisplay(quizData, difficulty) {
         return;
     }
     
-    // Clear existing form content
-    const existingQuestions = quizForm.querySelector('.questions-container');
-    if (existingQuestions) {
-        existingQuestions.remove();
-    }
+    // Clear all existing questions
+    quizForm.innerHTML = '';
     
-    let questionsHTML = '';
+    let questionsHTML = '<div class="questions-container">';
     quizData.questions.forEach((question, index) => {
         questionsHTML += `
         <div class="question-card mb-4" style="background: white; border-radius: 12px; padding: 24px; box-shadow: 0 2px 8px rgba(0,0,0,0.1); border: 1px solid #e5e7eb;">
@@ -659,7 +656,7 @@ function updateQuizDisplay(quizData, difficulty) {
         </div>`;
     });
     
-    // Note: Submit button removed as it's not needed in this interface
+    questionsHTML += '</div>'; // Close questions-container
     
     // Update the form content
     quizForm.innerHTML = questionsHTML;
