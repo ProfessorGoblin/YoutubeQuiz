@@ -9,25 +9,32 @@ import sys
 # Configure environment variables before importing app to prevent build issues
 def setup_deployment_environment():
     """Set up environment variables to prevent stack smashing and memory issues during deployment"""
-    # Disable package caching which may cause memory issues during build
+    # Completely disable uv package manager
     os.environ.setdefault('UV_NO_CACHE', '1')
-    os.environ.setdefault('PIP_NO_CACHE_DIR', '1')
-    
-    # Keep development dependencies to resolve dependency conflicts
-    os.environ.setdefault('UV_DEV', '1')
-    
-    # Use pip instead of uv for more stable package installation
+    os.environ.setdefault('UV_DISABLE', '1')
     os.environ.setdefault('UV_SYSTEM_PYTHON', '1')
-    os.environ.setdefault('PIP_DISABLE_PIP_VERSION_CHECK', '1')
     
-    # Switch to simpler Python module configuration to reduce build complexity
+    # Force pip-only installation
+    os.environ.setdefault('PIP_NO_CACHE_DIR', '1')
+    os.environ.setdefault('PIP_DISABLE_PIP_VERSION_CHECK', '1')
+    os.environ.setdefault('PIP_NO_WARN_SCRIPT_LOCATION', '1')
+    os.environ.setdefault('PIP_USE_PEP517', 'false')
+    os.environ.setdefault('PIP_NO_BUILD_ISOLATION', 'true')
+    
+    # Python optimization to reduce build complexity
     os.environ.setdefault('PYTHONDONTWRITEBYTECODE', '1')
     os.environ.setdefault('PYTHONUNBUFFERED', '1')
     os.environ.setdefault('PYTHONIOENCODING', 'utf-8')
     
-    # Memory optimization to prevent stack smashing
+    # Enhanced memory optimization to prevent stack smashing
     os.environ.setdefault('MALLOC_TRIM_THRESHOLD_', '100000')
     os.environ.setdefault('MALLOC_MMAP_THRESHOLD_', '131072')
+    os.environ.setdefault('MALLOC_MMAP_MAX_', '65536')
+    
+    # Build system stability flags
+    os.environ.setdefault('SETUPTOOLS_USE_DISTUTILS', 'local')
+    os.environ.setdefault('CC', 'gcc')
+    os.environ.setdefault('CXX', 'g++')
 
 # Setup environment before importing Flask app
 setup_deployment_environment()
