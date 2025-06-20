@@ -89,6 +89,13 @@ The application is configured for cloud deployment with:
 
 ```
 Changelog:
+- June 20, 2025. DEPLOYMENT FIX: Applied comprehensive fixes for UV memory corruption during deployment
+  * Created setup.py for backward compatibility with traditional pip-based deployments
+  * Added deploy.sh shell script with sequential pip installation to avoid memory spikes
+  * Created install_deps.py Python script with error handling for dependency installation
+  * Added pip-requirements.txt with pinned versions to eliminate dependency resolution conflicts
+  * Created Procfile for Heroku-style deployment compatibility
+  * Added DEPLOYMENT_FIX.md documentation with multiple fallback strategies
 - June 20, 2025. Enhanced home page CTA buttons with greenish Quiz and bluish Learn gradients, improved visual feedback for selection and processing states
 - June 20, 2025. Added web proxy layer for YouTube transcript fetching in production using WebshareProxyConfig with environment-based configuration
 - June 20, 2025. Fixed learning content text overlap issue with comprehensive CSS positioning and layout improvements
