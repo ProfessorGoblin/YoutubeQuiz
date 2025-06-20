@@ -73,21 +73,35 @@ The application follows a traditional MVC (Model-View-Controller) architecture p
 
 ## Deployment Strategy
 
-The application is configured for cloud deployment with:
+The application is configured for cloud deployment with enhanced stability fixes:
 
 - **WSGI Server**: Gunicorn with bind configuration for 0.0.0.0:5000
 - **Autoscale Target**: Configured for automatic scaling based on demand
+- **Build System**: Modified to use pip instead of uv for stable package installation
+- **Memory Protection**: Environment variables configured to prevent stack smashing during build
+- **Package Management**: Explicit dependency definitions with version pinning in pyproject.toml
 - **Environment Variables**: 
   - `GEMINI_API_KEY`: Required for AI functionality
   - `DATABASE_URL`: Optional PostgreSQL connection string
   - `SESSION_SECRET`: Flask session security
+  - `UV_NO_CACHE=1`: Disables package caching to prevent memory issues
+  - `PIP_NO_CACHE_DIR=1`: Prevents pip cache build issues
+  - `PYTHONDONTWRITEBYTECODE=1`: Reduces build complexity
+  - `UV_SYSTEM_PYTHON=1`: Uses system Python instead of virtual environment
 - **Port Configuration**: Internal port 5000 mapped to external port 80
 - **Health Checks**: Gunicorn configured with port waiting and reload capabilities
+- **Build Scripts**: Custom build.sh and deployment configuration files
 
 ## Changelog
 
 ```
 Changelog:
+- June 20, 2025. DEPLOYMENT FIX: Applied comprehensive deployment stability fixes to prevent stack smashing during package installation
+- June 20, 2025. ENHANCEMENT: Added environment variables (UV_NO_CACHE, PIP_NO_CACHE_DIR, PYTHONDONTWRITEBYTECODE) to prevent memory issues during build
+- June 20, 2025. BUILD SYSTEM: Modified pyproject.toml with pinned dependency versions and simplified build configuration
+- June 20, 2025. STABILITY: Created build.sh script using pip instead of uv for more stable package installation
+- June 20, 2025. CONFIGURATION: Added Procfile and runtime.txt for enhanced deployment compatibility
+- June 20, 2025. MEMORY PROTECTION: Configured main.py with memory optimization flags to prevent buffer overflow during startup
 - June 20, 2025. PRODUCTION: Implemented Webshare proxy configuration for YouTube API access in production
 - June 20, 2025. MAJOR REFACTOR: Simplified to only /quiz/ and /learning/ routes, removed all caching
 - June 20, 2025. ENHANCED: Every request now creates fresh sessions with no overlap or content reuse
