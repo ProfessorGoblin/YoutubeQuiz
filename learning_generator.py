@@ -19,8 +19,20 @@ class LearningGenerator:
         self.youtube_processor = YouTubeProcessor()
 
     def generate_learning_content(self, youtube_url: str) -> Optional[Dict]:
-        """Generate comprehensive learning content from YouTube video"""
+        """Generate comprehensive learning content from YouTube video with demo video caching"""
         try:
+            # Check demo video cache first
+            from demo_video_cache import DemoVideoCache
+            demo_cache = DemoVideoCache()
+            
+            if demo_cache.is_demo_video(youtube_url):
+                cached_learning = demo_cache.get_cached_learning_content()
+                if cached_learning:
+                    logging.info("DEMO CACHE HIT: Using cached learning content")
+                    return cached_learning
+                else:
+                    logging.info("DEMO CACHE MISS: Generating learning content for demo video")
+            
             # Get video info and transcript
             video_info = self.youtube_processor.get_video_info(youtube_url)
             transcript = self.youtube_processor.get_transcript(youtube_url)
@@ -41,6 +53,11 @@ class LearningGenerator:
                 learning_data['video_info'] = video_info
                 learning_data['transcript_length'] = len(transcript)
                 learning_data['token_count'] = len(transcript.split())
+                
+                # Cache learning content if this is the demo video
+                if demo_cache.is_demo_video(youtube_url):
+                    demo_cache.cache_learning_content(learning_data)
+                    logging.info("DEMO VIDEO: Learning content cached for future use")
 
             return learning_data
 

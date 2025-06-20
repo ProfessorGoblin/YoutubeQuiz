@@ -583,6 +583,19 @@ def api_generate_quiz(session_id, difficulty):
             
             # Generate questions only if they don't exist
             try:
+                # Check demo video cache first
+                from demo_video_cache import DemoVideoCache
+                demo_cache = DemoVideoCache()
+                
+                if demo_cache.is_demo_video(content_session.youtube_url):
+                    cached_quiz = demo_cache.get_cached_quiz(difficulty.lower())
+                    if cached_quiz:
+                        logging.info(f"DEMO CACHE HIT: Using cached {difficulty} quiz ({len(cached_quiz)} questions)")
+                        content_session.set_questions(cached_quiz, difficulty.lower())
+                        content_session.difficulty_level = difficulty.lower()
+                        db.session.commit()
+                        return jsonify({'success': True, 'message': 'Quiz loaded instantly from cache'})
+                
                 logging.info(f"Generating quiz for session {session_id}, difficulty: {difficulty}")
                 quiz_gen = get_quiz_generator()
                 questions = quiz_gen.generate_enhanced_direct(content_session.youtube_url, difficulty.lower())
@@ -591,6 +604,12 @@ def api_generate_quiz(session_id, difficulty):
                     content_session.set_questions(questions, difficulty.lower())
                     content_session.difficulty_level = difficulty.lower()
                     db.session.commit()
+                    
+                    # Cache quiz if this is the demo video
+                    if demo_cache.is_demo_video(content_session.youtube_url):
+                        demo_cache.cache_quiz(difficulty.lower(), questions)
+                        logging.info(f"DEMO VIDEO: Cached {difficulty} quiz for future use")
+                    
                     return jsonify({'success': True, 'message': 'Quiz generated successfully'})
                 else:
                     return jsonify({'error': 'Failed to generate quiz questions'}), 500
