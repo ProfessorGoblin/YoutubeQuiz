@@ -29,24 +29,28 @@ class YouTubeProcessor:
         deployment_vars = {k: v for k, v in all_env_vars.items() if any(indicator in k.upper() for indicator in deployment_indicators)}
         logging.info(f"DEPLOYMENT VARS: {list(deployment_vars.keys())}")
         
-        # Force proxy usage if credentials are available (production workaround)
+        # TEMPORARILY DISABLED: Force proxy usage if credentials are available (production workaround)
         # Since REPLIT_DEPLOYMENT may not be properly set, use credentials presence as indicator
-        if proxy_username and proxy_password and proxy_username != 'not set':
-            try:
-                # Use the specified proxy dictionary format
-                self.proxy_config = {
-                    'http': f'http://{proxy_username}:{proxy_password}@p.webshare.io:80',
-                    'https': f'http://{proxy_username}:{proxy_password}@p.webshare.io:80'
-                }
-                logging.info(f"PROXY SUCCESS: Dictionary proxy configured with username={proxy_username}")
-                logging.info("PROXY CONFIG: Using p.webshare.io:80 endpoint")
-            except Exception as proxy_init_error:
-                logging.error(f"PROXY INIT FAILED: {str(proxy_init_error)}")
-                logging.error(f"PROXY INIT ERROR TYPE: {type(proxy_init_error).__name__}")
-                self.proxy_config = None
-        else:
-            logging.info(f"NO PROXY: Missing credentials - username={proxy_username}, password={'***set***' if proxy_password else 'NOT_SET'}")
-            self.proxy_config = None
+        # if proxy_username and proxy_password and proxy_username != 'not set':
+        #     try:
+        #         # Use the specified proxy dictionary format
+        #         self.proxy_config = {
+        #             'http': f'http://{proxy_username}:{proxy_password}@p.webshare.io:80',
+        #             'https': f'http://{proxy_username}:{proxy_password}@p.webshare.io:80'
+        #         }
+        #         logging.info(f"PROXY SUCCESS: Dictionary proxy configured with username={proxy_username}")
+        #         logging.info("PROXY CONFIG: Using p.webshare.io:80 endpoint")
+        #     except Exception as proxy_init_error:
+        #         logging.error(f"PROXY INIT FAILED: {str(proxy_init_error)}")
+        #         logging.error(f"PROXY INIT ERROR TYPE: {type(proxy_init_error).__name__}")
+        #         self.proxy_config = None
+        # else:
+        #     logging.info(f"NO PROXY: Missing credentials - username={proxy_username}, password={'***set***' if proxy_password else 'NOT_SET'}")
+        #     self.proxy_config = None
+        
+        # TESTING: Temporarily disable proxy to test production without it
+        logging.info("PROXY DISABLED: Testing production without proxy configuration")
+        self.proxy_config = None
             
         # Log final proxy state
         logging.info(f"PROXY FINAL STATE: {bool(self.proxy_config)}")
