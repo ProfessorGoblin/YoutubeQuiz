@@ -74,7 +74,7 @@
                             <i class="fas fa-book-open me-2"></i>
                             Learn
                         </button>
-                        <form method="POST" action="{{ url_for('generate_quiz') }}" style="display: inline;">
+                        <form method="POST" action="{{ url_for('quiz') }}" style="display: inline;">
                             <input type="hidden" name="youtube_url" value="{{ learning_session.youtube_url }}">
                             <input type="hidden" name="difficulty_level" value="Medium">
                             <input type="hidden" name="processing_mode" value="enhanced_direct">
@@ -225,7 +225,7 @@
                                 <i class="fas fa-arrow-left me-2"></i>
                                 New Video
                             </a>
-                            <form method="POST" action="{{ url_for('generate_quiz') }}" style="display: inline;">
+                            <form method="POST" action="{{ url_for('quiz') }}" style="display: inline;">
                                 <input type="hidden" name="youtube_url" value="{{ learning_session.youtube_url }}">
                                 <input type="hidden" name="difficulty_level" value="Medium">
                                 <input type="hidden" name="processing_mode" value="enhanced_direct">

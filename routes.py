@@ -383,6 +383,7 @@ def quiz_display(session_id):
                     logging.warning(f"Failed to generate learning content for legacy session {session_id}")
         
         # Extract video ID for embedding
+        from youtube_processor import YouTubeProcessor
         processor = YouTubeProcessor()
         video_id = processor._extract_video_id(quiz_session.youtube_url)
         

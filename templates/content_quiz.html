@@ -18,7 +18,7 @@
                     
                     <!-- URL Change Form (Initially Hidden) -->
                     <div id="urlEditor" style="display: none;" class="mt-3">
-                        <form method="POST" action="{{ url_for('generate_quiz') }}" class="url-change-form">
+                        <form method="POST" action="{{ url_for('quiz') }}" class="url-change-form">
                             <div class="input-group">
                                 <input type="text" name="youtube_url" class="form-control" 
                                        value="{{ content_session.youtube_url }}" 
