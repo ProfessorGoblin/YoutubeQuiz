@@ -729,6 +729,8 @@ def proxy_debug():
             'REPLIT_DEPLOYMENT': deployment_env,
             'PROXY_USERNAME': proxy_username,
             'PROXY_PASSWORD': '***set***' if proxy_password else 'NOT_SET',
+            'username_full': proxy_username,
+            'password_first_3_chars': proxy_password[:3] + '***' if proxy_password else 'NOT_SET',
             'password_length': len(proxy_password) if proxy_password else 0,
             'replit_vars': list(replit_vars.keys())
         },
