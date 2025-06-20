@@ -132,14 +132,14 @@ class QuizSession(db.Model):
     
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
     
-    def get_questions(self):
-        """Parse questions from JSON"""
+    def get_questions(self, difficulty=None):
+        """Parse questions from JSON - difficulty parameter for compatibility"""
         if self.questions_json:
             return json.loads(self.questions_json)
         return []
     
-    def set_questions(self, questions):
-        """Store questions as JSON"""
+    def set_questions(self, questions, difficulty=None):
+        """Store questions as JSON - difficulty parameter for compatibility"""
         self.questions_json = json.dumps(questions)
     
     def get_learning_content(self):
