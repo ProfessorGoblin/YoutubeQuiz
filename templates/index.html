@@ -328,7 +328,7 @@ function submitForm(mode) {
     
     if (mode === 'learn') {
         // Learn mode - direct submission with default difficulty
-        submitForm.action = '/generate_learning';
+        submitForm.action = '/learning/';
         
         const difficultyInput = document.createElement('input');
         difficultyInput.type = 'hidden';
@@ -344,7 +344,7 @@ function submitForm(mode) {
             return;
         }
         
-        submitForm.action = '/generate_quiz';
+        submitForm.action = '/quiz/';
         
         const difficultyInput = document.createElement('input');
         difficultyInput.type = 'hidden';
