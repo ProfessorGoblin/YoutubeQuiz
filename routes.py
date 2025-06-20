@@ -3,12 +3,18 @@ from app import app, db
 from models import ContentSession, QuizSession, QuizResult, LearningSession
 from youtube_processor import YouTubeProcessor
 from markdown_processor import process_markdown_content
+from sqlalchemy import text
 import logging
 import concurrent.futures
 
 # Lazy imports to handle system library issues
 _quiz_generator = None
 _learning_generator = None
+
+def get_next_unified_session_id():
+    """Get next unique session ID from unified sequence to prevent ID collisions"""
+    result = db.session.execute(text("SELECT nextval('unified_session_id_seq')"))
+    return result.scalar()
 
 def get_quiz_generator():
     global _quiz_generator
@@ -59,8 +65,9 @@ def generate_quiz():
             flash('Invalid YouTube URL or video not accessible', 'error')
             return redirect(url_for('index'))
         
-        # Create unified content session
+        # Create unified content session with unique ID
         content_session = ContentSession()
+        content_session.id = get_next_unified_session_id()
         content_session.youtube_url = youtube_url
         content_session.video_title = video_info.get('title', 'Unknown')
         content_session.processing_mode = processing_mode
@@ -487,8 +494,9 @@ def generate_learning():
             flash('Invalid YouTube URL or video not accessible', 'error')
             return redirect(url_for('index'))
         
-        # Create central QuizSession that drives both quiz and learning
+        # Create central QuizSession with unique ID that drives both quiz and learning
         quiz_session = QuizSession()
+        quiz_session.id = get_next_unified_session_id()
         quiz_session.youtube_url = youtube_url
         quiz_session.video_title = video_info.get('title', 'Unknown')
         quiz_session.processing_mode = 'enhanced_direct'
