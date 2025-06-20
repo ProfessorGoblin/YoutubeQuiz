@@ -88,6 +88,8 @@ The application is configured for cloud deployment with:
 
 ```
 Changelog:
+- June 20, 2025. MAJOR REFACTOR: Simplified to only /quiz/ and /learning/ routes, removed all caching
+- June 20, 2025. ENHANCED: Every request now creates fresh sessions with no overlap or content reuse
 - June 19, 2025. PRODUCTION RESET: Completely reset database for clean testing environment
 - June 19, 2025. ENHANCED: Added robust title validation with graceful fallbacks to prevent corruption
 - June 19, 2025. PRODUCTION FIX: Cleaned corrupted database sessions with invalid video titles ("22", "1.8K")

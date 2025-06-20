@@ -61,15 +61,16 @@ def quiz_route():
                 flash('Invalid YouTube URL or video not accessible', 'error')
                 return redirect(url_for('index'))
             
-            # Create new session
+            # Always create a completely new session - no reuse or overlap
             content_session = ContentSession()
             content_session.youtube_url = youtube_url
-            content_session.video_title = video_info.get('title', 'Unknown')
+            content_session.video_title = video_info.get('title', f'YouTube Video {processor._extract_video_id(youtube_url)}')
             content_session.processing_mode = processing_mode
             content_session.difficulty_level = difficulty_level
             
             db.session.add(content_session)
             db.session.commit()
+            logging.info(f"Created fresh quiz session {content_session.id} for {youtube_url}")
             
             # Generate quiz questions immediately
             try:
@@ -148,15 +149,16 @@ def learning_route():
                 flash('Invalid YouTube URL or video not accessible', 'error')
                 return redirect(url_for('index'))
             
-            # Create new session
+            # Always create a completely new session - no reuse or overlap
             content_session = ContentSession()
             content_session.youtube_url = youtube_url
-            content_session.video_title = video_info.get('title', 'Unknown')
+            content_session.video_title = video_info.get('title', f'YouTube Video {processor._extract_video_id(youtube_url)}')
             content_session.processing_mode = processing_mode
             content_session.difficulty_level = difficulty_level
             
             db.session.add(content_session)
             db.session.commit()
+            logging.info(f"Created fresh learning session {content_session.id} for {youtube_url}")
             
             # Generate learning content immediately
             try:
