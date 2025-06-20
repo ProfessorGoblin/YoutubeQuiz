@@ -68,6 +68,10 @@ class LearningGenerator:
             # Strategy 3: Generate sample learning content as last resort
             logging.info("Using sample learning content as final fallback")
             return self._generate_sample_learning_content(video_info)
+            
+        except Exception as e:
+            logging.error(f"Error in learning content generation: {str(e)}")
+            return self._generate_sample_learning_content(video_info or {})
 
     def _generate_sample_learning_content(self, video_info: Dict) -> Dict:
         """Generate sample learning content when all other methods fail"""

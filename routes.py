@@ -83,47 +83,47 @@ def index():
     """Main page with YouTube URL input and options"""
     return render_template('index.html')
 
-@app.route('/quiz/', methods=['GET', 'POST'])
+@app.route('/quiz/', methods=['POST'])
 def quiz():
-    """Handle quiz creation and display"""
-    if request.method == 'POST':
-        # Process form submission
-        try:
-            youtube_url = request.form.get('youtube_url')
-            difficulty_level = request.form.get('difficulty_level', 'Medium')
-        
-            if not youtube_url:
-                flash('Please provide a YouTube URL', 'error')
-                return redirect(url_for('index'))
-            
-            # Create new session
-            processor = YouTubeProcessor()
-            video_info = processor.get_video_info(youtube_url)
-            
-            if not video_info:
-                flash('Could not retrieve video information', 'error')
-                return redirect(url_for('index'))
-            
-            # Create ContentSession
-            new_session = ContentSession(
-                youtube_url=youtube_url,
-                video_title=video_info.get('title', 'Unknown Video'),
-                processing_mode='unified',
-                difficulty_level=difficulty_level
-            )
-            db.session.add(new_session)
-            db.session.commit()
-            
-            # Redirect to quiz display with session ID
-            return redirect(url_for('quiz_display', session_id=new_session.id))
-            
-        except Exception as e:
-            logging.error(f"Error creating quiz: {str(e)}")
-            flash('An error occurred. Please try again.', 'error')
-            return redirect(url_for('index'))
+    """Handle quiz creation"""
+    try:
+        youtube_url = request.form.get('youtube_url')
+        difficulty_level = request.form.get('difficulty_level', 'Medium')
     
-    # GET request - redirect to home  
-    return redirect(url_for('index'))
+        if not youtube_url:
+            flash('Please provide a YouTube URL', 'error')
+            return redirect(url_for('index'))
+        
+        # Import here to avoid circular imports
+        from youtube_processor import YouTubeProcessor
+        
+        # Create new session
+        processor = YouTubeProcessor()
+        video_info = processor.get_video_info(youtube_url)
+        
+        if not video_info:
+            flash('Could not retrieve video information', 'error')
+            return redirect(url_for('index'))
+        
+        # Create ContentSession
+        new_session = ContentSession()
+        new_session.youtube_url = youtube_url
+        new_session.video_title = video_info.get('title', 'Unknown Video')
+        new_session.processing_mode = 'unified'
+        new_session.difficulty_level = difficulty_level
+        new_session.quiz_generated = False
+        new_session.learning_generated = False
+        
+        db.session.add(new_session)
+        db.session.commit()
+        
+        # Redirect to quiz display with session ID
+        return redirect(url_for('quiz_display', session_id=new_session.id))
+        
+    except Exception as e:
+        logging.error(f"Error creating quiz: {str(e)}")
+        flash('An error occurred. Please try again.', 'error')
+        return redirect(url_for('index'))
 
 @app.route('/quiz/<int:session_id>')
 def quiz_display(session_id):
