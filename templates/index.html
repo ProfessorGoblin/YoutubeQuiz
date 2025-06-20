@@ -290,6 +290,13 @@ function submitForm(mode) {
     const statusText = document.getElementById('statusText');
     statusText.textContent = 'Processing the video. Just a little bit more…';
     
+    // Grey out difficulty section during processing
+    const difficultySection = document.getElementById('difficultySection');
+    if (difficultySection) {
+        difficultySection.style.opacity = '0.5';
+        difficultySection.style.pointerEvents = 'none';
+    }
+    
     // Add processing state to selected button
     const quizBtn = document.getElementById('quizBtn');
     const learnBtn = document.getElementById('learnBtn');
