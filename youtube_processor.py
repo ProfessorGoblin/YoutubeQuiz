@@ -75,8 +75,24 @@ class YouTubeProcessor:
             return None
     
     def get_transcript(self, youtube_url: str) -> Optional[str]:
-        """Extract transcript from YouTube video using RapidAPI"""
+        """Extract transcript from YouTube video using RapidAPI with demo video caching"""
         try:
+            # Check if this is the demo video and use cache if available
+            from demo_video_cache import DemoVideoCache
+            demo_cache = DemoVideoCache()
+            
+            if demo_cache.is_demo_video(youtube_url):
+                logging.info("DEMO VIDEO: Checking cache for demo video")
+                cached_transcript = demo_cache.get_cached_transcript()
+                if cached_transcript:
+                    logging.info(f"DEMO CACHE HIT: Using cached transcript ({len(cached_transcript)} chars)")
+                    self.last_transcript_chars = len(cached_transcript)
+                    self.last_transcript_duration = None
+                    self.last_video_duration = None
+                    return cached_transcript
+                else:
+                    logging.info("DEMO CACHE MISS: Fetching transcript for demo video")
+            
             # Use RapidAPI transcript method
             from rapidapi_transcript import RapidAPITranscript
             
@@ -86,6 +102,11 @@ class YouTubeProcessor:
             
             if transcript:
                 logging.info(f"RAPIDAPI SUCCESS: Got transcript with {len(transcript)} characters")
+                
+                # Cache transcript if this is the demo video
+                if demo_cache.is_demo_video(youtube_url):
+                    demo_cache.cache_transcript(transcript)
+                    logging.info("DEMO VIDEO: Transcript cached for future use")
                 
                 # Store coverage info for compatibility
                 self.last_transcript_chars = len(transcript)

@@ -31,9 +31,9 @@
                 <div class="url-input-section mb-4">
                     <div class="d-flex justify-content-between align-items-center mb-3">
                         <h3 class="section-title mb-0">YouTube Video URL</h3>
-                        <button type="button" class="btn btn-outline-primary btn-sm" onclick="chooseRandomVideo()" style="font-size: 12px; padding: 6px 12px;">
-                            <i class="fas fa-random me-1"></i>
-                            Choose random
+                        <button type="button" class="btn btn-demo-video btn-sm" onclick="chooseDemoVideo()" style="font-size: 12px; padding: 8px 16px; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; border: none; border-radius: 20px; box-shadow: 0 4px 15px rgba(102, 126, 234, 0.3); transition: all 0.3s ease; font-weight: 600;" onmouseover="this.style.transform='translateY(-2px)'; this.style.boxShadow='0 6px 20px rgba(102, 126, 234, 0.4)'" onmouseout="this.style.transform='translateY(0)'; this.style.boxShadow='0 4px 15px rgba(102, 126, 234, 0.3)'">
+                            <i class="fas fa-play me-1"></i>
+                            Demo video
                         </button>
                     </div>
                     <div class="input-group input-group-lg">
@@ -206,13 +206,13 @@ function showToast(message) {
     }, 3000);
 }
 
-function chooseRandomVideo() {
+function chooseDemoVideo() {
     const urlInput = document.getElementById('youtubeUrlInput');
-    urlInput.value = 'https://www.youtube.com/watch?v=EDb37y_MhRw';
+    urlInput.value = 'https://www.youtube.com/watch?v=LP5OCa20Zpg';
     
     // Add a subtle animation to highlight the populated field
     urlInput.style.transition = 'border-color 0.3s ease';
-    urlInput.style.borderColor = '#28a745';
+    urlInput.style.borderColor = '#667eea';
     setTimeout(() => {
         urlInput.style.borderColor = '';
     }, 1500);
