@@ -63,7 +63,8 @@ The application follows a traditional MVC (Model-View-Controller) architecture p
 - **Google Gemini API**: Primary AI service for quiz generation using gemini-2.0-flash model
 
 ### YouTube Integration
-- **youtube-transcript-api**: Extract video transcripts
+- **youtube-transcript-api**: Extract video transcripts with proxy support for production environments
+- **WebshareProxyConfig**: Production proxy configuration for reliable transcript fetching
 - **URL Processing**: Custom video ID extraction from various YouTube URL formats
 
 ### Infrastructure
@@ -88,6 +89,9 @@ The application is configured for cloud deployment with:
 
 ```
 Changelog:
+- June 20, 2025. Enhanced home page CTA buttons with greenish Quiz and bluish Learn gradients, improved visual feedback for selection and processing states
+- June 20, 2025. Added web proxy layer for YouTube transcript fetching in production using WebshareProxyConfig with environment-based configuration
+- June 20, 2025. Fixed learning content text overlap issue with comprehensive CSS positioning and layout improvements
 - June 19, 2025. REVERTED: URL hash system implementation that broke existing functionality
 - June 19, 2025. Restored original /quiz/ route structure without breaking changes
 - June 19, 2025. Added comprehensive error handling with catch-all route to redirect invalid URLs to home page
