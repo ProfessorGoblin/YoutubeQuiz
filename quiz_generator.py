@@ -464,30 +464,23 @@ class QuizGenerator:
         # Log the raw response for debugging
         logging.debug(f"Raw response preview: {text[:500]}...")
         
-        # Direct extraction from markdown code blocks
-        if '```json' in text:
-            lines = text.split('\n')
-            json_lines = []
-            in_json_block = False
-            
-            for line in lines:
-                if line.strip() == '```json':
-                    in_json_block = True
-                    continue
-                elif line.strip() == '```' and in_json_block:
-                    break
-                elif in_json_block:
-                    json_lines.append(line)
-            
-            if json_lines:
-                candidate = '\n'.join(json_lines).strip()
+        # Simple regex extraction - most reliable for this case
+        patterns = [
+            r'```json\s*(\{.*?\})\s*```',
+            r'```\s*(\{.*?\})\s*```', 
+            r'(\{[^`]+?"questions"[^`]+?\})'
+        ]
+        
+        for pattern in patterns:
+            match = re.search(pattern, text, re.DOTALL)
+            if match:
+                candidate = match.group(1).strip()
                 try:
                     json.loads(candidate)
-                    logging.info("JSON extracted from markdown code block")
+                    logging.info(f"JSON extracted using regex pattern")
                     return candidate
-                except json.JSONDecodeError as e:
-                    logging.debug(f"JSON decode failed: {e}")
-                    pass
+                except json.JSONDecodeError:
+                    continue
         
         # Fallback to balanced brace extraction
         balanced_result = self._extract_balanced_json(text)
@@ -547,6 +540,42 @@ class QuizGenerator:
         logging.error("Could not extract valid JSON from response")
         logging.error(f"Response text sample: {text[:1000]}...")
         return None
+    
+    def _clean_json_string(self, json_str: str) -> str:
+        """Clean common JSON string issues"""
+        # Remove extra whitespace and normalize quotes
+        json_str = json_str.strip()
+        # Fix common quote issues
+        json_str = json_str.replace('"', '"').replace('"', '"')
+        json_str = json_str.replace(''', "'").replace(''', "'")
+        return json_str
+    
+    def _fix_truncated_json(self, json_str: str) -> str:
+        """Try to fix truncated JSON by closing open structures"""
+        try:
+            # Count open structures
+            open_braces = json_str.count('{') - json_str.count('}')
+            open_brackets = json_str.count('[') - json_str.count(']')
+            
+            # Check if there's an unterminated string
+            quote_count = json_str.count('"')
+            if quote_count % 2 == 1:
+                # Find the last quote and terminate the string
+                last_quote = json_str.rfind('"')
+                if last_quote != -1 and last_quote < len(json_str) - 1:
+                    # Add closing quote if string seems unterminated
+                    json_str = json_str[:last_quote+1] + '"' + json_str[last_quote+1:]
+            
+            # Add missing closing structures
+            fixed = json_str
+            for _ in range(open_brackets):
+                fixed += ']'
+            for _ in range(open_braces):
+                fixed += '}'
+                
+            return fixed
+        except:
+            return None
     
     def _extract_balanced_json(self, text: str):
         """Extract JSON by finding balanced braces"""
