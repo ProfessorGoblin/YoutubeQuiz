@@ -140,8 +140,9 @@ class YouTubeProcessor:
                     raise Exception("API limit hit. Please try after 10 minutes")
                 
                 # Try with proxy if available and direct access failed
-                proxy_username = os.environ.get("WEBSHARE_PROXY_USERNAME")
-                proxy_password = os.environ.get("WEBSHARE_PROXY_PASSWORD")
+                # TODO: Replace these with your actual Webshare proxy credentials
+                proxy_username = "YOUR_WEBSHARE_USERNAME"  # Replace with your username
+                proxy_password = "YOUR_WEBSHARE_PASSWORD"  # Replace with your password
                 
                 if proxy_username and proxy_password:
                     try:
