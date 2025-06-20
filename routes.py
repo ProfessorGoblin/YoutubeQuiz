@@ -192,12 +192,8 @@ def quiz_display(session_id):
                     if need_learning:
                         learning_gen = get_learning_generator()
                         result = learning_gen.generate_learning_content(content_session.youtube_url)
-                        # Validate content matches the video
+                        # Basic validation that content was generated
                         if result:
-                            video_url_match = result.get('video_info', {}).get('url') == content_session.youtube_url
-                            if not video_url_match:
-                                logging.error(f"Learning content URL mismatch: expected {content_session.youtube_url}, got {result.get('video_info', {}).get('url')}")
-                                return None
                             
                             # Additional validation: check if content seems related to a completely different topic
                             content_text = result.get('content', '').lower()
