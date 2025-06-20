@@ -174,25 +174,31 @@ class QuizGenerator:
     def generate_enhanced_direct(self, youtube_url: str,
                                  difficulty: str) -> Optional[List[Dict]]:
         """
-        Generate quiz using YouTube transcript API with proxy configuration (fixed for production).
+        Generate quiz with production-aware fallback system.
         """
+        # Check environment
+        import os
+        is_production = bool(os.environ.get('REPL_SLUG')) or bool(os.environ.get('REPLIT_CLUSTER'))
+        
+        if not is_production:
+            # In development, try transcript first
+            try:
+                from youtube_processor import YouTubeProcessor
+                processor = YouTubeProcessor()
+                transcript = processor.get_transcript(youtube_url)
+                
+                if transcript:
+                    logging.info("Using transcript-based generation in development")
+                    return self.generate_from_transcript(transcript, difficulty, youtube_url)
+            except Exception as e:
+                logging.info(f"Transcript failed in development: {e}")
+        
+        # In production or when transcript fails, use direct video analysis
+        logging.info(f"Using direct video analysis for {youtube_url}")
         try:
-            # Use YouTube transcript API with proxy - now works in production
-            from youtube_processor import YouTubeProcessor
-            processor = YouTubeProcessor()
-            transcript = processor.get_transcript(youtube_url)
-            
-            if not transcript:
-                logging.error(f"Could not get transcript even with proxy for {youtube_url}")
-                return None
-            
-            # Generate quiz from the transcript
-            logging.info(f"Generating quiz from proxied transcript for {youtube_url}")
-            return self.generate_from_transcript(transcript, difficulty, youtube_url)
-            
+            return self.generate_from_video_direct(youtube_url, difficulty)
         except Exception as e:
-            error_message = str(e)
-            logging.error(f"Error in generate_enhanced_direct with proxy: {error_message}")
+            logging.error(f"Direct video analysis failed: {e}")
             return None
 
     def _generate_sample_quiz(self, difficulty: str) -> List[Dict]:

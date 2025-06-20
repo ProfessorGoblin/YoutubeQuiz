@@ -89,16 +89,18 @@ class YouTubeProcessor:
             video_info = self.get_video_info(youtube_url)
             video_duration = video_info.get('duration', 'Unknown') if video_info else 'Unknown'
             
-            # Use proxy configuration to bypass YouTube's cloud IP blocking
+            # Check if we're in production environment with cloud IP blocking
             import os
-            proxy_config = WebshareProxyConfig(
-                proxy_username=os.environ.get("WEBSHARE_PROXY_USERNAME"),
-                proxy_password=os.environ.get("WEBSHARE_PROXY_PASSWORD")
-            )
+            is_production = bool(os.environ.get('REPL_SLUG')) or bool(os.environ.get('REPLIT_CLUSTER'))
             
-            # Try to get transcript using youtube-transcript-api with proxy
+            if is_production:
+                logging.info("Production environment detected - YouTube transcript API blocked by cloud IP")
+                logging.info("Returning None to trigger direct video analysis fallback")
+                return None
+            
+            # Try to get transcript using youtube-transcript-api (development only)
             try:
-                transcript_list = YouTubeTranscriptApi.get_transcript(video_id, proxies=proxy_config)
+                transcript_list = YouTubeTranscriptApi.get_transcript(video_id)
                 
                 # Calculate transcript coverage
                 if transcript_list:
@@ -143,9 +145,9 @@ class YouTubeProcessor:
                 if "too many requests" in error_message.lower() or "rate limit" in error_message.lower() or "quota" in error_message.lower():
                     raise Exception("API limit hit. Please try after 10 minutes")
                 
-                # Try to get auto-generated captions in different languages using proxy
+                # Try to get auto-generated captions in different languages
                 try:
-                    transcript_list = YouTubeTranscriptApi.list_transcripts(video_id, proxies=proxy_config)
+                    transcript_list = YouTubeTranscriptApi.list_transcripts(video_id)
                     
                     # Try to find English transcript first
                     for transcript in transcript_list:
