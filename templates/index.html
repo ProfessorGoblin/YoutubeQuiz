@@ -354,12 +354,6 @@ function submitForm(mode) {
         difficultyInput.name = 'difficulty_level';
         difficultyInput.value = selectedDifficulty.value;
         submitForm.appendChild(difficultyInput);
-        
-        const modeInput = document.createElement('input');
-        modeInput.type = 'hidden';
-        modeInput.name = 'processing_mode';
-        modeInput.value = processingMode;
-        submitForm.appendChild(modeInput);
     }
     
     // Show loading state
