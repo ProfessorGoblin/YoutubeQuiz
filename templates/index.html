@@ -294,8 +294,8 @@ function resetSelection() {
 
 function submitForm(mode) {
     const form = document.getElementById('contentForm');
-    const youtubeUrl = form.youtube_url.value;
-    const processingMode = form.processing_mode.value;
+    const youtubeUrlInput = document.getElementById('youtubeUrlInput');
+    const youtubeUrl = youtubeUrlInput ? youtubeUrlInput.value.trim() : '';
     
     if (!youtubeUrl) {
         showToast('Please enter the YouTube URL');
