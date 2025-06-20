@@ -76,18 +76,38 @@ with app.app_context():
     import models
     db.create_all()
     
-    # Migration: Add quiz_cache_json column if it doesn't exist
+    # Migration: Add columns if they don't exist
     try:
         from sqlalchemy import text
         with db.engine.connect() as conn:
-            # Check if column exists
-            result = conn.execute(text("PRAGMA table_info(content_session)"))
-            columns = [row[1] for row in result.fetchall()]
+            # Check ContentSession columns
+            try:
+                result = conn.execute(text("PRAGMA table_info(content_session)"))
+                content_columns = [row[1] for row in result.fetchall()]
+                
+                if 'quiz_cache_json' not in content_columns:
+                    conn.execute(text("ALTER TABLE content_session ADD COLUMN quiz_cache_json TEXT"))
+                    conn.commit()
+                    print("Added quiz_cache_json column to content_session table")
+            except:
+                pass  # Table might not exist in PostgreSQL
             
-            if 'quiz_cache_json' not in columns:
-                conn.execute(text("ALTER TABLE content_session ADD COLUMN quiz_cache_json TEXT"))
-                conn.commit()
-                print("Added quiz_cache_json column to content_session table")
+            # Add learning content columns to QuizSession
+            try:
+                # Try PostgreSQL first
+                conn.execute(text("ALTER TABLE quiz_session ADD COLUMN learning_content_json TEXT"))
+                print("Added learning_content_json column to quiz_session table")
+            except:
+                pass  # Column might already exist
+                
+            try:
+                conn.execute(text("ALTER TABLE quiz_session ADD COLUMN learning_generated BOOLEAN DEFAULT FALSE"))
+                print("Added learning_generated column to quiz_session table")
+            except:
+                pass  # Column might already exist
+                
+            conn.commit()
+                    
     except Exception as e:
         print(f"Migration error (likely already applied): {e}")
 
