@@ -20,7 +20,18 @@ class YouTubeProcessor:
             )
             logging.info("Initialized YouTube processor with proxy configuration for production")
         else:
-            logging.info("Initialized YouTube processor without proxy (development mode)")
+            # Use proxy credentials directly for testing if available
+            proxy_username = os.environ.get('WEBSHARE_PROXY_USERNAME', 'wqjjlzit')
+            proxy_password = os.environ.get('WEBSHARE_PROXY_PASSWORD', '3181l6mw8z9o')
+            
+            if proxy_username and proxy_password and proxy_username != 'not set':
+                self.proxy_config = WebshareProxyConfig(
+                    proxy_username=proxy_username,
+                    proxy_password=proxy_password
+                )
+                logging.info("Initialized YouTube processor with proxy configuration for testing")
+            else:
+                logging.info("Initialized YouTube processor without proxy (development mode)")
     
     def get_video_info(self, youtube_url: str) -> Optional[Dict]:
         """Extract basic video information from YouTube URL"""

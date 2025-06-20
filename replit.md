@@ -89,6 +89,8 @@ The application is configured for cloud deployment with:
 
 ```
 Changelog:
+- June 20, 2025. WEB PROXY VERIFIED: Confirmed proxy working with credentials wqjjlzit/3181l6mw8z9o for reliable transcript fetching
+- June 20, 2025. QUIZ EXPLANATIONS FIXED: Added JavaScript to display explanations when answers are selected with proper styling
 - June 20, 2025. QUIZ DISPLAY FIXED: Resolved memory crashes and empty quiz display issues with smart caching approach
   * Fixed memory overflow crashes (SIGKILL errors) caused by multiple simultaneous AI generation requests
   * Implemented smart caching that generates questions once per difficulty and reuses them to prevent crashes
