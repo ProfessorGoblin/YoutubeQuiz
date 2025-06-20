@@ -73,29 +73,53 @@ The application follows a traditional MVC (Model-View-Controller) architecture p
 
 ## Deployment Strategy
 
-The application is configured for cloud deployment with enhanced stability fixes:
+The application is configured for cloud deployment with comprehensive anti-stack-smashing fixes:
 
-- **WSGI Server**: Gunicorn with bind configuration for 0.0.0.0:5000
+- **WSGI Server**: Gunicorn with optimized configuration (single worker, extended timeout)
 - **Autoscale Target**: Configured for automatic scaling based on demand
-- **Build System**: Modified to use pip instead of uv for stable package installation
-- **Memory Protection**: Environment variables configured to prevent stack smashing during build
-- **Package Management**: Explicit dependency definitions with version pinning in pyproject.toml
-- **Environment Variables**: 
-  - `GEMINI_API_KEY`: Required for AI functionality
-  - `DATABASE_URL`: Optional PostgreSQL connection string
-  - `SESSION_SECRET`: Flask session security
-  - `UV_NO_CACHE=1`: Disables package caching to prevent memory issues
+- **Build System**: Completely eliminates uv package manager, uses pip exclusively
+- **Memory Protection**: Enhanced environment variables to prevent stack smashing and memory overflow
+- **Package Management**: Direct pip installation with stability flags and version pinning
+- **Anti-UV Configuration**: 
+  - `UV_NO_CACHE=1`: Disables uv caching completely
+  - `UV_DISABLE=1`: Completely disables uv package manager
+  - `UV_SYSTEM_PYTHON=1`: Forces system Python usage
+  - `UV_NO_SYNC=1`: Prevents uv synchronization
+  - `UV_FROZEN=1`: Freezes uv state
+- **Pip-Only Installation**:
   - `PIP_NO_CACHE_DIR=1`: Prevents pip cache build issues
-  - `PYTHONDONTWRITEBYTECODE=1`: Reduces build complexity
-  - `UV_SYSTEM_PYTHON=1`: Uses system Python instead of virtual environment
+  - `PIP_USE_PEP517=false`: Disables PEP 517 for stability
+  - `PIP_NO_BUILD_ISOLATION=true`: Uses system packages
+  - `PIP_PREFER_BINARY=1`: Prefers binary packages over source
+- **Memory Optimization**:
+  - `MALLOC_TRIM_THRESHOLD_=100000`: Memory trimming threshold
+  - `MALLOC_MMAP_THRESHOLD_=131072`: Memory mapping threshold
+  - `MALLOC_MMAP_MAX_=65536`: Maximum memory mapping
+  - `MALLOC_TOP_PAD_=131072`: Memory padding configuration
+- **Stack Protection**:
+  - `CFLAGS="-O2 -fstack-protector-strong"`: Compiler stack protection
+  - `CXXFLAGS="-O2 -fstack-protector-strong"`: C++ stack protection
+- **Build Files**: 
+  - `build.sh`: Enhanced build script with comprehensive uv elimination
+  - `deployment-config.sh`: Environment configuration script
+  - `Dockerfile`: Container build with pip-only installation
+  - `Procfile`: Production server configuration
+  - `runtime.txt`: Python version specification
 - **Port Configuration**: Internal port 5000 mapped to external port 80
-- **Health Checks**: Gunicorn configured with port waiting and reload capabilities
-- **Build Scripts**: Custom build.sh and deployment configuration files
+- **Health Checks**: Gunicorn configured with extended timeout and preload
 
 ## Changelog
 
 ```
 Changelog:
+- June 20, 2025. CRITICAL FIX: Implemented comprehensive anti-stack-smashing deployment system with complete uv elimination
+- June 20, 2025. ENHANCED BUILD: Created deployment-config.sh with 15+ environment variables to prevent memory overflow during package installation
+- June 20, 2025. UV ELIMINATION: Added UV_DISABLE=1, UV_NO_SYNC=1, UV_FROZEN=1 flags to completely disable uv package manager
+- June 20, 2025. STACK PROTECTION: Implemented compiler flags (CFLAGS, CXXFLAGS) with -fstack-protector-strong for memory safety
+- June 20, 2025. MEMORY OPTIMIZATION: Enhanced malloc configuration with MALLOC_TRIM_THRESHOLD_, MALLOC_MMAP_THRESHOLD_, MALLOC_MMAP_MAX_
+- June 20, 2025. BUILD SYSTEM: Upgraded build.sh with pip-only installation, dependency cleanup, and comprehensive error handling
+- June 20, 2025. CONTAINER SUPPORT: Added Dockerfile with optimized pip-only build process and memory protection
+- June 20, 2025. PRODUCTION CONFIG: Enhanced Procfile with single worker configuration and extended timeout for stability
 - June 20, 2025. DEPLOYMENT FIX: Applied comprehensive deployment stability fixes to prevent stack smashing during package installation
 - June 20, 2025. ENHANCEMENT: Added environment variables (UV_NO_CACHE, PIP_NO_CACHE_DIR, PYTHONDONTWRITEBYTECODE) to prevent memory issues during build
 - June 20, 2025. BUILD SYSTEM: Modified pyproject.toml with pinned dependency versions and simplified build configuration

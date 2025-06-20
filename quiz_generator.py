@@ -1,8 +1,46 @@
 import os
-import google.generativeai as genai
 import json
 import logging
 from typing import List, Dict, Optional
+
+# Setup library environment before importing Google Generative AI
+def setup_library_environment():
+    """Set up the environment for Google Generative AI to work properly"""
+    import ctypes
+    try:
+        # Set library paths
+        lib_paths = [
+            '/usr/lib/x86_64-linux-gnu',
+            '/lib/x86_64-linux-gnu',
+            '/usr/lib',
+            '/lib'
+        ]
+        
+        current_path = os.environ.get('LD_LIBRARY_PATH', '')
+        new_path = ':'.join(lib_paths + [current_path] if current_path else lib_paths)
+        os.environ['LD_LIBRARY_PATH'] = new_path
+        
+        # Try to preload the standard C++ library
+        try:
+            ctypes.CDLL('/usr/lib/x86_64-linux-gnu/libstdc++.so.6', mode=ctypes.RTLD_GLOBAL)
+        except OSError:
+            pass
+            
+        return True
+    except Exception as e:
+        logging.error(f"Failed to setup library environment: {e}")
+        return False
+
+# Setup environment first, then import
+setup_library_environment()
+
+try:
+    import google.generativeai as genai
+except ImportError as e:
+    logging.error(f"Failed to import Google Generative AI: {e}")
+    # Use fallback service
+    from ai_service_fallback import AIServiceFallback
+    genai = None
 
 
 class QuizGenerator:
@@ -12,8 +50,16 @@ class QuizGenerator:
         api_key = os.getenv("GEMINI_API_KEY")
         if not api_key:
             raise ValueError("GEMINI_API_KEY environment variable not set.")
-        genai.configure(api_key=api_key)
-        self.model = genai.GenerativeModel('gemini-1.5-flash')
+        
+        if genai is None:
+            # Use fallback service
+            self.fallback_service = AIServiceFallback()
+            self.model = None
+            logging.warning("Using fallback AI service for quiz generation")
+        else:
+            genai.configure(api_key=api_key)
+            self.model = genai.GenerativeModel('gemini-1.5-flash')
+            self.fallback_service = None
 
     def generate_from_video_direct(self, youtube_url: str,
                                    difficulty: str) -> Optional[List[Dict]]:
