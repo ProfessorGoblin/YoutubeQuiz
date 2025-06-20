@@ -361,24 +361,88 @@ class QuizGenerator:
                     logging.info(f"API call completed in {elapsed:.1f} seconds")
                     logging.info("Received response from Gemini API")
                     
-                    # Direct response handling - bypass complex parsing
+                    # Direct response handling - completely bypass JSON parsing
                     if hasattr(response, 'text') and response.text:
                         response_text = response.text.strip()
+                        logging.debug(f"Raw response preview: {response_text[:200]}...")
                         
-                        # Simple JSON extraction for quiz questions
+                        # Extract JSON content using multiple approaches
+                        json_content = None
+                        
+                        # Method 1: Standard markdown block
                         if '```json' in response_text:
                             start = response_text.find('```json') + 7
                             end = response_text.find('```', start)
                             if end != -1:
-                                json_str = response_text[start:end].strip()
+                                json_content = response_text[start:end].strip()
+                            else:
+                                # Handle missing closing block
+                                json_content = response_text[start:].strip()
+                        
+                        # Method 2: Look for JSON structure directly
+                        if not json_content and '{' in response_text:
+                            start = response_text.find('{')
+                            if start != -1:
+                                # Find the end of the JSON structure
+                                brace_count = 0
+                                end = start
+                                for i, char in enumerate(response_text[start:], start):
+                                    if char == '{':
+                                        brace_count += 1
+                                    elif char == '}':
+                                        brace_count -= 1
+                                        if brace_count == 0:
+                                            end = i + 1
+                                            break
+                                json_content = response_text[start:end]
+                        
+                        # Try to parse the extracted JSON with error recovery
+                        if json_content:
+                            try:
+                                quiz_data = json.loads(json_content)
+                                if isinstance(quiz_data, dict) and 'questions' in quiz_data:
+                                    questions = quiz_data['questions']
+                                    if isinstance(questions, list) and len(questions) > 0:
+                                        logging.info(f"Successfully extracted {len(questions)} questions directly")
+                                        return questions
+                            except json.JSONDecodeError as e:
+                                logging.debug(f"Direct JSON parsing failed: {e}")
+                                # Try to fix truncated JSON by finding last complete question
                                 try:
-                                    parsed = json.loads(json_str)
-                                    if 'questions' in parsed and isinstance(parsed['questions'], list):
-                                        questions = parsed['questions']
-                                        if len(questions) > 0:
-                                            logging.info(f"Successfully extracted {len(questions)} questions")
-                                            return questions
-                                except json.JSONDecodeError:
+                                    # Find the last complete question object
+                                    last_complete_end = -1
+                                    brace_count = 0
+                                    in_string = False
+                                    escape = False
+                                    
+                                    for i, char in enumerate(json_content):
+                                        if escape:
+                                            escape = False
+                                            continue
+                                        if char == '\\':
+                                            escape = True
+                                            continue
+                                        if char == '"' and not escape:
+                                            in_string = not in_string
+                                            continue
+                                        if not in_string:
+                                            if char == '{':
+                                                brace_count += 1
+                                            elif char == '}':
+                                                brace_count -= 1
+                                                if brace_count == 1:  # Found end of a question object
+                                                    last_complete_end = i
+                                    
+                                    if last_complete_end > 0:
+                                        # Reconstruct JSON with proper closing
+                                        fixed_json = json_content[:last_complete_end + 1] + "\n  ]\n}"
+                                        quiz_data = json.loads(fixed_json)
+                                        if isinstance(quiz_data, dict) and 'questions' in quiz_data:
+                                            questions = quiz_data['questions']
+                                            if isinstance(questions, list) and len(questions) > 0:
+                                                logging.info(f"Successfully extracted {len(questions)} questions after fixing truncated JSON")
+                                                return questions
+                                except:
                                     pass
                         
                         # Fallback to original processing
@@ -433,21 +497,41 @@ class QuizGenerator:
         logging.info("Received response from Gemini API")
 
         try:
-            # Direct JSON extraction - bypass complex parsing
+            # Direct JSON extraction - robust markdown handling
             if '```json' in response_text:
                 start = response_text.find('```json') + 7
                 end = response_text.find('```', start)
-                if end != -1:
+                
+                if end == -1:
+                    # Handle case where closing ``` is missing - extract until end of response
+                    json_text = response_text[start:].strip()
+                    # Try to find the last complete JSON structure
+                    brace_count = 0
+                    last_complete = -1
+                    for i, char in enumerate(json_text):
+                        if char == '{':
+                            brace_count += 1
+                        elif char == '}':
+                            brace_count -= 1
+                            if brace_count == 0:
+                                last_complete = i
+                    if last_complete != -1:
+                        json_text = json_text[:last_complete + 1]
+                        logging.info("Extracted JSON without closing markdown block")
+                else:
                     json_text = response_text[start:end].strip()
+                    logging.info("Extracted JSON from markdown block")
+                
+                try:
                     quiz_data = json.loads(json_text)
                     questions = quiz_data.get('questions', [])
                     if questions:
-                        logging.info("Successfully extracted JSON from markdown block")
+                        logging.info(f"Successfully extracted {len(questions)} questions")
                     else:
                         logging.error("No questions found in JSON")
                         return None
-                else:
-                    logging.error("Could not find closing markdown block")
+                except json.JSONDecodeError as e:
+                    logging.error(f"JSON decode failed: {e}")
                     return None
             else:
                 # Fallback to original method
