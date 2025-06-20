@@ -300,8 +300,8 @@ function submitForm(mode) {
     console.log('Submit form called with mode:', mode);
     console.log('YouTube URL found:', youtubeUrl);
     
-    if (!youtubeUrl || youtubeUrl === 'https://www.youtube.com/watch?v=...') {
-        showToast('Please enter the YouTube URL');
+    if (!youtubeUrl || youtubeUrl.trim() === '' || youtubeUrl === 'https://www.youtube.com/watch?v=...') {
+        showToast('Please provide a YouTube URL');
         return;
     }
     

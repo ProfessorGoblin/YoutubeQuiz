@@ -588,13 +588,13 @@ class QuizGenerator:
         
         questions = []
         
-        # Enhanced pattern to match the actual Gemini markdown format
-        # Matches: 1. **Question:** ... **Answer & Explanation:** ...
-        question_pattern = r'(\d+)\.\s*\*\*Question:\*\*\s*(.*?)\s*\*\*Answer\s*&?\s*Explanation:\*\*\s*(.*?)(?=\d+\.\s*\*\*Question:\*\*|\Z)'
+        # Enhanced pattern to match multiple Gemini markdown formats
+        # Matches: 1. **Question:** ... **Answer & Explanation:** ... OR **Answer:** ...
+        question_pattern = r'(\d+)\.\s*\*\*Question:\*\*\s*(.*?)\s*\*\*Answer(?:\s*&?\s*Explanation)?:\*\*\s*(.*?)(?=\d+\.\s*\*\*Question:\*\*|\Z)'
         matches = re.findall(question_pattern, text, re.DOTALL | re.IGNORECASE)
         
         for i, (num, question_text, answer_explanation) in enumerate(matches):
-            if len(questions) >= 10:  # Allow up to 10 questions for hard mode
+            if len(questions) >= 12:  # Allow up to 12 questions for advanced mode
                 break
                 
             # Clean and extract question
