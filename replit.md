@@ -89,6 +89,9 @@ The application is configured for cloud deployment with:
 
 ```
 Changelog:
+- June 20, 2025. USER GUIDANCE ADDED: Added helpful video length recommendation for optimal performance
+  * Added "Currently works best with videos under 30 minutes" text below YouTube URL input
+  * Helps users choose appropriate video lengths for best AI processing results
 - June 20, 2025. LOADING SCREEN ENHANCED: Improved loading experience with content-specific messaging
   * Enhanced loading.html with dynamic icons for quiz (brain) and learning (graduation cap) modes
   * Added floating dots animation and glowing spinner effects for better visual feedback
