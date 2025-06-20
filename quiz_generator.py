@@ -464,23 +464,45 @@ class QuizGenerator:
         # Log the raw response for debugging
         logging.debug(f"Raw response preview: {text[:500]}...")
         
-        # Simple regex extraction - most reliable for this case
-        patterns = [
-            r'```json\s*(\{.*?\})\s*```',
-            r'```\s*(\{.*?\})\s*```', 
-            r'(\{[^`]+?"questions"[^`]+?\})'
-        ]
-        
-        for pattern in patterns:
-            match = re.search(pattern, text, re.DOTALL)
-            if match:
-                candidate = match.group(1).strip()
-                try:
-                    json.loads(candidate)
-                    logging.info(f"JSON extracted using regex pattern")
-                    return candidate
-                except json.JSONDecodeError:
-                    continue
+        # Direct string-based extraction - most reliable approach
+        try:
+            # Find start and end of JSON block
+            json_start = text.find('```json')
+            if json_start != -1:
+                content_start = json_start + 7  # Skip '```json'
+                json_end = text.find('```', content_start)
+                
+                if json_end != -1:
+                    json_content = text[content_start:json_end].strip()
+                    
+                    # Test if it's valid JSON with questions
+                    parsed = json.loads(json_content)
+                    if isinstance(parsed, dict) and 'questions' in parsed:
+                        logging.info("JSON successfully extracted from markdown block")
+                        return json_content
+            
+            # Fallback: Find first complete JSON object
+            first_brace = text.find('{')
+            if first_brace != -1:
+                # Simple approach: find the largest complete JSON structure
+                brace_count = 0
+                for i, char in enumerate(text[first_brace:], first_brace):
+                    if char == '{':
+                        brace_count += 1
+                    elif char == '}':
+                        brace_count -= 1
+                        if brace_count == 0:
+                            candidate = text[first_brace:i+1]
+                            try:
+                                parsed = json.loads(candidate)
+                                if isinstance(parsed, dict) and 'questions' in parsed:
+                                    logging.info("JSON extracted using simple brace matching")
+                                    return candidate
+                            except:
+                                continue
+                                
+        except Exception as e:
+            logging.debug(f"JSON extraction failed: {e}")
         
         # Fallback to balanced brace extraction
         balanced_result = self._extract_balanced_json(text)
