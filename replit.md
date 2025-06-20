@@ -11,7 +11,7 @@ The application follows a traditional MVC (Model-View-Controller) architecture p
 - **Frontend**: HTML templates with Bootstrap and custom CSS styling inspired by Khan Academy's design system
 - **Backend**: Flask application with SQLAlchemy ORM for database operations
 - **AI Integration**: Google Gemini 2.0 Flash model for quiz generation
-- **Data Storage**: PostgreSQL database with environment variable configuration
+- **Data Storage**: SQLite database (configurable to PostgreSQL via environment variables)
 - **Deployment**: Gunicorn WSGI server with autoscale deployment target
 
 ## Key Components
@@ -73,86 +73,21 @@ The application follows a traditional MVC (Model-View-Controller) architecture p
 
 ## Deployment Strategy
 
-The application is configured for cloud deployment with comprehensive anti-stack-smashing fixes:
+The application is configured for cloud deployment with:
 
-- **WSGI Server**: Gunicorn with optimized configuration (single worker, extended timeout)
+- **WSGI Server**: Gunicorn with bind configuration for 0.0.0.0:5000
 - **Autoscale Target**: Configured for automatic scaling based on demand
-- **Build System**: Completely eliminates uv package manager, uses pip exclusively
-- **Memory Protection**: Enhanced environment variables to prevent stack smashing and memory overflow
-- **Package Management**: Direct pip installation with stability flags and version pinning
-- **Anti-UV Configuration**: 
-  - `UV_NO_CACHE=1`: Disables uv caching completely
-  - `UV_DISABLE=1`: Completely disables uv package manager
-  - `UV_SYSTEM_PYTHON=1`: Forces system Python usage
-  - `UV_NO_SYNC=1`: Prevents uv synchronization
-  - `UV_FROZEN=1`: Freezes uv state
-- **Pip-Only Installation**:
-  - `PIP_NO_CACHE_DIR=1`: Prevents pip cache build issues
-  - `PIP_USE_PEP517=false`: Disables PEP 517 for stability
-  - `PIP_NO_BUILD_ISOLATION=true`: Uses system packages
-  - `PIP_PREFER_BINARY=1`: Prefers binary packages over source
-- **Memory Optimization**:
-  - `MALLOC_TRIM_THRESHOLD_=100000`: Memory trimming threshold
-  - `MALLOC_MMAP_THRESHOLD_=131072`: Memory mapping threshold
-  - `MALLOC_MMAP_MAX_=65536`: Maximum memory mapping
-  - `MALLOC_TOP_PAD_=131072`: Memory padding configuration
-- **Stack Protection**:
-  - `CFLAGS="-O2 -fstack-protector-strong"`: Compiler stack protection
-  - `CXXFLAGS="-O2 -fstack-protector-strong"`: C++ stack protection
-- **Build Files**: 
-  - `build.sh`: Enhanced build script with comprehensive uv elimination
-  - `deployment-config.sh`: Environment configuration script
-  - `Dockerfile`: Container build with pip-only installation
-  - `Procfile`: Production server configuration
-  - `runtime.txt`: Python version specification
+- **Environment Variables**: 
+  - `GEMINI_API_KEY`: Required for AI functionality
+  - `DATABASE_URL`: Optional PostgreSQL connection string
+  - `SESSION_SECRET`: Flask session security
 - **Port Configuration**: Internal port 5000 mapped to external port 80
-- **Health Checks**: Gunicorn configured with extended timeout and preload
+- **Health Checks**: Gunicorn configured with port waiting and reload capabilities
 
 ## Changelog
 
 ```
 Changelog:
-- June 20, 2025. CRITICAL FIX: Implemented comprehensive anti-stack-smashing deployment system with complete uv elimination
-- June 20, 2025. ENHANCED BUILD: Created deployment-config.sh with 15+ environment variables to prevent memory overflow during package installation
-- June 20, 2025. UV ELIMINATION: Added UV_DISABLE=1, UV_NO_SYNC=1, UV_FROZEN=1 flags to completely disable uv package manager
-- June 20, 2025. STACK PROTECTION: Implemented compiler flags (CFLAGS, CXXFLAGS) with -fstack-protector-strong for memory safety
-- June 20, 2025. MEMORY OPTIMIZATION: Enhanced malloc configuration with MALLOC_TRIM_THRESHOLD_, MALLOC_MMAP_THRESHOLD_, MALLOC_MMAP_MAX_
-- June 20, 2025. BUILD SYSTEM: Upgraded build.sh with pip-only installation, dependency cleanup, and comprehensive error handling
-- June 20, 2025. CONTAINER SUPPORT: Added Dockerfile with optimized pip-only build process and memory protection
-- June 20, 2025. PRODUCTION CONFIG: Enhanced Procfile with single worker configuration and extended timeout for stability
-- June 20, 2025. DEPLOYMENT FIX: Applied comprehensive deployment stability fixes to prevent stack smashing during package installation
-- June 20, 2025. ENHANCEMENT: Added environment variables (UV_NO_CACHE, PIP_NO_CACHE_DIR, PYTHONDONTWRITEBYTECODE) to prevent memory issues during build
-- June 20, 2025. BUILD SYSTEM: Modified pyproject.toml with pinned dependency versions and simplified build configuration
-- June 20, 2025. STABILITY: Created build.sh script using pip instead of uv for more stable package installation
-- June 20, 2025. CONFIGURATION: Added Procfile and runtime.txt for enhanced deployment compatibility
-- June 20, 2025. MEMORY PROTECTION: Configured main.py with memory optimization flags to prevent buffer overflow during startup
-- June 20, 2025. PRODUCTION: Implemented Webshare proxy configuration for YouTube API access in production
-- June 20, 2025. MAJOR REFACTOR: Simplified to only /quiz/ and /learning/ routes, removed all caching
-- June 20, 2025. ENHANCED: Every request now creates fresh sessions with no overlap or content reuse
-- June 19, 2025. PRODUCTION RESET: Completely reset database for clean testing environment
-- June 19, 2025. ENHANCED: Added robust title validation with graceful fallbacks to prevent corruption
-- June 19, 2025. PRODUCTION FIX: Cleaned corrupted database sessions with invalid video titles ("22", "1.8K")
-- June 19, 2025. CRITICAL FIX: Replaced signal-based timeouts with ThreadPoolExecutor for production compatibility
-- June 19, 2025. Simplified to single /quiz/ route only by commenting out /learn/ route for cleaner session handling
-- June 19, 2025. Removed remaining /content/ routes to ensure clean path structure
-- June 19, 2025. PRODUCTION FIX: Added 30-second timeout handling for Gemini API calls to prevent infinite hangs
-- June 19, 2025. Fixed production timeout issue with video "2hTuEYtHxB8" caused by hanging API calls
-- June 19, 2025. Added API limit error handling with "API limit hit. Please try after 10 minutes" message
-- June 19, 2025. CRITICAL FIX: Fixed video/content mismatch by implementing proper video title extraction
-- June 19, 2025. Added BeautifulSoup for YouTube metadata scraping to get actual video titles
-- June 19, 2025. CRITICAL FIX: Added direct video analysis fallback for learning content when transcripts unavailable
-- June 19, 2025. Fixed YouTube transcript blocking issue affecting videos like "2Vv-BfVoq4g"
-- June 19, 2025. Removed video length limit message from main description to keep it clean and focused
-- June 19, 2025. Enhanced difficulty switching loading overlay with prominent spinner positioning
-- June 19, 2025. Updated video length guidance to recommend videos under 45 minutes
-- June 19, 2025. CRITICAL FIX: Resolved infinite loading loops with comprehensive timeout mechanisms and error handling
-- June 19, 2025. Added 2-minute timeout on loading screens to prevent endless waiting in production
-- June 19, 2025. Enhanced content generation error handling with proper database state management  
-- June 19, 2025. Cleared corrupted database sessions and implemented better retry logic
-- June 19, 2025. PRODUCTION FIX: Created fresh PostgreSQL database to resolve infinite loading loops in production
-- June 19, 2025. Updated system architecture to use PostgreSQL instead of SQLite for better production stability
-- June 19, 2025. Enhanced CTA button styling with greenish/bluish gradients and "Generating..." processing text
-- June 19, 2025. Fixed learning content text overlap issues with comprehensive CSS positioning fixes
 - June 19, 2025. REVERTED: URL hash system implementation that broke existing functionality
 - June 19, 2025. Restored original /quiz/ route structure without breaking changes
 - June 19, 2025. Added comprehensive error handling with catch-all route to redirect invalid URLs to home page

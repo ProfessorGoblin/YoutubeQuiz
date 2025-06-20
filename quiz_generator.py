@@ -1,46 +1,8 @@
 import os
+import google.generativeai as genai
 import json
 import logging
 from typing import List, Dict, Optional
-
-# Setup library environment before importing Google Generative AI
-def setup_library_environment():
-    """Set up the environment for Google Generative AI to work properly"""
-    import ctypes
-    try:
-        # Set library paths
-        lib_paths = [
-            '/usr/lib/x86_64-linux-gnu',
-            '/lib/x86_64-linux-gnu',
-            '/usr/lib',
-            '/lib'
-        ]
-        
-        current_path = os.environ.get('LD_LIBRARY_PATH', '')
-        new_path = ':'.join(lib_paths + [current_path] if current_path else lib_paths)
-        os.environ['LD_LIBRARY_PATH'] = new_path
-        
-        # Try to preload the standard C++ library
-        try:
-            ctypes.CDLL('/usr/lib/x86_64-linux-gnu/libstdc++.so.6', mode=ctypes.RTLD_GLOBAL)
-        except OSError:
-            pass
-            
-        return True
-    except Exception as e:
-        logging.error(f"Failed to setup library environment: {e}")
-        return False
-
-# Setup environment first, then import
-setup_library_environment()
-
-try:
-    import google.generativeai as genai
-except ImportError as e:
-    logging.error(f"Failed to import Google Generative AI: {e}")
-    # Use fallback service
-    from ai_service_fallback import AIServiceFallback
-    genai = None
 
 
 class QuizGenerator:
@@ -50,16 +12,8 @@ class QuizGenerator:
         api_key = os.getenv("GEMINI_API_KEY")
         if not api_key:
             raise ValueError("GEMINI_API_KEY environment variable not set.")
-        
-        if genai is None:
-            # Use fallback service
-            self.fallback_service = AIServiceFallback()
-            self.model = None
-            logging.warning("Using fallback AI service for quiz generation")
-        else:
-            genai.configure(api_key=api_key)
-            self.model = genai.GenerativeModel('gemini-1.5-flash')
-            self.fallback_service = None
+        genai.configure(api_key=api_key)
+        self.model = genai.GenerativeModel('gemini-1.5-flash')
 
     def generate_from_video_direct(self, youtube_url: str,
                                    difficulty: str) -> Optional[List[Dict]]:
@@ -203,71 +157,28 @@ class QuizGenerator:
             logging.warning("Falling back to direct video analysis.")
             return self.generate_from_video_direct(youtube_url, difficulty)
         except Exception as e:
-            error_message = str(e)
-            logging.error(f"An error occurred in generate_enhanced_direct: {error_message}")
-            
-            # Check for API limit errors and re-raise them
-            if "API limit hit" in error_message:
-                raise e
-            
+            logging.error(
+                f"An error occurred in generate_enhanced_direct: {e}")
             return None
 
     def _generate_quiz_with_video(self, prompt: str,
                                   youtube_url: str) -> Optional[List[Dict]]:
         """Helper function to call the Gemini API with a YouTube URL."""
         try:
-            import concurrent.futures
-            
-            def api_call():
-                return self.model.generate_content([youtube_url, prompt])
-            
-            # Use ThreadPoolExecutor with timeout for thread-safe timeout handling
-            with concurrent.futures.ThreadPoolExecutor() as executor:
-                future = executor.submit(api_call)
-                try:
-                    response = future.result(timeout=30)  # 30 second timeout
-                    return self._process_and_validate_response(response)
-                except concurrent.futures.TimeoutError:
-                    logging.error("Gemini API call timed out after 30 seconds - likely rate limiting or quota exceeded")
-                    raise Exception("API limit hit. Please try after 10 minutes")
-                
+            response = self.model.generate_content([youtube_url, prompt])
+            return self._process_and_validate_response(response)
         except Exception as e:
-            error_message = str(e)
-            logging.error(f"Error generating quiz with video '{youtube_url}': {error_message}")
-            
-            # Check for specific API limit patterns
-            if any(keyword in error_message.lower() for keyword in ['timeout', 'rate', 'quota', 'limit']):
-                raise Exception("API limit hit. Please try after 10 minutes")
-            
+            logging.error(
+                f"Error generating quiz with video '{youtube_url}': {e}")
             return None
 
     def _generate_quiz_from_text(self, prompt: str) -> Optional[List[Dict]]:
         """Helper function to call the Gemini API with a text prompt."""
         try:
-            import concurrent.futures
-            import time
-            
-            def api_call():
-                return self.model.generate_content(prompt)
-            
-            # Use ThreadPoolExecutor with timeout for thread-safe timeout handling
-            with concurrent.futures.ThreadPoolExecutor() as executor:
-                future = executor.submit(api_call)
-                try:
-                    response = future.result(timeout=30)  # 30 second timeout
-                    return self._process_and_validate_response(response)
-                except concurrent.futures.TimeoutError:
-                    logging.error("Gemini API call timed out after 30 seconds - likely rate limiting or quota exceeded")
-                    raise Exception("API limit hit. Please try after 10 minutes")
-                
+            response = self.model.generate_content(prompt)
+            return self._process_and_validate_response(response)
         except Exception as e:
-            error_message = str(e)
-            logging.error(f"Error generating quiz from text: {error_message}")
-            
-            # Check for specific API limit patterns
-            if any(keyword in error_message.lower() for keyword in ['timeout', 'rate', 'quota', 'limit']):
-                raise Exception("API limit hit. Please try after 10 minutes")
-            
+            logging.error(f"Error generating quiz from text: {e}")
             return None
 
     def _process_and_validate_response(self, response) -> Optional[List[Dict]]:

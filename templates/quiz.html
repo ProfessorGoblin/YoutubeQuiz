@@ -131,7 +131,7 @@
                     
                     <!-- URL Editor (hidden by default) -->
                     <div id="urlEditor" class="mt-3" style="display: none;">
-                        <form action="{{ url_for('quiz_route') }}" method="POST" class="url-change-form">
+                        <form action="{{ url_for('generate_quiz') }}" method="POST" class="url-change-form">
                             <div class="input-group">
                                 <input type="url" 
                                        name="youtube_url" 
@@ -693,12 +693,11 @@ function showDifficultyLoading(button, difficulty) {
         overlay.id = 'difficulty-loading-overlay';
         overlay.className = 'loading-overlay';
         overlay.innerHTML = `
-            <div class="loading-content text-center">
-                <div class="spinner-border text-primary mb-3" role="status" style="width: 3rem; height: 3rem;">
+            <div class="loading-content">
+                <div class="spinner-border text-primary mb-3" role="status">
                     <span class="visually-hidden">Loading...</span>
                 </div>
-                <h5 class="text-primary mb-2">Loading Questions</h5>
-                <p class="loading-message text-muted">Preparing ${difficulty} questions...</p>
+                <p class="loading-message">Preparing ${difficulty} questions...</p>
             </div>
         `;
         overlay.style.cssText = `
@@ -707,11 +706,10 @@ function showDifficultyLoading(button, difficulty) {
             left: 0;
             right: 0;
             bottom: 0;
-            background: rgba(255, 255, 255, 0.95);
+            background: rgba(255, 255, 255, 0.9);
             display: flex;
-            align-items: flex-start;
+            align-items: center;
             justify-content: center;
-            padding-top: 60px;
             z-index: 1000;
             border-radius: 8px;
         `;
@@ -1090,7 +1088,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 // Create form to regenerate quiz with new difficulty
                 const regenerateForm = document.createElement('form');
                 regenerateForm.method = 'POST';
-                regenerateForm.action = '{{ url_for("quiz_route") }}';
+                regenerateForm.action = '{{ url_for("generate_quiz") }}';
                 regenerateForm.style.display = 'none';
                 
                 // Add hidden inputs

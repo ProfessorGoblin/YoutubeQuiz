@@ -1,23 +1,14 @@
 import re
 import logging
-import os
 from typing import Optional, Dict
 from urllib.parse import urlparse, parse_qs
 import requests
 from youtube_transcript_api import YouTubeTranscriptApi
-from youtube_transcript_api.proxies import WebshareProxyConfig
 
 class YouTubeProcessor:
     def __init__(self):
-        """Initialize YouTube processor with proxy configuration for production"""
-        # Configure proxy for production environment
-        self.proxy_config = WebshareProxyConfig(
-            proxy_username="wqjjlzit",
-            proxy_password="3181l6mw8z9o"
-        )
-        
-        # Initialize YouTube API with proxy
-        self.yt_api = YouTubeTranscriptApi(proxy_config=self.proxy_config)
+        """Initialize YouTube processor"""
+        pass
     
     def get_video_info(self, youtube_url: str) -> Optional[Dict]:
         """Extract basic video information from YouTube URL"""
@@ -26,55 +17,8 @@ class YouTubeProcessor:
             if not video_id:
                 return None
             
-            # Try to extract title from YouTube page
-            import requests
-            from bs4 import BeautifulSoup
-            
-            try:
-                headers = {
-                    'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/91.0.4472.124 Safari/537.36'
-                }
-                response = requests.get(youtube_url, headers=headers, timeout=10)
-                
-                if response.status_code == 200:
-                    soup = BeautifulSoup(response.text, 'html.parser')
-                    
-                    # Try multiple methods to extract title
-                    title = None
-                    
-                    # Method 1: meta property og:title
-                    title_meta = soup.find('meta', property='og:title')
-                    if title_meta and title_meta.get('content'):
-                        title = title_meta['content']
-                    
-                    # Method 2: title tag
-                    if not title:
-                        title_tag = soup.find('title')
-                        if title_tag:
-                            title = title_tag.get_text().replace(' - YouTube', '')
-                    
-                    # Method 3: search for title in script tags
-                    if not title:
-                        for script in soup.find_all('script'):
-                            if script.string and '"title":' in script.string:
-                                import re
-                                match = re.search(r'"title":"([^"]+)"', script.string)
-                                if match:
-                                    title = match.group(1).replace('\\u0026', '&')
-                                    break
-                    
-                    if title and self._is_valid_title(title):
-                        logging.info(f"Extracted video title: {title}")
-                        return {
-                            'video_id': video_id,
-                            'title': title,
-                            'url': youtube_url
-                        }
-            
-            except Exception as e:
-                logging.warning(f"Could not extract video metadata: {str(e)}")
-            
-            # Fallback to generic title
+            # For basic implementation, return video ID and constructed title
+            # In production, you might want to use YouTube Data API for more details
             return {
                 'video_id': video_id,
                 'title': f'YouTube Video {video_id}',
@@ -99,7 +43,7 @@ class YouTubeProcessor:
             
             # Try to get transcript using youtube-transcript-api
             try:
-                transcript_list = self.yt_api.get_transcript(video_id)
+                transcript_list = YouTubeTranscriptApi.get_transcript(video_id)
                 
                 # Calculate transcript coverage
                 if transcript_list:
@@ -137,16 +81,11 @@ class YouTubeProcessor:
                 return transcript_text
                 
             except Exception as transcript_error:
-                error_message = str(transcript_error)
-                logging.warning(f"Could not get transcript for video {video_id}: {error_message}")
-                
-                # Check for API rate limit errors
-                if "too many requests" in error_message.lower() or "rate limit" in error_message.lower() or "quota" in error_message.lower():
-                    raise Exception("API limit hit. Please try after 10 minutes")
+                logging.warning(f"Could not get transcript for video {video_id}: {str(transcript_error)}")
                 
                 # Try to get auto-generated captions in different languages
                 try:
-                    transcript_list = self.yt_api.list_transcripts(video_id)
+                    transcript_list = YouTubeTranscriptApi.list_transcripts(video_id)
                     
                     # Try to find English transcript first
                     for transcript in transcript_list:
@@ -185,41 +124,12 @@ class YouTubeProcessor:
                         return transcript_text
                         
                 except Exception as list_error:
-                    error_message = str(list_error)
-                    logging.error(f"Could not list transcripts for video {video_id}: {error_message}")
-                    
-                    # Check for API rate limit errors in fallback attempt
-                    if "too many requests" in error_message.lower() or "rate limit" in error_message.lower() or "quota" in error_message.lower():
-                        raise Exception("API limit hit. Please try after 10 minutes")
-                    
+                    logging.error(f"Could not list transcripts for video {video_id}: {str(list_error)}")
                     return None
             
         except Exception as e:
             logging.error(f"Error getting transcript: {str(e)}")
             return None
-    
-    def _is_valid_title(self, title: str) -> bool:
-        """Validate if extracted title is actually a valid video title"""
-        if not title or len(title.strip()) < 3:
-            return False
-        
-        # Filter out common non-title patterns
-        invalid_patterns = [
-            r'^\d+(\.\d+)?[KMB]?$',  # Numbers like "22", "1.8K", "5M"
-            r'^\d+$',                 # Pure numbers
-            r'^[KMB]\d+$',           # Patterns like "K22", "M5"
-            r'^\d+:\d+$',            # Time patterns like "5:30"
-            r'^views?$',             # Just "view" or "views"
-            r'^like[ds]?$',          # "like", "liked", "likes"
-            r'^subscribe[ds]?$',     # Subscribe variations
-        ]
-        
-        title_clean = title.strip()
-        for pattern in invalid_patterns:
-            if re.match(pattern, title_clean, re.IGNORECASE):
-                return False
-        
-        return True
     
     def _extract_video_id(self, youtube_url: str) -> Optional[str]:
         """Extract video ID from various YouTube URL formats"""

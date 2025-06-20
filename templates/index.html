@@ -16,14 +16,14 @@
             </h1>
             
             <p class="hero-subtitle">
-                Transform any YouTube video into an interactive learning experience with AI-generated quizzes.
+                Transform any YouTube video into an interactive learning experience with AI-generated quizzes
             </p>
         </div>
     </div>
         
         <!-- Quiz Generation Form -->
         <div class="quiz-form-container">
-            <form method="POST" action="{{ url_for('quiz_route') }}" id="contentForm" class="quiz-form">
+            <form method="POST" action="{{ url_for('generate_learning') }}" id="contentForm" class="quiz-form">
                 <!-- Hidden Processing Mode (auto-selected) -->
                 <input type="hidden" name="processing_mode" value="enhanced_direct">
                 
@@ -47,10 +47,6 @@
                                placeholder="https://www.youtube.com/watch?v=..." 
                                required>
                     </div>
-                    <small class="text-muted mt-2 d-block">
-                        <i class="fas fa-info-circle me-1"></i>
-                        For best results, try videos under 45 minutes.
-                    </small>
                 </div>
                 
                 <!-- Engagement Options -->
@@ -296,10 +292,10 @@ function submitForm(mode) {
     
     if (mode === 'learn') {
         learnBtn.classList.add('processing');
-        learnBtn.querySelector('.cta-text').textContent = 'Generating...';
+        learnBtn.querySelector('.cta-text').textContent = 'Processing...';
     } else if (mode === 'quiz') {
         quizBtn.classList.add('processing');
-        quizBtn.querySelector('.cta-text').textContent = 'Generating...';
+        quizBtn.querySelector('.cta-text').textContent = 'Starting...';
     }
     
     // Create a new form for submission
@@ -316,7 +312,7 @@ function submitForm(mode) {
     
     if (mode === 'learn') {
         // Learn mode - direct submission with default difficulty
-        submitForm.action = '/learning/';
+        submitForm.action = '/generate_learning';
         
         const difficultyInput = document.createElement('input');
         difficultyInput.type = 'hidden';
@@ -332,7 +328,7 @@ function submitForm(mode) {
             return;
         }
         
-        submitForm.action = '/quiz/';
+        submitForm.action = '/generate_quiz';
         
         const difficultyInput = document.createElement('input');
         difficultyInput.type = 'hidden';
