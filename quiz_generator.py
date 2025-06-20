@@ -464,20 +464,41 @@ class QuizGenerator:
         # Log the raw response for debugging
         logging.debug(f"Raw response preview: {text[:500]}...")
         
-        # Try multiple extraction methods
+        # Direct extraction from markdown code blocks
+        if '```json' in text:
+            lines = text.split('\n')
+            json_lines = []
+            in_json_block = False
+            
+            for line in lines:
+                if line.strip() == '```json':
+                    in_json_block = True
+                    continue
+                elif line.strip() == '```' and in_json_block:
+                    break
+                elif in_json_block:
+                    json_lines.append(line)
+            
+            if json_lines:
+                candidate = '\n'.join(json_lines).strip()
+                try:
+                    json.loads(candidate)
+                    logging.info("JSON extracted from markdown code block")
+                    return candidate
+                except json.JSONDecodeError as e:
+                    logging.debug(f"JSON decode failed: {e}")
+                    pass
+        
+        # Fallback to balanced brace extraction
+        balanced_result = self._extract_balanced_json(text)
+        if balanced_result:
+            return balanced_result.group(1)
+        
+        # Try simple regex patterns
         extraction_methods = [
-            # Method 1: Find JSON code blocks (improved regex for nested structures)
             lambda t: re.search(r'```json\s*(\{.*?\})\s*```', t, re.DOTALL),
             lambda t: re.search(r'```\s*(\{.*?\})\s*```', t, re.DOTALL),
-            
-            # Method 2: Find JSON with questions array (improved for nested braces)
-            lambda t: re.search(r'(\{(?:[^{}]|{[^{}]*})*"questions"(?:[^{}]|{[^{}]*})*\})', t, re.DOTALL),
-            
-            # Method 3: Extract largest JSON-like structure
-            lambda t: re.search(r'(\{.*\})', t, re.DOTALL),
-            
-            # Method 4: Simple extraction from first { to last }
-            lambda t: self._extract_balanced_json(t),
+            lambda t: re.search(r'(\{[^`]*"questions"[^`]*\})', t, re.DOTALL),
         ]
         
         for i, method in enumerate(extraction_methods):
@@ -530,24 +551,42 @@ class QuizGenerator:
     def _extract_balanced_json(self, text: str):
         """Extract JSON by finding balanced braces"""
         try:
+            # Find the first opening brace
             start = text.find('{')
             if start == -1:
                 return None
             
             brace_count = 0
+            in_string = False
+            escape_next = False
+            
             for i, char in enumerate(text[start:], start):
-                if char == '{':
-                    brace_count += 1
-                elif char == '}':
-                    brace_count -= 1
-                    if brace_count == 0:
-                        candidate = text[start:i+1]
-                        # Test if it's valid JSON
-                        import json
-                        json.loads(candidate)
-                        return type('Match', (), {'group': lambda self, n: candidate})()
+                if escape_next:
+                    escape_next = False
+                    continue
+                    
+                if char == '\\':
+                    escape_next = True
+                    continue
+                    
+                if char == '"' and not escape_next:
+                    in_string = not in_string
+                    continue
+                    
+                if not in_string:
+                    if char == '{':
+                        brace_count += 1
+                    elif char == '}':
+                        brace_count -= 1
+                        if brace_count == 0:
+                            candidate = text[start:i+1]
+                            # Test if it's valid JSON
+                            import json
+                            json.loads(candidate)
+                            return type('Match', (), {'group': lambda self, n: candidate})()
             return None
-        except:
+        except Exception as e:
+            logging.debug(f"Balanced JSON extraction failed: {e}")
             return None
 
     def _get_question_count(self, difficulty: str) -> int:
