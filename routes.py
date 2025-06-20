@@ -53,6 +53,8 @@ def generate_quiz():
         processing_mode = request.form.get('processing_mode')
         difficulty_level = request.form.get('difficulty_level')
         
+        logging.info(f"Generate quiz called - URL: {youtube_url}, Mode: {processing_mode}, Difficulty: {difficulty_level}")
+        
         if not youtube_url or not processing_mode or not difficulty_level:
             flash('Please fill in all fields', 'error')
             return redirect(url_for('index'))
@@ -78,8 +80,11 @@ def generate_quiz():
         db.session.add(content_session)
         db.session.commit()
         
+        loading_url = url_for('loading_quiz', session_id=content_session.id)
+        logging.info(f"Redirecting to loading screen: {loading_url}")
+        
         # Redirect to loading screen first, then to quiz mode
-        return redirect(url_for('loading_quiz', session_id=content_session.id))
+        return redirect(loading_url)
         
     except Exception as e:
         logging.error(f"Error generating quiz: {str(e)}")
@@ -402,13 +407,20 @@ def results(result_id):
 @app.route('/loading/quiz/<int:session_id>')
 def loading_quiz(session_id):
     """Show loading screen while generating quiz content"""
-    session = QuizSession.query.get_or_404(session_id)
+    # Check both ContentSession and QuizSession
+    session = ContentSession.query.get(session_id) or QuizSession.query.get(session_id)
+    if not session:
+        flash('Session not found', 'error')
+        return redirect(url_for('index'))
     return render_template('loading.html', session=session, content_type='quiz')
 
 @app.route('/loading/learning/<int:session_id>')
 def loading_learning(session_id):
     """Show loading screen while generating learning content"""
-    session = ContentSession.query.get_or_404(session_id)
+    session = ContentSession.query.get(session_id) or QuizSession.query.get(session_id)
+    if not session:
+        flash('Session not found', 'error')
+        return redirect(url_for('index'))
     return render_template('loading.html', session=session, content_type='learning')
 
 @app.route('/check-status/quiz/<int:session_id>')
