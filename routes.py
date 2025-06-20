@@ -561,11 +561,14 @@ def api_generate_quiz(session_id, difficulty):
                 questions = quiz_gen.generate_enhanced_direct(content_session.youtube_url, difficulty.lower())
                 
                 if questions:
+                    logging.info(f"Saving {len(questions)} questions for session {session_id}, difficulty: {difficulty}")
                     content_session.set_questions(questions, difficulty.lower())
                     content_session.difficulty_level = difficulty.lower()
                     db.session.commit()
+                    logging.info(f"Successfully saved questions to database for session {session_id}")
                     return jsonify({'success': True, 'message': 'Quiz generated successfully'})
                 else:
+                    logging.error(f"No questions generated for session {session_id}, difficulty: {difficulty}")
                     return jsonify({'error': 'Failed to generate quiz questions'}), 500
             else:
                 # Update difficulty level
