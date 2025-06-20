@@ -79,7 +79,13 @@ class LearningGenerator:
            - Title
            - Explainers
 
+           ---
 
+           ### 🔗 FURTHER LEARNING  
+           Recommend **3–5 credible resources**. For each:  
+           - **Title / one-line descriptor**  
+           - **URL**  
+           - **Why it matters** (≤ 15 words)
 
            ---
 

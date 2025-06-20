@@ -23,7 +23,7 @@
         
         <!-- Quiz Generation Form -->
         <div class="quiz-form-container">
-            <form method="POST" action="{{ url_for('learning') }}" id="contentForm" class="quiz-form">
+            <form method="POST" action="{{ url_for('generate_learning') }}" id="contentForm" class="quiz-form">
                 <!-- Hidden Processing Mode (auto-selected) -->
                 <input type="hidden" name="processing_mode" value="enhanced_direct">
                 
@@ -31,9 +31,9 @@
                 <div class="url-input-section mb-4">
                     <div class="d-flex justify-content-between align-items-center mb-3">
                         <h3 class="section-title mb-0">YouTube Video URL</h3>
-                        <button type="button" class="btn btn-outline-primary btn-sm" id="chooseVideoBtn" style="font-size: 12px; padding: 6px 12px;">
-                            <i class="fas fa-magic me-1"></i>
-                            Choose for me
+                        <button type="button" class="btn btn-outline-primary btn-sm" onclick="chooseRandomVideo()" style="font-size: 12px; padding: 6px 12px;">
+                            <i class="fas fa-random me-1"></i>
+                            Choose random
                         </button>
                     </div>
                     <div class="input-group input-group-lg">
@@ -210,26 +210,13 @@ function showToast(message) {
     }, 3000);
 }
 
-
 function chooseRandomVideo() {
-    console.log('Choose for me button clicked');
     const urlInput = document.getElementById('youtubeUrlInput');
-    
-    if (!urlInput) {
-        console.error('URL input not found');
-        return;
-    }
-    
-    urlInput.value = 'https://www.youtube.com/watch?v=LP5OCa20Zpg';
-    urlInput.focus();
+    urlInput.value = 'https://www.youtube.com/watch?v=EDb37y_MhRw';
     
     // Add a subtle animation to highlight the populated field
     urlInput.style.transition = 'border-color 0.3s ease';
     urlInput.style.borderColor = '#28a745';
-    
-    // Show toast notification
-    showToast('Video URL loaded - ready to generate content!');
-    
     setTimeout(() => {
         urlInput.style.borderColor = '';
     }, 1500);
@@ -294,14 +281,12 @@ function resetSelection() {
 }
 
 function submitForm(mode) {
-    const youtubeUrlInput = document.getElementById('youtubeUrlInput');
-    const youtubeUrl = youtubeUrlInput ? youtubeUrlInput.value.trim() : '';
+    const form = document.getElementById('contentForm');
+    const youtubeUrl = form.youtube_url.value;
+    const processingMode = form.processing_mode.value;
     
-    console.log('Submit form called with mode:', mode);
-    console.log('YouTube URL found:', youtubeUrl);
-    
-    if (!youtubeUrl || youtubeUrl.trim() === '' || youtubeUrl === 'https://www.youtube.com/watch?v=...') {
-        showToast('Please provide a YouTube URL');
+    if (!youtubeUrl) {
+        showToast('Please enter the YouTube URL');
         return;
     }
     
@@ -331,7 +316,7 @@ function submitForm(mode) {
     
     if (mode === 'learn') {
         // Learn mode - direct submission with default difficulty
-        submitForm.action = '/learning/';
+        submitForm.action = '/generate_learning';
         
         const difficultyInput = document.createElement('input');
         difficultyInput.type = 'hidden';
@@ -347,13 +332,19 @@ function submitForm(mode) {
             return;
         }
         
-        submitForm.action = '/quiz/';
+        submitForm.action = '/generate_quiz';
         
         const difficultyInput = document.createElement('input');
         difficultyInput.type = 'hidden';
         difficultyInput.name = 'difficulty_level';
         difficultyInput.value = selectedDifficulty.value;
         submitForm.appendChild(difficultyInput);
+        
+        const modeInput = document.createElement('input');
+        modeInput.type = 'hidden';
+        modeInput.name = 'processing_mode';
+        modeInput.value = processingMode;
+        submitForm.appendChild(modeInput);
     }
     
     // Show loading state
@@ -377,33 +368,5 @@ function submitForm(mode) {
     document.body.appendChild(submitForm);
     submitForm.submit();
 }
-
-// Add event listener for Choose for me button
-document.addEventListener('DOMContentLoaded', function() {
-    const chooseBtn = document.getElementById('chooseVideoBtn');
-    if (chooseBtn) {
-        chooseBtn.addEventListener('click', function() {
-            console.log('Choose for me button clicked');
-            const urlInput = document.getElementById('youtubeUrlInput');
-            if (urlInput) {
-                urlInput.value = 'https://www.youtube.com/watch?v=CQywdSdi5iA&pp=ygUJYW50aHJvcGlj';
-                urlInput.focus();
-                
-                // Visual feedback
-                urlInput.style.transition = 'border-color 0.3s ease';
-                urlInput.style.borderColor = '#28a745';
-                setTimeout(() => {
-                    urlInput.style.borderColor = '';
-                }, 1500);
-                
-                console.log('URL populated successfully');
-            } else {
-                console.error('URL input field not found');
-            }
-        });
-    } else {
-        console.error('Choose for me button not found');
-    }
-});
 </script>
 {% endblock %}

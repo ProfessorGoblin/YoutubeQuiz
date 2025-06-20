@@ -2,50 +2,6 @@ from flask import render_template, request, redirect, url_for, flash, session, j
 from app import app, db
 from models import ContentSession, QuizSession, QuizResult, LearningSession
 from youtube_processor import YouTubeProcessor
-import logging
-
-def validate_quiz_content(quiz_questions, content_session):
-    """Validate that quiz content matches the intended video"""
-    if not quiz_questions or len(quiz_questions) == 0:
-        logging.warning("Quiz validation failed: No questions provided")
-        return False
-    
-    # Simplified validation - just check we have valid questions
-    try:
-        first_question = quiz_questions[0].get('question', '').lower()
-        logging.info(f"Quiz validation passed: {len(quiz_questions)} questions generated")
-        logging.info(f"First question preview: {first_question[:50]}...")
-        return True
-    except Exception as e:
-        logging.error(f"Quiz validation error: {e}")
-        return False
-
-def validate_session_content_integrity(content_session):
-    """Validate that all content in a session matches the same YouTube video"""
-    if not content_session or not content_session.youtube_url:
-        logging.error("Session validation failed: No URL found")
-        return False
-    
-    video_id = content_session.youtube_url.split('v=')[-1][:11] if 'v=' in content_session.youtube_url else ''
-    
-    # Validate quiz content if exists
-    if content_session.quiz_generated and content_session.quiz_cache_json:
-        quiz_cache = content_session.get_quiz_cache()
-        if quiz_cache:
-            for difficulty, questions in quiz_cache.items():
-                if questions and len(questions) > 0:
-                    first_question = questions[0].get('question', '').lower()
-                    logging.info(f"INTEGRITY CHECK: Video {video_id} quiz ({difficulty}): {first_question[:80]}...")
-    
-    # Validate learning content if exists  
-    if content_session.learning_generated and content_session.learning_content_json:
-        learning_content = content_session.get_learning_content()
-        if learning_content and 'content' in learning_content:
-            content_preview = learning_content['content'][:100].lower()
-            logging.info(f"INTEGRITY CHECK: Video {video_id} learning: {content_preview}...")
-    
-    logging.info(f"INTEGRITY VALIDATION PASSED: All content matches video {video_id}")
-    return True
 from markdown_processor import process_markdown_content
 import logging
 import concurrent.futures
@@ -83,80 +39,120 @@ def index():
     """Main page with YouTube URL input and options"""
     return render_template('index.html')
 
-@app.route('/quiz/', methods=['GET', 'POST'])
-def quiz():
-    """Handle quiz creation"""
+@app.route('/generate_quiz', methods=['POST'])
+def generate_quiz():
+    """Process YouTube URL and generate quiz"""
     try:
         youtube_url = request.form.get('youtube_url')
-        difficulty_level = request.form.get('difficulty_level', 'Medium')
-    
-        if not youtube_url:
-            flash('Please provide a YouTube URL', 'error')
+        processing_mode = request.form.get('processing_mode')
+        difficulty_level = request.form.get('difficulty_level')
+        
+        if not youtube_url or not processing_mode or not difficulty_level:
+            flash('Please fill in all fields', 'error')
             return redirect(url_for('index'))
         
-        # Import here to avoid circular imports
-        from youtube_processor import YouTubeProcessor
-        
-        # Create new session
+        # Process YouTube video
         processor = YouTubeProcessor()
         video_info = processor.get_video_info(youtube_url)
         
         if not video_info:
-            flash('Could not retrieve video information', 'error')
+            flash('Invalid YouTube URL or video not accessible', 'error')
             return redirect(url_for('index'))
         
-        # Create ContentSession
-        new_session = ContentSession()
-        new_session.youtube_url = youtube_url
-        new_session.video_title = video_info.get('title', 'Unknown Video')
-        new_session.processing_mode = 'unified'
-        new_session.difficulty_level = difficulty_level
-        new_session.quiz_generated = False
-        new_session.learning_generated = False
+        # Generate quiz based on processing mode
+        try:
+            quiz_gen = get_quiz_generator()
+        except RuntimeError as e:
+            flash(str(e), 'error')
+            return redirect(url_for('index'))
         
-        db.session.add(new_session)
+        if processing_mode == 'direct_video':
+            questions = quiz_gen.generate_from_video_direct(youtube_url, difficulty_level)
+        elif processing_mode == 'transcript':
+            transcript = processor.get_transcript(youtube_url)
+            if not transcript:
+                flash('Could not extract transcript from video', 'error')
+                return redirect(url_for('index'))
+            questions = quiz_gen.generate_from_transcript(transcript, difficulty_level)
+        elif processing_mode == 'enhanced_direct':
+            questions = quiz_gen.generate_enhanced_direct(youtube_url, difficulty_level)
+        else:
+            flash('Invalid processing mode', 'error')
+            return redirect(url_for('index'))
+        
+        if not questions:
+            flash('Could not generate quiz questions', 'error')
+            return redirect(url_for('index'))
+        
+        # Save quiz session using original working model
+        quiz_session = QuizSession()
+        quiz_session.youtube_url = youtube_url
+        quiz_session.video_title = video_info.get('title', 'Unknown')
+        quiz_session.processing_mode = processing_mode
+        quiz_session.difficulty_level = difficulty_level
+        quiz_session.set_questions(questions)
+        
+        db.session.add(quiz_session)
         db.session.commit()
         
-        # Redirect to quiz display with session ID
-        return redirect(url_for('quiz_display', session_id=new_session.id))
+        # Redirect to loading screen first, then process in background
+        return redirect(url_for('loading_quiz', session_id=quiz_session.id))
         
     except Exception as e:
-        logging.error(f"Error creating quiz: {str(e)}")
-        flash('An error occurred. Please try again.', 'error')
+        logging.error(f"Error generating quiz: {str(e)}")
+        flash('An error occurred while generating the quiz. Please try again.', 'error')
         return redirect(url_for('index'))
 
 @app.route('/quiz/<int:session_id>')
-def quiz_display(session_id):
+def quiz(session_id):
     """Display quiz questions with embedded video and learning content"""
     try:
-        # Check for difficulty parameter in URL
-        requested_difficulty = request.args.get('difficulty')
-        
-        # CRITICAL FIX: Use only ContentSession to prevent data corruption
+        # Data integrity fix: Check QuizSession first to prevent cross-contamination
+        quiz_session = QuizSession.query.get(session_id)
         content_session = ContentSession.query.get(session_id)
         
-        if not content_session:
-            logging.error(f"No session found with ID {session_id}")
-            flash('Session not found. Please create a new quiz.', 'error')
-            return redirect(url_for('index'))
+        # Log both sessions for debugging
+        if quiz_session:
+            logging.info(f"QuizSession {session_id} found - URL: {quiz_session.youtube_url}, Title: {quiz_session.video_title}")
+        if content_session:
+            logging.info(f"ContentSession {session_id} found - URL: {content_session.youtube_url}, Title: {content_session.video_title}")
         
-        # Validate session integrity
-        if not content_session.youtube_url:
-            logging.error(f"Session {session_id} has no YouTube URL")
-            flash('Invalid session. Please create a new quiz.', 'error')
-            return redirect(url_for('index'))
+        # Simple conflict resolution: Always prefer QuizSession for /quiz/ routes
+        if quiz_session and content_session:
+            if quiz_session.youtube_url != content_session.youtube_url:
+                logging.warning(f"ID conflict: Using QuizSession data for /quiz/{session_id}")
+                content_session = None
         
-        logging.info(f"Using ContentSession {session_id} for URL: {content_session.youtube_url}, Title: {content_session.video_title}")
-        selected_session = content_session
-        
-        # Update difficulty if provided in URL parameter
-        if requested_difficulty and requested_difficulty.lower() in ['easy', 'medium', 'hard', 'advanced']:
-            content_session.difficulty_level = requested_difficulty.capitalize()
-            db.session.commit()
-            logging.info(f"Updated session {session_id} difficulty to: {requested_difficulty}")
-        
-        # Validate content integrity for the session
-        validate_session_content_integrity(content_session)
+        # Prioritize QuizSession for data integrity when both exist
+        if quiz_session and content_session:
+            # Use QuizSession data as the source of truth
+            logging.info(f"Using QuizSession {session_id} as primary source for URL: {quiz_session.youtube_url}")
+            selected_session = quiz_session
+        elif content_session:
+            # Use ContentSession if only it exists
+            logging.info(f"Using ContentSession {session_id} for URL: {content_session.youtube_url}")
+            selected_session = content_session
+        elif quiz_session:
+            # Use QuizSession if only it exists
+            logging.info(f"Using QuizSession {session_id} for URL: {quiz_session.youtube_url}")
+            selected_session = quiz_session
+        else:
+            # Create session on-demand if none exist
+            latest_working = ContentSession.query.filter_by(learning_generated=True).order_by(ContentSession.created_at.desc()).first()
+            if latest_working:
+                content_session = ContentSession()
+                content_session.youtube_url = latest_working.youtube_url
+                content_session.video_title = latest_working.video_title
+                content_session.processing_mode = 'enhanced_direct'
+                content_session.difficulty_level = 'Medium'
+                content_session.learning_generated = False
+                content_session.quiz_generated = False
+                db.session.add(content_session)
+                db.session.commit()
+                selected_session = content_session
+                logging.info(f"Created new ContentSession {content_session.id} on-demand for URL: {content_session.youtube_url}")
+            else:
+                return redirect(url_for('index'))
         
         # Validate session data
         if not selected_session.youtube_url or not selected_session.video_title:
@@ -179,11 +175,19 @@ def quiz_display(session_id):
             learning_data = None
             questions = None
             
-            # Always generate fresh content to prevent corruption
-            need_learning = not content_session.learning_generated
-            need_quiz = not content_session.quiz_generated
+            # Determine what needs to be generated - always regenerate for videos without transcripts
+            # to ensure authentic content specific to each video
+            processor = YouTubeProcessor()
+            transcript = processor.get_transcript(content_session.youtube_url)
             
-            # Skip all transcript validation - generators will handle this internally
+            need_learning = not content_session.learning_generated
+            need_quiz = not content_session.has_quiz_for_difficulty(content_session.difficulty_level)
+            
+            # For videos without transcripts (like music videos), show error instead of infinite retries
+            if not transcript:
+                logging.error(f"No transcript available for {content_session.youtube_url}. Cannot generate content.")
+                flash('Error fetching content from the video. The system currently works for videos in English with available transcripts.', 'error')
+                return redirect(url_for('index'))
             
             if need_learning or need_quiz:
                 logging.info(f"Generating content in parallel - Learning: {need_learning}, Quiz: {need_quiz}")
@@ -191,149 +195,50 @@ def quiz_display(session_id):
                 def generate_learning():
                     if need_learning:
                         learning_gen = get_learning_generator()
-                        result = learning_gen.generate_learning_content(content_session.youtube_url)
-                        # Basic validation that content was generated
-                        if result:
-                            
-                            # Additional validation: check if content seems related to a completely different topic
-                            content_text = result.get('content', '').lower()
-                            video_id = content_session.youtube_url.split('v=')[-1][:11] if 'v=' in content_session.youtube_url else ''
-                            
-                            # Log content validation for monitoring
-                            logging.info(f"Learning content generated for video {video_id}: {len(content_text)} chars")
-                            
-                        return result
+                        return learning_gen.generate_learning_content(content_session.youtube_url)
                     return None
                 
                 def generate_quiz():
                     if need_quiz:
-                        # Use simple transcript-based generation instead of enhanced_direct
-                        from youtube_processor import YouTubeProcessor
-                        processor = YouTubeProcessor()
-                        transcript = processor.get_transcript(content_session.youtube_url)
-                        
-                        if transcript:
-                            quiz_gen = get_quiz_generator()
-                            result = quiz_gen.generate_from_transcript(transcript, content_session.difficulty_level, content_session.youtube_url)
-                        else:
-                            logging.error(f"No transcript available for {content_session.youtube_url}")
-                            result = None
-                        
-                        # CRITICAL: Content validation to prevent data corruption
-                        if result and validate_quiz_content(result, content_session):
-                            # Emergency CRISPR contamination check
-                            contaminated = False
-                            for question in result:
-                                question_text = str(question.get('question', '')).lower()
-                                if any(keyword in question_text for keyword in ['crispr', 'cas9', 'bacteria', 'gene editing', 'dna', 'protein']):
-                                    logging.error(f"EMERGENCY: CRISPR contamination blocked for {content_session.youtube_url}")
-                                    contaminated = True
-                                    break
-                            
-                            if contaminated:
-                                return None
-                                
-                            video_id = content_session.youtube_url.split('v=')[-1][:11] if 'v=' in content_session.youtube_url else ''
-                            logging.info(f"Generated {len(result)} quiz questions for video {video_id}")
-                            
-                            if len(result) > 0:
-                                first_question = result[0].get('question', '').lower()
-                                logging.info(f"First quiz question preview: {first_question[:100]}...")
-                                
-                            # Additional validation: ensure session URL consistency
-                            logging.info(f"VALIDATION: Quiz content validated for URL {content_session.youtube_url}")
-                            return result
-                        else:
-                            logging.error(f"Quiz content validation failed for {content_session.youtube_url}")
-                            return None
+                        quiz_gen = get_quiz_generator()
+                        return quiz_gen.generate_enhanced_direct(content_session.youtube_url, content_session.difficulty_level)
                     return None
                 
-                # Execute in parallel using ThreadPoolExecutor with isolated error handling
+                # Execute in parallel using ThreadPoolExecutor
                 with concurrent.futures.ThreadPoolExecutor(max_workers=2) as executor:
                     future_learning = executor.submit(generate_learning) if need_learning else None
                     future_quiz = executor.submit(generate_quiz) if need_quiz else None
                     
-                    # Handle results independently to prevent cross-contamination
-                    learning_success = False
-                    quiz_success = False
-                    
+                    # Wait for results
                     if future_learning:
                         try:
-                            learning_data = future_learning.result(timeout=120)  # Extended timeout for large videos
+                            learning_data = future_learning.result(timeout=30)
                             if learning_data:
                                 content_session.set_learning_content(learning_data)
                                 content_session.learning_generated = True
-                                learning_success = True
                                 logging.info(f"Learning content generated and saved for session {session_id}")
                             else:
-                                logging.warning(f"Learning generation returned empty result for session {session_id}")
-                        except concurrent.futures.TimeoutError:
-                            logging.error(f"Learning content generation timed out for session {session_id}")
+                                logging.warning(f"Failed to generate learning content for session {session_id}")
                         except Exception as e:
-                            logging.error(f"Learning content generation failed for session {session_id}: {str(e)}")
+                            logging.error(f"Error generating learning content: {str(e)}")
                     
                     if future_quiz:
                         try:
-                            questions = future_quiz.result(timeout=120)  # Extended timeout for large videos
+                            questions = future_quiz.result(timeout=30)
                             if questions:
                                 content_session.set_questions(questions, content_session.difficulty_level)
-                                content_session.quiz_generated = True
-                                quiz_success = True
                                 logging.info(f"Quiz questions generated and saved for session {session_id}")
                             else:
-                                logging.warning(f"Quiz generation returned empty result for session {session_id}")
-                        except concurrent.futures.TimeoutError:
-                            logging.error(f"Quiz generation timed out for session {session_id}")
+                                logging.warning(f"Failed to generate quiz questions for session {session_id}")
                         except Exception as e:
-                            logging.error(f"Quiz generation failed for session {session_id}: {str(e)}")
-                    
-                    # If both generation attempts failed, mark session as failed and redirect to fresh attempt
-                    if not learning_success and not quiz_success:
-                        logging.error(f"Complete generation failure for session {session_id} - redirecting to create new session")
-                        flash('Content generation failed. Please try again with a fresh session.', 'error')
-                        return redirect(url_for('index'))
-                    
-                    # Log final generation status for debugging
-                    logging.info(f"Generation results for session {session_id}: Learning={learning_success}, Quiz={quiz_success}")
+                            logging.error(f"Error generating quiz questions: {str(e)}")
                 
                 # Commit all changes at once
                 db.session.commit()
             
-            # Get the final data with independent validation
+            # Get the final data
             questions = content_session.get_questions(content_session.difficulty_level)
             learning_content = content_session.get_learning_content()
-            
-            # Debug quiz retrieval with isolated error checking
-            logging.info(f"Retrieved questions: {len(questions) if questions else 0}")
-            if not questions:
-                logging.warning(f"No questions found for session {session_id}, difficulty {content_session.difficulty_level}")
-                # Check if this is a generation failure vs retrieval issue
-                if content_session.quiz_generated:
-                    logging.error(f"Quiz marked as generated but questions missing - potential data corruption")
-                else:
-                    logging.info(f"Quiz not yet generated for this difficulty level")
-                
-                # Independent quiz generation fallback if learning failed but transcript is available
-                if not content_session.quiz_generated:
-                    try:
-                        from youtube_processor import YouTubeProcessor
-                        processor = YouTubeProcessor()
-                        transcript = processor.get_transcript(content_session.youtube_url)
-                        if transcript:
-                            logging.info(f"Attempting fallback quiz generation for session {session_id}")
-                            quiz_gen = get_quiz_generator()
-                            # Use transcript-based fallback
-                            processor = YouTubeProcessor()
-                            transcript = processor.get_transcript(content_session.youtube_url)
-                            fallback_questions = quiz_gen.generate_from_transcript(transcript, content_session.difficulty_level, content_session.youtube_url) if transcript else None
-                            if fallback_questions and validate_quiz_content(fallback_questions, content_session):
-                                content_session.set_questions(fallback_questions, content_session.difficulty_level)
-                                content_session.quiz_generated = True
-                                db.session.commit()
-                                questions = fallback_questions
-                                logging.info(f"Fallback quiz generation successful for session {session_id}")
-                    except Exception as e:
-                        logging.error(f"Fallback quiz generation failed: {str(e)}")
             
             # Process learning content for proper markdown rendering
             if learning_content and learning_content.get('content'):
@@ -383,7 +288,6 @@ def quiz_display(session_id):
                     logging.warning(f"Failed to generate learning content for legacy session {session_id}")
         
         # Extract video ID for embedding
-        from youtube_processor import YouTubeProcessor
         processor = YouTubeProcessor()
         video_id = processor._extract_video_id(quiz_session.youtube_url)
         
@@ -406,11 +310,7 @@ def quiz_display(session_id):
             if not content_session.has_quiz_for_difficulty(url_difficulty.lower()):
                 logging.info(f"Generating quiz for new difficulty: {url_difficulty}")
                 quiz_gen = get_quiz_generator()
-                # Use transcript-based generation
-                from youtube_processor import YouTubeProcessor
-                processor = YouTubeProcessor()
-                transcript = processor.get_transcript(content_session.youtube_url)
-                questions = quiz_gen.generate_from_transcript(transcript, url_difficulty.lower(), content_session.youtube_url) if transcript else None
+                questions = quiz_gen.generate_enhanced_direct(content_session.youtube_url, url_difficulty.lower())
                 
                 if questions:
                     content_session.set_questions(questions, url_difficulty.lower())
@@ -425,11 +325,7 @@ def quiz_display(session_id):
             if url_difficulty.lower() != quiz_session.difficulty_level.lower():
                 # For legacy sessions, create new quiz with different difficulty
                 quiz_gen = get_quiz_generator()
-                # Use transcript-based generation
-                from youtube_processor import YouTubeProcessor
-                processor = YouTubeProcessor()
-                transcript = processor.get_transcript(quiz_session.youtube_url)
-                questions = quiz_gen.generate_from_transcript(transcript, url_difficulty.lower(), quiz_session.youtube_url) if transcript else None
+                questions = quiz_gen.generate_enhanced_direct(quiz_session.youtube_url, url_difficulty.lower())
                 
                 if questions:
                     # Update the session difficulty and questions
@@ -516,7 +412,7 @@ def results(result_id):
 @app.route('/loading/quiz/<int:session_id>')
 def loading_quiz(session_id):
     """Show loading screen while generating quiz content"""
-    session = ContentSession.query.get_or_404(session_id)
+    session = QuizSession.query.get_or_404(session_id)
     return render_template('loading_simple.html', session=session, content_type='quiz')
 
 @app.route('/loading/learning/<int:session_id>')
@@ -527,109 +423,24 @@ def loading_learning(session_id):
 
 @app.route('/check-status/quiz/<int:session_id>')
 def check_quiz_status(session_id):
-    """Check if quiz generation is complete, generate if needed"""
+    """Check if quiz generation is complete"""
     try:
-        content_session = ContentSession.query.get(session_id)
+        quiz_session = QuizSession.query.get_or_404(session_id)
         
-        if not content_session:
-            return jsonify({'complete': False, 'error': True, 'message': 'Session not found'})
-        
-        if content_session.quiz_generated:
+        if quiz_session.questions_json:
+            logging.info(f"Quiz session {session_id} is complete, redirecting")
             return jsonify({
                 'complete': True,
-                'redirect_url': url_for('quiz', session_id=session_id)
+                'redirect_url': url_for('quiz', session_id=session_id) + '?mode=quiz'
             })
         else:
-            # Generate quiz content in the background with timeout
-            try:
-                logging.info(f"Starting quiz generation for session {session_id}")
-                
-                def generate_quiz_with_timeout():
-                    try:
-                        logging.info(f"Starting quiz generation for {content_session.youtube_url}")
-                        
-                        # Step 1: Get transcript
-                        from youtube_processor import YouTubeProcessor
-                        processor = YouTubeProcessor()
-                        transcript = processor.get_transcript(content_session.youtube_url)
-                        
-                        if not transcript:
-                            logging.error(f"No transcript available for {content_session.youtube_url}")
-                            return None, 'No transcript available for this video'
-                        
-                        logging.info(f"Transcript retrieved: {len(transcript)} characters")
-                        
-                        # Step 2: Generate quiz
-                        quiz_gen = get_quiz_generator()
-                        questions = quiz_gen.generate_from_transcript(transcript, content_session.difficulty_level, content_session.youtube_url)
-                        
-                        if questions:
-                            logging.info(f"Quiz generation successful: {len(questions)} questions")
-                            return questions, None
-                        else:
-                            logging.error("Quiz generator returned None")
-                            return None, 'Quiz generation returned no results'
-                            
-                    except Exception as e:
-                        logging.error(f"Exception in quiz generation: {str(e)}")
-                        import traceback
-                        traceback.print_exc()
-                        return None, f'Quiz generation error: {str(e)}'
-                
-                # Use ThreadPoolExecutor with 120-second timeout for background generation
-                with concurrent.futures.ThreadPoolExecutor() as executor:
-                    future = executor.submit(generate_quiz_with_timeout)
-                    try:
-                        questions, error_msg = future.result(timeout=120)
-                        
-                        if error_msg:
-                            logging.error(f"Quiz generation failed for session {session_id}: {error_msg}")
-                            content_session.quiz_generated = True  # Mark as processed to prevent retries
-                            db.session.commit()
-                            return jsonify({'complete': False, 'error': True, 'message': error_msg})
-                        
-                        if questions:
-                            logging.info(f"Quiz generated successfully for session {session_id}")
-                            content_session.set_questions(questions, content_session.difficulty_level)
-                            content_session.quiz_generated = True
-                            
-                            # Store coverage information
-                            processor = YouTubeProcessor()
-                            transcript = processor.get_transcript(content_session.youtube_url)
-                            if transcript:
-                                content_session.quiz_chars_used = min(100000, len(transcript))
-                            
-                            db.session.commit()
-                            logging.info(f"Quiz questions generated and saved for session {session_id}")
-                            
-                            return jsonify({
-                                'complete': True,
-                                'redirect_url': url_for('quiz', session_id=session_id)
-                            })
-                        else:
-                            logging.error(f"Quiz generation failed for session {session_id} - no questions returned")
-                            content_session.quiz_generated = True
-                            db.session.commit()
-                            return jsonify({'complete': False, 'error': True, 'message': 'Quiz generation failed'})
-                            
-                    except concurrent.futures.TimeoutError:
-                        logging.error(f"Quiz generation timed out for session {session_id} after 120 seconds")
-                        content_session.quiz_generated = True  # Mark as processed to prevent retries
-                        db.session.commit()
-                        return jsonify({'complete': False, 'error': True, 'message': 'Generation timed out after 2 minutes. The video may be too complex. Try a shorter video or "Choose for me" option.'})
-                    
-            except Exception as gen_error:
-                error_message = str(gen_error)
-                logging.error(f"Exception during quiz generation for session {session_id}: {error_message}")
-                
-                # Check for API limit errors and provide specific message
-                if "API limit hit" in error_message:
-                    return jsonify({'complete': False, 'error': True, 'message': error_message})
-                
-                # Mark as failed to prevent infinite retries
-                content_session.quiz_generated = True
-                db.session.commit()
-                return jsonify({'complete': False, 'error': True, 'message': 'Generation error occurred'})
+            # Check if session has been trying for too long (older than 5 minutes)
+            from datetime import datetime, timedelta
+            if quiz_session.created_at < datetime.utcnow() - timedelta(minutes=5):
+                logging.warning(f"Quiz session {session_id} timed out, marking as failed")
+                return jsonify({'complete': False, 'error': True, 'timeout': True})
+            else:
+                return jsonify({'complete': False})
             
     except Exception as e:
         logging.error(f"Error checking quiz status: {str(e)}")
@@ -661,10 +472,6 @@ def check_learning_status(session_id):
                 return jsonify({'complete': False, 'error': True, 'message': 'No sessions available'})
         
         if content_session.learning_generated:
-            # Set a flag in the session to remember this came from Learn mode
-            content_session.show_learn_tab = True
-            db.session.commit()
-            
             return jsonify({
                 'complete': True,
                 'redirect_url': url_for('quiz', session_id=session_id) + '?mode=learn'
@@ -722,8 +529,8 @@ def check_learning_status(session_id):
         logging.error(f"Error checking learning status: {str(e)}")
         return jsonify({'complete': False, 'error': True})
 
-@app.route('/learning/', methods=['POST'])
-def learning():
+@app.route('/generate_learning', methods=['POST'])
+def generate_learning():
     """Process YouTube URL and generate learning content"""
     try:
         youtube_url = request.form.get('youtube_url')
@@ -747,12 +554,11 @@ def learning():
         content_session.video_title = video_info.get('title', 'Unknown')
         content_session.processing_mode = 'enhanced_direct'
         content_session.difficulty_level = difficulty_level
-        content_session.show_learn_tab = True  # Set flag for Learn mode
         db.session.add(content_session)
         db.session.commit()
         
-        # Redirect to quiz display with learning mode
-        return redirect(url_for('quiz', session_id=content_session.id))
+        # Redirect to loading screen immediately, generation happens in background
+        return redirect(url_for('loading_learning', session_id=content_session.id))
         
     except Exception as e:
         logging.error(f"Error in generate_learning: {str(e)}")
@@ -870,13 +676,7 @@ def api_generate_quiz(session_id, difficulty):
             if not content_session.has_quiz_for_difficulty(difficulty.lower()):
                 logging.info(f"Generating quiz for session {session_id}, difficulty: {difficulty}")
                 quiz_gen = get_quiz_generator()
-                
-                # Use direct generation without transcript validation
-                # Use transcript-based generation
-                from youtube_processor import YouTubeProcessor
-                processor = YouTubeProcessor()
-                transcript = processor.get_transcript(content_session.youtube_url)
-                questions = quiz_gen.generate_from_transcript(transcript, difficulty.lower(), content_session.youtube_url) if transcript else None
+                questions = quiz_gen.generate_enhanced_direct(content_session.youtube_url, difficulty.lower())
                 
                 if questions:
                     content_session.set_questions(questions, difficulty.lower())
@@ -899,11 +699,7 @@ def api_generate_quiz(session_id, difficulty):
             # For legacy sessions, generate new quiz with different difficulty
             logging.info(f"Generating quiz for legacy session {session_id}, difficulty: {difficulty}")
             quiz_gen = get_quiz_generator()
-            # Use transcript-based generation
-            from youtube_processor import YouTubeProcessor
-            processor = YouTubeProcessor()
-            transcript = processor.get_transcript(quiz_session.youtube_url)
-            questions = quiz_gen.generate_from_transcript(transcript, difficulty.lower(), quiz_session.youtube_url) if transcript else None
+            questions = quiz_gen.generate_enhanced_direct(quiz_session.youtube_url, difficulty.lower())
             
             if questions:
                 quiz_session.set_questions(questions)
