@@ -12,29 +12,26 @@ class YouTubeProcessor:
         """Initialize YouTube processor with optional proxy configuration"""
         self.proxy_config = None
         
-        # Log environment details for debugging
-        is_production = bool(os.environ.get('REPLIT_DEPLOYMENT'))
-        has_proxy_username = bool(os.environ.get('WEBSHARE_PROXY_USERNAME'))
-        logging.info(f"Environment: production={is_production}, proxy_username_available={has_proxy_username}")
-        
-        # Always try to use proxy if credentials are available (both prod and dev)
-        proxy_username = os.environ.get('WEBSHARE_PROXY_USERNAME', 'wqjjlzit')
-        proxy_password = os.environ.get('WEBSHARE_PROXY_PASSWORD', '3181l6mw8z9o')
-        
-        if proxy_username and proxy_password and proxy_username not in ['not set', '']:
-            try:
+        # Check if running in production environment and proxy credentials are available
+        if os.environ.get('REPLIT_DEPLOYMENT') and os.environ.get('WEBSHARE_PROXY_USERNAME'):
+            self.proxy_config = WebshareProxyConfig(
+                proxy_username=os.environ.get('WEBSHARE_PROXY_USERNAME', 'wqjjlzit'),
+                proxy_password=os.environ.get('WEBSHARE_PROXY_PASSWORD', '3181l6mw8z9o')
+            )
+            logging.info("Initialized YouTube processor with proxy configuration for production")
+        else:
+            # Use proxy credentials directly for testing if available
+            proxy_username = os.environ.get('WEBSHARE_PROXY_USERNAME', 'wqjjlzit')
+            proxy_password = os.environ.get('WEBSHARE_PROXY_PASSWORD', '3181l6mw8z9o')
+            
+            if proxy_username and proxy_password and proxy_username != 'not set':
                 self.proxy_config = WebshareProxyConfig(
                     proxy_username=proxy_username,
                     proxy_password=proxy_password
                 )
-                env_type = "production" if is_production else "development"
-                logging.info(f"Initialized YouTube processor with proxy configuration for {env_type}")
-                logging.info(f"Proxy username: {proxy_username[:3]}***")
-            except Exception as proxy_error:
-                logging.error(f"Failed to initialize proxy configuration: {str(proxy_error)}")
-                self.proxy_config = None
-        else:
-            logging.info("Initialized YouTube processor without proxy (no valid credentials)")
+                logging.info("Initialized YouTube processor with proxy configuration for testing")
+            else:
+                logging.info("Initialized YouTube processor without proxy (development mode)")
     
     def get_video_info(self, youtube_url: str) -> Optional[Dict]:
         """Extract basic video information from YouTube URL"""
@@ -68,50 +65,31 @@ class YouTubeProcessor:
             video_duration = video_info.get('duration', 'Unknown') if video_info else 'Unknown'
             
             # Try to get transcript using youtube-transcript-api with proxy if available
-            transcript_list = None
             try:
                 if self.proxy_config:
-                    # Use proxy configuration first
-                    logging.info(f"Attempting proxy fetch for video: {video_id}")
-                    logging.info(f"Proxy config: username={self.proxy_config.proxy_username[:3]}***")
+                    # Use proxy configuration for production
                     yt_api = YouTubeTranscriptApi(proxy_config=self.proxy_config)
                     transcript_list = yt_api.get_transcript(video_id)
-                    logging.info(f"Successfully fetched transcript via proxy: {video_id}")
+                    logging.info(f"Using proxy for transcript fetch: {video_id}")
                 else:
                     # Direct API call for development
-                    logging.info(f"Attempting direct fetch for video: {video_id}")
                     transcript_list = YouTubeTranscriptApi.get_transcript(video_id)
-                    logging.info(f"Successfully fetched transcript directly: {video_id}")
-            except Exception as proxy_error:
-                # If proxy fails, try direct connection as fallback
-                if self.proxy_config:
-                    logging.warning(f"Proxy fetch failed for {video_id}: {str(proxy_error)}")
-                    logging.info(f"Attempting direct fetch as fallback for video: {video_id}")
-                    try:
-                        transcript_list = YouTubeTranscriptApi.get_transcript(video_id)
-                        logging.info(f"Successfully fetched transcript via direct fallback: {video_id}")
-                    except Exception as direct_error:
-                        logging.error(f"Both proxy and direct fetch failed for {video_id}: {str(direct_error)}")
-                        raise direct_error
-                else:
-                    raise proxy_error
-            
-            # Process transcript if we got it
-            if transcript_list:
+                
                 # Calculate transcript coverage
-                first_timestamp = transcript_list[0]['start']
-                last_entry = transcript_list[-1]
-                last_timestamp = last_entry['start'] + last_entry.get('duration', 0)
-                transcript_duration = last_timestamp - first_timestamp
+                if transcript_list:
+                    first_timestamp = transcript_list[0]['start']
+                    last_entry = transcript_list[-1]
+                    last_timestamp = last_entry['start'] + last_entry.get('duration', 0)
+                    transcript_duration = last_timestamp - first_timestamp
+                    
+                    logging.info(f"Transcript coverage: {transcript_duration:.1f}s, Video duration: {video_duration}")
+                    logging.info(f"Transcript entries: {len(transcript_list)}")
+                    
+                    # Calculate coverage percentage if video duration is available
+                    if video_duration != 'Unknown' and isinstance(video_duration, (int, float)):
+                        coverage_percent = (transcript_duration / video_duration) * 100
+                        logging.info(f"Transcript coverage: {coverage_percent:.1f}% of video duration")
                 
-                logging.info(f"Transcript coverage: {transcript_duration:.1f}s, Video duration: {video_duration}")
-                logging.info(f"Transcript entries: {len(transcript_list)}")
-                
-                # Calculate coverage percentage if video duration is available
-                if video_duration != 'Unknown' and isinstance(video_duration, (int, float)):
-                    coverage_percent = (transcript_duration / video_duration) * 100
-                    logging.info(f"Transcript coverage: {coverage_percent:.1f}% of video duration")
-            
                 # Combine all transcript entries into a single text
                 transcript_text = " ".join([entry['text'] for entry in transcript_list])
                 
@@ -132,21 +110,12 @@ class YouTubeProcessor:
                 
                 return transcript_text
                 
-        except Exception as transcript_error:
-                logging.error(f"Primary transcript fetch failed for video {video_id}: {str(transcript_error)}")
-                logging.error(f"Error type: {type(transcript_error).__name__}")
-                logging.error(f"Proxy config status: {'Enabled' if self.proxy_config else 'Disabled'}")
+            except Exception as transcript_error:
+                logging.warning(f"Could not get transcript for video {video_id}: {str(transcript_error)}")
                 
                 # Try to get auto-generated captions in different languages
                 try:
-                    logging.info(f"Attempting fallback transcript list for video: {video_id}")
-                    if self.proxy_config:
-                        yt_api = YouTubeTranscriptApi(proxy_config=self.proxy_config)
-                        transcript_list = yt_api.list_transcripts(video_id)
-                        logging.info(f"Got transcript list via proxy for video: {video_id}")
-                    else:
-                        transcript_list = YouTubeTranscriptApi.list_transcripts(video_id)
-                        logging.info(f"Got transcript list directly for video: {video_id}")
+                    transcript_list = YouTubeTranscriptApi.list_transcripts(video_id)
                     
                     # Try to find English transcript first
                     for transcript in transcript_list:
@@ -189,16 +158,16 @@ class YouTubeProcessor:
                     return None
             
         except Exception as e:
-            logging.error(f"Error getting transcript: {str(e)}")
+            logging.error(f"Error getting transcript for {youtube_url}: {str(e)}")
             return None
     
     def _extract_video_id(self, youtube_url: str) -> Optional[str]:
         """Extract video ID from various YouTube URL formats"""
         try:
-            # Handle different YouTube URL formats
+            # Handle different URL formats
             patterns = [
                 r'(?:youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/embed\/)([^&\n?#]+)',
-                r'youtube\.com\/watch\?.*v=([^&\n?#]+)'
+                r'youtube\.com\/v\/([^&\n?#]+)',
             ]
             
             for pattern in patterns:
@@ -206,23 +175,25 @@ class YouTubeProcessor:
                 if match:
                     return match.group(1)
             
+            # Try parsing as URL
+            parsed_url = urlparse(youtube_url)
+            if 'youtube.com' in parsed_url.netloc:
+                query_params = parse_qs(parsed_url.query)
+                if 'v' in query_params:
+                    return query_params['v'][0]
+            elif 'youtu.be' in parsed_url.netloc:
+                return parsed_url.path[1:]  # Remove the leading '/'
+            
             return None
             
         except Exception as e:
-            logging.error(f"Error extracting video ID: {str(e)}")
+            logging.error(f"Error extracting video ID from {youtube_url}: {str(e)}")
             return None
     
     def validate_youtube_url(self, url: str) -> bool:
         """Validate if the URL is a valid YouTube URL"""
         try:
-            youtube_patterns = [
-                r'(https?://)?(www\.)?(youtube\.com|youtu\.be)',
-                r'youtube\.com\/watch\?.*v=',
-                r'youtu\.be\/'
-            ]
-            
-            return any(re.search(pattern, url) for pattern in youtube_patterns)
-            
-        except Exception as e:
-            logging.error(f"Error validating URL: {str(e)}")
+            video_id = self._extract_video_id(url)
+            return video_id is not None
+        except:
             return False
