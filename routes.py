@@ -707,18 +707,16 @@ def proxy_debug():
             'error_repr': repr(e)
         }
     
-    # Test direct proxy credentials format
+    # Test direct proxy credentials format using p.webshare.io
     proxy_test_info = None
     if proxy_username and proxy_password:
         try:
-            from youtube_transcript_api.proxies import WebshareProxyConfig
-            test_proxy = WebshareProxyConfig(
-                proxy_username=proxy_username,
-                proxy_password=proxy_password
-            )
+            proxy_url = f"http://{proxy_username}:{proxy_password}@p.webshare.io:80"
+            proxy_dict = {'http': proxy_url, 'https': proxy_url}
             proxy_test_info = {
                 'proxy_creation_success': True,
-                'proxy_repr': repr(test_proxy)
+                'proxy_endpoint': 'p.webshare.io:80',
+                'proxy_url_format': f"http://{proxy_username}:***@p.webshare.io:80"
             }
         except Exception as proxy_error:
             proxy_test_info = {

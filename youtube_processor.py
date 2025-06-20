@@ -34,7 +34,8 @@ class YouTubeProcessor:
         if proxy_username and proxy_password and proxy_username != 'not set':
             try:
                 # Create proper proxy dictionary format for YouTube API
-                proxy_url = f"http://{proxy_username}:{proxy_password}@rotating-residential.webshare.io:8080"
+                # Use p.webshare.io as the correct WebShare endpoint
+                proxy_url = f"http://{proxy_username}:{proxy_password}@p.webshare.io:80"
                 self.proxy_config = {
                     'http': proxy_url,
                     'https': proxy_url
