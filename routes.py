@@ -124,39 +124,6 @@ def quiz():
     
     # GET request - redirect to home  
     return redirect(url_for('index'))
-        
-        # Generate quiz based on processing mode
-        try:
-            quiz_gen = get_quiz_generator()
-        except RuntimeError as e:
-            flash(str(e), 'error')
-            return redirect(url_for('index'))
-        
-        # Skip transcript validation completely - let content generation handle it
-        logging.info(f"Creating session for {youtube_url} - transcript validation deferred to generation phase")
-        
-        # Always create a completely fresh session - no reuse to prevent contamination
-        content_session = ContentSession()
-        content_session.youtube_url = youtube_url
-        content_session.video_title = video_info.get('title', f'YouTube Video {video_info.get("id", "")}')
-        content_session.processing_mode = processing_mode
-        content_session.difficulty_level = difficulty_level
-        content_session.quiz_generated = False
-        content_session.learning_generated = False
-        
-        # No session cleanup or caching - completely fresh approach every time
-        
-        db.session.add(content_session)
-        db.session.commit()
-        logging.info(f"Created fresh ContentSession {content_session.id} for {youtube_url} (no session reuse)")
-        
-        # Redirect to loading screen for quiz generation
-        return redirect(url_for('loading_quiz', session_id=content_session.id))
-        
-    except Exception as e:
-        logging.error(f"Error generating quiz: {str(e)}")
-        flash('An error occurred while generating the quiz. Please try again.', 'error')
-        return redirect(url_for('index'))
 
 @app.route('/quiz/<int:session_id>')
 def quiz_display(session_id):
