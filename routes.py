@@ -116,7 +116,7 @@ def quiz_route():
         video_id = processor._extract_video_id(content_session.youtube_url)
         
         return render_template('quiz.html', 
-                             session=content_session, 
+                             quiz_session=content_session, 
                              questions=questions,
                              video_id=video_id,
                              learning_content=None)
@@ -124,6 +124,49 @@ def quiz_route():
     except Exception as e:
         logging.error(f"Error displaying quiz: {str(e)}")
         flash('Error loading quiz', 'error')
+        return redirect(url_for('index'))
+
+
+@app.route('/quiz/submit/<int:session_id>', methods=['POST'])
+def submit_quiz(session_id):
+    """Handle quiz submission and scoring"""
+    try:
+        content_session = ContentSession.query.get_or_404(session_id)
+        questions = content_session.get_questions(content_session.difficulty_level)
+        
+        if not questions:
+            flash('Quiz not found', 'error')
+            return redirect(url_for('index'))
+        
+        # Calculate score
+        user_answers = []
+        correct_count = 0
+        
+        for i, question in enumerate(questions):
+            user_answer = request.form.get(f'question_{i}')
+            correct_answer = question.get('correct_answer')
+            
+            is_correct = user_answer == correct_answer
+            if is_correct:
+                correct_count += 1
+                
+            user_answers.append({
+                'question_index': i,
+                'user_answer': user_answer,
+                'correct_answer': correct_answer,
+                'is_correct': is_correct
+            })
+        
+        score_percentage = int((correct_count / len(questions)) * 100)
+        
+        # Store result (optional - can be saved to database if needed)
+        flash(f'Quiz completed! You scored {correct_count}/{len(questions)} ({score_percentage}%)', 'success')
+        
+        return redirect(url_for('quiz_route', session_id=session_id, completed=1))
+        
+    except Exception as e:
+        logging.error(f"Error submitting quiz: {str(e)}")
+        flash('Error submitting quiz', 'error')
         return redirect(url_for('index'))
 
 
