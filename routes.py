@@ -675,6 +675,48 @@ def internal_error(error):
     db.session.rollback()
     return redirect(url_for('index'))
 
+@app.route('/proxy-debug')
+def proxy_debug():
+    """Debug endpoint to check proxy configuration in production"""
+    import os
+    from youtube_processor import YouTubeProcessor
+    
+    # Get environment info
+    deployment_env = os.environ.get('REPLIT_DEPLOYMENT')
+    proxy_username = os.environ.get('WEBSHARE_PROXY_USERNAME')
+    proxy_password = os.environ.get('WEBSHARE_PROXY_PASSWORD')
+    
+    # Get all Replit environment variables
+    all_env_vars = dict(os.environ)
+    replit_vars = {k: v for k, v in all_env_vars.items() if 'REPLIT' in k.upper()}
+    
+    # Test proxy initialization
+    processor = YouTubeProcessor()
+    
+    # Test transcript fetch with a known working video
+    test_url = "https://www.youtube.com/watch?v=dQw4w9WgXcQ"
+    transcript_result = processor.get_transcript(test_url)
+    
+    debug_info = {
+        'environment': {
+            'REPLIT_DEPLOYMENT': deployment_env,
+            'PROXY_USERNAME': proxy_username,
+            'PROXY_PASSWORD': '***set***' if proxy_password else 'NOT_SET',
+            'replit_vars': list(replit_vars.keys())
+        },
+        'proxy_config': {
+            'proxy_initialized': bool(processor.proxy_config),
+            'proxy_config_type': str(type(processor.proxy_config)) if processor.proxy_config else None
+        },
+        'transcript_test': {
+            'test_url': test_url,
+            'transcript_success': bool(transcript_result),
+            'transcript_length': len(transcript_result) if transcript_result else 0
+        }
+    }
+    
+    return f"<pre>{str(debug_info)}</pre>"
+
 # Catch-all route for any invalid URLs
 @app.route('/<path:path>')
 def catch_all(path):
