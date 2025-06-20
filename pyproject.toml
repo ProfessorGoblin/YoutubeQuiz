@@ -1,0 +1,23 @@
+[build-system]
+requires = ["setuptools>=45", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "youtube-quiz-generator"
+version = "1.0.0"
+description = "AI-powered YouTube video quiz generator"
+dependencies = [
+    "Flask==3.0.0",
+    "Flask-SQLAlchemy==3.1.1",
+    "gunicorn==21.2.0",
+    "google-generativeai==0.3.2",
+    "youtube-transcript-api==0.6.1",
+    "requests==2.31.0",
+    "markdown==3.5.1",
+    "Werkzeug==3.0.1",
+    "SQLAlchemy==2.0.23",
+    "psycopg2-binary==2.9.9"
+]
+
+[tool.setuptools]
+packages = ["."]
