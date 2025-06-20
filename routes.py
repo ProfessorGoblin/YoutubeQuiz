@@ -41,7 +41,7 @@ def index():
 
 @app.route('/generate_quiz', methods=['POST'])
 def generate_quiz():
-    """Process YouTube URL and generate quiz"""
+    """Process YouTube URL and generate unified content session"""
     try:
         youtube_url = request.form.get('youtube_url')
         processing_mode = request.form.get('processing_mode')
@@ -59,44 +59,20 @@ def generate_quiz():
             flash('Invalid YouTube URL or video not accessible', 'error')
             return redirect(url_for('index'))
         
-        # Generate quiz based on processing mode
-        try:
-            quiz_gen = get_quiz_generator()
-        except RuntimeError as e:
-            flash(str(e), 'error')
-            return redirect(url_for('index'))
+        # Create unified content session
+        content_session = ContentSession()
+        content_session.youtube_url = youtube_url
+        content_session.video_title = video_info.get('title', 'Unknown')
+        content_session.processing_mode = processing_mode
+        content_session.difficulty_level = difficulty_level
+        content_session.quiz_generated = False
+        content_session.learning_generated = False
         
-        if processing_mode == 'direct_video':
-            questions = quiz_gen.generate_from_video_direct(youtube_url, difficulty_level)
-        elif processing_mode == 'transcript':
-            transcript = processor.get_transcript(youtube_url)
-            if not transcript:
-                flash('Could not extract transcript from video', 'error')
-                return redirect(url_for('index'))
-            questions = quiz_gen.generate_from_transcript(transcript, difficulty_level)
-        elif processing_mode == 'enhanced_direct':
-            questions = quiz_gen.generate_enhanced_direct(youtube_url, difficulty_level)
-        else:
-            flash('Invalid processing mode', 'error')
-            return redirect(url_for('index'))
-        
-        if not questions:
-            flash('Could not generate quiz questions', 'error')
-            return redirect(url_for('index'))
-        
-        # Save quiz session using original working model
-        quiz_session = QuizSession()
-        quiz_session.youtube_url = youtube_url
-        quiz_session.video_title = video_info.get('title', 'Unknown')
-        quiz_session.processing_mode = processing_mode
-        quiz_session.difficulty_level = difficulty_level
-        quiz_session.set_questions(questions)
-        
-        db.session.add(quiz_session)
+        db.session.add(content_session)
         db.session.commit()
         
-        # Redirect to loading screen first, then process in background
-        return redirect(url_for('loading_quiz', session_id=quiz_session.id))
+        # Redirect to unified content interface with quiz mode
+        return redirect(url_for('content_quiz', session_id=content_session.id) + '?mode=quiz')
         
     except Exception as e:
         logging.error(f"Error generating quiz: {str(e)}")
