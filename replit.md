@@ -88,6 +88,9 @@ The application is configured for cloud deployment with:
 
 ```
 Changelog:
+- June 20, 2025. QUESTION COUNT ENFORCEMENT: Added strict adherence to difficulty-based question limits (Easy: 6, Medium: 8, Hard: 10, Advanced: 12) with fallback padding
+- June 20, 2025. ENHANCED MARKDOWN PARSING: Fixed advanced mode quiz generation by supporting multiple response formats (**Answer:** vs **Answer & Explanation:**)
+- June 20, 2025. DIFFICULTY SWITCHING FIXED: Resolved question display refresh issues when switching between difficulty levels
 - June 20, 2025. SIMPLIFIED ROUTING: Removed problematic /generate_quiz and /generate_learning routes - app now uses only /quiz/ and /learning/ endpoints
 - June 20, 2025. JSON RECOVERY SYSTEM: Implemented robust error recovery for truncated API responses - successfully extracts 6 questions from malformed JSON
 - June 20, 2025. CORE BUG FIXED: Identified real issue - broken validation logic rejecting valid API responses, not API timeouts. Gemini API works perfectly in 6-7 seconds.

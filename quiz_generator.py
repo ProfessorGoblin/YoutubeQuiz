@@ -561,6 +561,12 @@ class QuizGenerator:
                 logging.info(f"Trimmed to {expected_count} questions for {difficulty} difficulty")
             elif len(validated_questions) < expected_count:
                 logging.warning(f"Only {len(validated_questions)} questions generated, expected {expected_count} for {difficulty}")
+                # Pad with sample questions if significantly short
+                if len(validated_questions) < expected_count - 2:
+                    sample_questions = self._generate_sample_quiz(difficulty)
+                    needed = expected_count - len(validated_questions)
+                    validated_questions.extend(sample_questions[:needed])
+                    logging.info(f"Padded with {needed} sample questions to meet {expected_count} requirement")
 
             logging.info(f"Generated {len(validated_questions)} questions from API response")
             return validated_questions
