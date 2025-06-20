@@ -89,6 +89,12 @@ The application is configured for cloud deployment with:
 
 ```
 Changelog:
+- June 20, 2025. QUIZ DISPLAY FIXED: Resolved memory crashes and empty quiz display issues with smart caching approach
+  * Fixed memory overflow crashes (SIGKILL errors) caused by multiple simultaneous AI generation requests
+  * Implemented smart caching that generates questions once per difficulty and reuses them to prevent crashes
+  * Eliminated "Internal Server Error" pages and empty quiz displays showing "0 Questions"
+  * Verified quiz now displays "12 Questions" for Advanced difficulty with proper question content
+  * Maintained user experience while ensuring system stability and memory efficiency
 - June 20, 2025. SESSION ID COLLISION ELIMINATED: Implemented unified session ID sequence to prevent data integrity issues
   * Created unified_session_id_seq PostgreSQL sequence starting at 100 to ensure unique IDs across both session tables
   * Added get_next_unified_session_id() helper function for consistent ID generation

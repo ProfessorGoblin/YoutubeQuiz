@@ -219,17 +219,28 @@ def quiz(session_id):
                 # Commit all changes at once
                 db.session.commit()
             
-            # Generate fresh questions for current difficulty (no cache approach)
-            logging.info(f"Generating fresh questions for difficulty: {content_session.difficulty_level}")
-            quiz_gen = get_quiz_generator()
-            questions = quiz_gen.generate_enhanced_direct(content_session.youtube_url, content_session.difficulty_level)
+            # Check if we have cached questions first, then generate if needed
+            questions = content_session.get_questions(content_session.difficulty_level)
             
             if not questions:
-                # Fallback to empty questions list if generation fails
-                questions = []
-                logging.warning(f"Failed to generate questions for session {session_id}")
+                try:
+                    logging.info(f"Generating questions for difficulty: {content_session.difficulty_level}")
+                    quiz_gen = get_quiz_generator()
+                    questions = quiz_gen.generate_enhanced_direct(content_session.youtube_url, content_session.difficulty_level)
+                    
+                    if questions:
+                        # Save generated questions to avoid regenerating
+                        content_session.set_questions(questions, content_session.difficulty_level)
+                        db.session.commit()
+                        logging.info(f"Generated and cached {len(questions)} questions for {content_session.difficulty_level}")
+                    else:
+                        questions = []
+                        logging.warning(f"Failed to generate questions for session {session_id}")
+                except Exception as e:
+                    logging.error(f"Error generating questions: {str(e)}")
+                    questions = []
             else:
-                logging.info(f"Generated {len(questions)} fresh questions for {content_session.difficulty_level}")
+                logging.info(f"Using cached {len(questions)} questions for {content_session.difficulty_level}")
             
             learning_content = content_session.get_learning_content()
             
@@ -564,18 +575,27 @@ def api_generate_quiz(session_id, difficulty):
         content_session = ContentSession.query.get(session_id)
         
         if content_session:
-            # Always generate fresh questions (no cache approach)
-            logging.info(f"Generating fresh quiz for session {session_id}, difficulty: {difficulty}")
-            quiz_gen = get_quiz_generator()
-            questions = quiz_gen.generate_enhanced_direct(content_session.youtube_url, difficulty.lower())
-            
-            if questions:
-                logging.info(f"Generated {len(questions)} fresh questions for session {session_id}, difficulty: {difficulty}")
+            # Check if questions already exist for this difficulty
+            if content_session.has_quiz_for_difficulty(difficulty.lower()):
                 content_session.difficulty_level = difficulty.lower()
                 db.session.commit()
-                return jsonify({'success': True, 'message': 'Quiz generated successfully'})
-            else:
-                logging.error(f"No questions generated for session {session_id}, difficulty: {difficulty}")
+                return jsonify({'success': True, 'message': 'Quiz already available'})
+            
+            # Generate questions only if they don't exist
+            try:
+                logging.info(f"Generating quiz for session {session_id}, difficulty: {difficulty}")
+                quiz_gen = get_quiz_generator()
+                questions = quiz_gen.generate_enhanced_direct(content_session.youtube_url, difficulty.lower())
+                
+                if questions:
+                    content_session.set_questions(questions, difficulty.lower())
+                    content_session.difficulty_level = difficulty.lower()
+                    db.session.commit()
+                    return jsonify({'success': True, 'message': 'Quiz generated successfully'})
+                else:
+                    return jsonify({'error': 'Failed to generate quiz questions'}), 500
+            except Exception as e:
+                logging.error(f"Error generating quiz: {str(e)}")
                 return jsonify({'error': 'Failed to generate quiz questions'}), 500
         else:
             # Handle legacy QuizSession
@@ -607,16 +627,12 @@ def api_quiz_content(session_id, difficulty):
         content_session = ContentSession.query.get(session_id)
         
         if content_session:
-            # Always generate fresh questions (no cache approach)
-            logging.info(f"Generating fresh quiz content for session {session_id}, difficulty: {difficulty}")
-            quiz_gen = get_quiz_generator()
-            questions = quiz_gen.generate_enhanced_direct(content_session.youtube_url, difficulty.lower())
+            # Use cached questions if available, otherwise return empty
+            questions = content_session.get_questions(difficulty.lower())
             
             if not questions:
+                logging.info(f"No cached questions found for session {session_id}, difficulty: {difficulty}")
                 questions = []
-                logging.warning(f"Failed to generate questions for session {session_id}")
-            else:
-                logging.info(f"Generated {len(questions)} fresh questions for API content request")
                 
             return jsonify({
                 'questions': questions,
