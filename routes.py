@@ -245,8 +245,17 @@ def quiz(session_id):
                 
                 def generate_quiz():
                     if need_quiz:
-                        quiz_gen = get_quiz_generator()
-                        result = quiz_gen.generate_enhanced_direct(content_session.youtube_url, content_session.difficulty_level)
+                        # Use simple transcript-based generation instead of enhanced_direct
+                        from youtube_processor import YouTubeProcessor
+                        processor = YouTubeProcessor()
+                        transcript = processor.get_transcript(content_session.youtube_url)
+                        
+                        if transcript:
+                            quiz_gen = get_quiz_generator()
+                            result = quiz_gen.generate_from_transcript(transcript, content_session.difficulty_level, content_session.youtube_url)
+                        else:
+                            logging.error(f"No transcript available for {content_session.youtube_url}")
+                            result = None
                         
                         # CRITICAL: Content validation to prevent data corruption
                         if result and validate_quiz_content(result, content_session):
@@ -350,7 +359,11 @@ def quiz(session_id):
                         if transcript:
                             logging.info(f"Attempting fallback quiz generation for session {session_id}")
                             quiz_gen = get_quiz_generator()
-                            fallback_questions = quiz_gen.generate_enhanced_direct(content_session.youtube_url, content_session.difficulty_level)
+                            # Use transcript-based fallback
+                            from youtube_processor import YouTubeProcessor
+                            processor = YouTubeProcessor()
+                            transcript = processor.get_transcript(content_session.youtube_url)
+                            fallback_questions = quiz_gen.generate_from_transcript(transcript, content_session.difficulty_level, content_session.youtube_url) if transcript else None
                             if fallback_questions and validate_quiz_content(fallback_questions, content_session):
                                 content_session.set_questions(fallback_questions, content_session.difficulty_level)
                                 content_session.quiz_generated = True
@@ -430,7 +443,11 @@ def quiz(session_id):
             if not content_session.has_quiz_for_difficulty(url_difficulty.lower()):
                 logging.info(f"Generating quiz for new difficulty: {url_difficulty}")
                 quiz_gen = get_quiz_generator()
-                questions = quiz_gen.generate_enhanced_direct(content_session.youtube_url, url_difficulty.lower())
+                # Use transcript-based generation
+                from youtube_processor import YouTubeProcessor
+                processor = YouTubeProcessor()
+                transcript = processor.get_transcript(content_session.youtube_url)
+                questions = quiz_gen.generate_from_transcript(transcript, url_difficulty.lower(), content_session.youtube_url) if transcript else None
                 
                 if questions:
                     content_session.set_questions(questions, url_difficulty.lower())
@@ -445,7 +462,11 @@ def quiz(session_id):
             if url_difficulty.lower() != quiz_session.difficulty_level.lower():
                 # For legacy sessions, create new quiz with different difficulty
                 quiz_gen = get_quiz_generator()
-                questions = quiz_gen.generate_enhanced_direct(quiz_session.youtube_url, url_difficulty.lower())
+                # Use transcript-based generation
+                from youtube_processor import YouTubeProcessor
+                processor = YouTubeProcessor()
+                transcript = processor.get_transcript(quiz_session.youtube_url)
+                questions = quiz_gen.generate_from_transcript(transcript, url_difficulty.lower(), quiz_session.youtube_url) if transcript else None
                 
                 if questions:
                     # Update the session difficulty and questions
@@ -563,7 +584,11 @@ def check_quiz_status(session_id):
                 def generate_quiz_with_timeout():
                     # Get transcript using YouTube processor
                     quiz_gen = get_quiz_generator()
-                    questions = quiz_gen.generate_enhanced_direct(content_session.youtube_url, content_session.difficulty_level)
+                    # Use transcript-based generation
+                    from youtube_processor import YouTubeProcessor
+                    processor = YouTubeProcessor()
+                    transcript = processor.get_transcript(content_session.youtube_url)
+                    questions = quiz_gen.generate_from_transcript(transcript, content_session.difficulty_level, content_session.youtube_url) if transcript else None
                     
                     if questions:
                         return questions, None
@@ -866,7 +891,11 @@ def api_generate_quiz(session_id, difficulty):
                 quiz_gen = get_quiz_generator()
                 
                 # Use direct generation without transcript validation
-                questions = quiz_gen.generate_enhanced_direct(content_session.youtube_url, difficulty.lower())
+                # Use transcript-based generation
+                from youtube_processor import YouTubeProcessor
+                processor = YouTubeProcessor()
+                transcript = processor.get_transcript(content_session.youtube_url)
+                questions = quiz_gen.generate_from_transcript(transcript, difficulty.lower(), content_session.youtube_url) if transcript else None
                 
                 if questions:
                     content_session.set_questions(questions, difficulty.lower())
