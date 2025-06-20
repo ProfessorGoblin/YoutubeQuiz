@@ -321,7 +321,7 @@ class QuizGenerator:
                 future = executor.submit(api_call)
                 try:
                     response = future.result(timeout=300)  # 30 second timeout
-                    return self._process_and_validate_response(response)
+                    return self._process_and_validate_response(response, difficulty)
                 except concurrent.futures.TimeoutError:
                     logging.error("Gemini API call timed out after 300 seconds - likely rate limiting or quota exceeded")
                     raise Exception("API limit hit. Please try after 10 minutes")
@@ -446,7 +446,7 @@ class QuizGenerator:
                                     pass
                         
                         # Fallback to original processing
-                        return self._process_and_validate_response(response)
+                        return self._process_and_validate_response(response, difficulty)
                     
                     return None
                 except concurrent.futures.TimeoutError:
@@ -487,7 +487,7 @@ class QuizGenerator:
             }
         ]
 
-    def _process_and_validate_response(self, response) -> Optional[List[Dict]]:
+    def _process_and_validate_response(self, response, difficulty: str = "Medium") -> Optional[List[Dict]]:
         """Centralized function to parse, clean, and validate the API response."""
         if not hasattr(response, 'text') or not response.text:
             logging.error("Empty response from Gemini API.")
@@ -554,6 +554,14 @@ class QuizGenerator:
                 logging.warning("All questions failed validation")
                 return None
 
+            # Enforce question count limits based on difficulty
+            expected_count = self._get_question_count(difficulty)
+            if len(validated_questions) > expected_count:
+                validated_questions = validated_questions[:expected_count]
+                logging.info(f"Trimmed to {expected_count} questions for {difficulty} difficulty")
+            elif len(validated_questions) < expected_count:
+                logging.warning(f"Only {len(validated_questions)} questions generated, expected {expected_count} for {difficulty}")
+
             logging.info(f"Generated {len(validated_questions)} questions from API response")
             return validated_questions
 
@@ -593,8 +601,10 @@ class QuizGenerator:
         question_pattern = r'(\d+)\.\s*\*\*Question:\*\*\s*(.*?)\s*\*\*Answer(?:\s*&?\s*Explanation)?:\*\*\s*(.*?)(?=\d+\.\s*\*\*Question:\*\*|\Z)'
         matches = re.findall(question_pattern, text, re.DOTALL | re.IGNORECASE)
         
+        # Get the expected question count for current difficulty
+        # Note: difficulty parameter not available here, so we'll use the maximum (12) and let validation trim
         for i, (num, question_text, answer_explanation) in enumerate(matches):
-            if len(questions) >= 12:  # Allow up to 12 questions for advanced mode
+            if len(questions) >= 12:  # Allow up to 12 questions (max), validation will trim per difficulty
                 break
                 
             # Clean and extract question
