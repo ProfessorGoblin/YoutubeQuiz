@@ -725,8 +725,8 @@ def check_learning_status(session_id):
         logging.error(f"Error checking learning status: {str(e)}")
         return jsonify({'complete': False, 'error': True})
 
-@app.route('/generate_learning', methods=['POST'])
-def generate_learning():
+@app.route('/learning/', methods=['POST'])
+def learning():
     """Process YouTube URL and generate learning content"""
     try:
         youtube_url = request.form.get('youtube_url')
@@ -754,8 +754,8 @@ def generate_learning():
         db.session.add(content_session)
         db.session.commit()
         
-        # Redirect to loading screen immediately, generation happens in background
-        return redirect(url_for('loading_learning', session_id=content_session.id))
+        # Redirect to quiz display with learning mode
+        return redirect(url_for('quiz_display', session_id=content_session.id))
         
     except Exception as e:
         logging.error(f"Error in generate_learning: {str(e)}")
