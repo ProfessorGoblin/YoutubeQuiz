@@ -174,34 +174,37 @@ class QuizGenerator:
     def generate_enhanced_direct(self, youtube_url: str,
                                  difficulty: str) -> Optional[List[Dict]]:
         """
-        Generate quiz with bulletproof fallback system - never fails completely.
+        Generate quiz using Gemini's direct video analysis - works in production.
         """
-        logging.info(f"Starting bulletproof quiz generation for {youtube_url}")
+        logging.info(f"Using Gemini video analysis for {youtube_url}")
         
-        # Strategy 1: Try transcript-based generation
-        try:
-            from youtube_processor import YouTubeProcessor
-            processor = YouTubeProcessor()
-            transcript = processor.get_transcript(youtube_url)
-            
-            if transcript:
-                logging.info("Using transcript-based generation")
-                result = self.generate_from_transcript(transcript, difficulty, youtube_url)
-                if result:
-                    return result
-        except Exception as e:
-            logging.info(f"Transcript approach failed, continuing with fallbacks: {e}")
+        question_count = self._get_question_count(difficulty)
         
-        # Strategy 2: Direct video analysis fallback
-        try:
-            logging.info("Attempting direct video analysis fallback")
-            return self.generate_from_video_direct(youtube_url, difficulty)
-        except Exception as e:
-            logging.info(f"Direct video analysis failed, using final fallback: {e}")
+        prompt = f"""
+        Analyze this YouTube video: {youtube_url}
         
-        # Strategy 3: Generate sample educational questions as last resort
-        logging.info("Using sample quiz generation as final fallback")
-        return self._generate_sample_quiz(difficulty)
+        Create exactly {question_count} quiz questions at {difficulty} difficulty level.
+        
+        Focus on the actual content presented in the video. Generate questions that test understanding of:
+        - Key concepts and main points
+        - Specific details and examples given
+        - Processes or methods explained
+        - Important terminology used
+        
+        Return ONLY a valid JSON object with this structure:
+        {{
+            "questions": [
+                {{
+                    "question": "Question text based on video content",
+                    "options": {{"A": "Option A", "B": "Option B", "C": "Option C", "D": "Option D"}},
+                    "correct_answer": "A",
+                    "explanation": "Explanation based on video content"
+                }}
+            ]
+        }}
+        """
+        
+        return self._generate_quiz_with_video_url(prompt, youtube_url)
 
     def _generate_sample_quiz(self, difficulty: str) -> List[Dict]:
         """Generate sample quiz questions when all other methods fail"""
