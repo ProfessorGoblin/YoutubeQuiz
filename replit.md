@@ -89,6 +89,11 @@ The application is configured for cloud deployment with:
 
 ```
 Changelog:
+- June 20, 2025. NETWORK TIMEOUT INCREASED: Extended AI generation timeout from 30 to 60 seconds
+  * Increased timeout for learning content generation from 30s to 60s for complex videos
+  * Increased timeout for quiz generation from 30s to 60s to handle advanced difficulty levels
+  * Updated Perplexity API timeout configuration to match new 60-second standard
+  * Reduces timeout errors for longer video processing and complex AI generation tasks
 - June 20, 2025. ENHANCED ERROR HANDLING: Improved user experience for quiz generation failures
   * Added intelligent retry mechanism with one-click retry buttons for failed quiz generation
   * Enhanced error messages with specific feedback based on error type (timeout, rate limits, memory issues)

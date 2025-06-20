@@ -195,7 +195,7 @@ def quiz(session_id):
                     # Wait for results
                     if future_learning:
                         try:
-                            learning_data = future_learning.result(timeout=30)
+                            learning_data = future_learning.result(timeout=60)
                             if learning_data:
                                 content_session.set_learning_content(learning_data)
                                 content_session.learning_generated = True
@@ -207,7 +207,7 @@ def quiz(session_id):
                     
                     if future_quiz:
                         try:
-                            questions = future_quiz.result(timeout=30)
+                            questions = future_quiz.result(timeout=60)
                             if questions:
                                 content_session.set_questions(questions, content_session.difficulty_level)
                                 logging.info(f"Quiz questions generated and saved for session {session_id}")

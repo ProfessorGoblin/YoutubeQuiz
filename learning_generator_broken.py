@@ -125,7 +125,7 @@ class LearningGenerator:
             }
             
             logging.info("Calling Perplexity API for learning content generation")
-            response = requests.post(self.base_url, headers=headers, json=data, timeout=30)
+            response = requests.post(self.base_url, headers=headers, json=data, timeout=60)
             response.raise_for_status()
             
             result = response.json()
