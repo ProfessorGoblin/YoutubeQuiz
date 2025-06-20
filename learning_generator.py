@@ -1,21 +1,20 @@
 import os
+import google.generativeai as genai
 import logging
 from typing import Dict, Optional, List
 from youtube_processor import YouTubeProcessor
-from gemini_setup import get_gemini_model, is_gemini_available
 
 
 class LearningGenerator:
 
     def __init__(self):
         """Initialize LearningGenerator with Gemini API"""
-        if not is_gemini_available():
-            raise ImportError("Google Generative AI package not available")
-            
-        try:
-            self.model = get_gemini_model()
-        except Exception as e:
-            raise RuntimeError(f"Failed to initialize Gemini model: {e}")
+        self.api_key = os.environ.get("GEMINI_API_KEY")
+        if not self.api_key:
+            raise ValueError("GEMINI_API_KEY environment variable is required")
+
+        genai.configure(api_key=self.api_key)
+        self.model = genai.GenerativeModel('gemini-1.5-flash')
 
         self.youtube_processor = YouTubeProcessor()
 

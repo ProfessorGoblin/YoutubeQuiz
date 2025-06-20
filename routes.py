@@ -184,7 +184,6 @@ def quiz(session_id):
                 def generate_quiz():
                     if need_quiz:
                         quiz_gen = get_quiz_generator()
-                        # Try enhanced direct generation first (uses transcript if available, video analysis if not)
                         return quiz_gen.generate_enhanced_direct(content_session.youtube_url, content_session.difficulty_level)
                     return None
                 
@@ -211,14 +210,11 @@ def quiz(session_id):
                             questions = future_quiz.result(timeout=30)
                             if questions:
                                 content_session.set_questions(questions, content_session.difficulty_level)
-                                content_session.quiz_generated = True
                                 logging.info(f"Quiz questions generated and saved for session {session_id}")
                             else:
                                 logging.warning(f"Failed to generate quiz questions for session {session_id}")
                         except Exception as e:
                             logging.error(f"Error generating quiz questions: {str(e)}")
-                            import traceback
-                            logging.error(f"Quiz generation traceback: {traceback.format_exc()}")
                 
                 # Commit all changes at once
                 db.session.commit()
