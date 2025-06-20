@@ -89,6 +89,12 @@ The application is configured for cloud deployment with:
 
 ```
 Changelog:
+- June 20, 2025. ROUTING SIMPLIFICATION COMPLETED: Removed redundant content routes and made /quiz/ primary
+  * Removed /content/quiz/ and /content/learning/ routes to eliminate routing redundancy
+  * Enhanced /quiz/ route as single source for both quiz and learning content via tabs
+  * Fixed QuizSession method signatures to support unified routing (get_questions, set_questions with difficulty parameters)
+  * Simplified architecture: /quiz/ now handles all content types through unified QuizSession
+  * Eliminated routing conflicts and streamlined user experience with single route pattern
 - June 20, 2025. UNIFIED SESSION MANAGEMENT COMPLETED: Successfully implemented QuizSession as central system
   * Added learning_content_json and learning_generated columns to quiz_session table via database migration
   * Enhanced QuizSession model with unified quiz caching and learning content methods
