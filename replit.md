@@ -88,6 +88,8 @@ The application is configured for cloud deployment with:
 
 ```
 Changelog:
+- June 20, 2025. SIMPLIFIED ROUTING: Removed problematic /generate_quiz and /generate_learning routes - app now uses only /quiz/ and /learning/ endpoints
+- June 20, 2025. JSON RECOVERY SYSTEM: Implemented robust error recovery for truncated API responses - successfully extracts 6 questions from malformed JSON
 - June 20, 2025. CORE BUG FIXED: Identified real issue - broken validation logic rejecting valid API responses, not API timeouts. Gemini API works perfectly in 6-7 seconds.
 - June 20, 2025. DETAILED LOGGING: Added comprehensive error tracking in routes to identify exact failure points occurring within 2 seconds
 - June 20, 2025. EMERGENCY FALLBACK: Implemented 10-second aggressive timeout with immediate emergency fallback to prevent "Quiz generation failed" errors

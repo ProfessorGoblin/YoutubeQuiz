@@ -755,7 +755,7 @@ def learning():
         db.session.commit()
         
         # Redirect to quiz display with learning mode
-        return redirect(url_for('quiz_display', session_id=content_session.id))
+        return redirect(url_for('quiz', session_id=content_session.id))
         
     except Exception as e:
         logging.error(f"Error in generate_learning: {str(e)}")
