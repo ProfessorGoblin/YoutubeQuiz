@@ -1,14 +1,26 @@
 import re
 import logging
+import os
 from typing import Optional, Dict
 from urllib.parse import urlparse, parse_qs
 import requests
 from youtube_transcript_api import YouTubeTranscriptApi
+from youtube_transcript_api.proxies import WebshareProxyConfig
 
 class YouTubeProcessor:
     def __init__(self):
-        """Initialize YouTube processor"""
-        pass
+        """Initialize YouTube processor with optional proxy configuration"""
+        self.proxy_config = None
+        
+        # Check if running in production environment and proxy credentials are available
+        if os.environ.get('REPLIT_DEPLOYMENT') and os.environ.get('WEBSHARE_PROXY_USERNAME'):
+            self.proxy_config = WebshareProxyConfig(
+                proxy_username=os.environ.get('WEBSHARE_PROXY_USERNAME', 'wqjjlzit'),
+                proxy_password=os.environ.get('WEBSHARE_PROXY_PASSWORD', '3181l6mw8z9o')
+            )
+            logging.info("Initialized YouTube processor with proxy configuration for production")
+        else:
+            logging.info("Initialized YouTube processor without proxy (development mode)")
     
     def get_video_info(self, youtube_url: str) -> Optional[Dict]:
         """Extract basic video information from YouTube URL"""
@@ -41,9 +53,16 @@ class YouTubeProcessor:
             video_info = self.get_video_info(youtube_url)
             video_duration = video_info.get('duration', 'Unknown') if video_info else 'Unknown'
             
-            # Try to get transcript using youtube-transcript-api
+            # Try to get transcript using youtube-transcript-api with proxy if available
             try:
-                transcript_list = YouTubeTranscriptApi.get_transcript(video_id)
+                if self.proxy_config:
+                    # Use proxy configuration for production
+                    yt_api = YouTubeTranscriptApi(proxy_config=self.proxy_config)
+                    transcript_list = yt_api.get_transcript(video_id)
+                    logging.info(f"Using proxy for transcript fetch: {video_id}")
+                else:
+                    # Direct API call for development
+                    transcript_list = YouTubeTranscriptApi.get_transcript(video_id)
                 
                 # Calculate transcript coverage
                 if transcript_list:
