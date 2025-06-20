@@ -83,7 +83,7 @@ def index():
     """Main page with YouTube URL input and options"""
     return render_template('index.html')
 
-@app.route('/quiz/', methods=['POST'])
+@app.route('/quiz/', methods=['GET', 'POST'])
 def quiz():
     """Handle quiz creation"""
     try:

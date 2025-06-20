@@ -1090,7 +1090,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 // Create form to regenerate quiz with new difficulty
                 const regenerateForm = document.createElement('form');
                 regenerateForm.method = 'POST';
-                regenerateForm.action = '{{ url_for("generate_quiz") }}';
+                regenerateForm.action = '{{ url_for("quiz") }}';
                 regenerateForm.style.display = 'none';
                 
                 // Add hidden inputs
