@@ -157,7 +157,7 @@ class QuizGenerator:
         
         # Store URL for validation
         logging.info(f"Calling Gemini API for quiz generation...")
-        result = self._generate_quiz_from_text(prompt)
+        result = self._generate_quiz_from_text(prompt, difficulty)
         logging.info(f"Gemini API response received: {result is not None}")
         
         # Simple validation - just ensure we have questions
@@ -294,7 +294,7 @@ class QuizGenerator:
             return None
 
     def _generate_quiz_with_video_url(self, prompt: str,
-                                     youtube_url: str) -> Optional[List[Dict]]:
+                                     youtube_url: str, difficulty: str = "Medium") -> Optional[List[Dict]]:
         """Helper function to call Gemini API with YouTube URL using file_data structure."""
         try:
             import concurrent.futures
@@ -336,7 +336,7 @@ class QuizGenerator:
             
             return None
 
-    def _generate_quiz_from_text(self, prompt: str) -> Optional[List[Dict]]:
+    def _generate_quiz_from_text(self, prompt: str, difficulty: str = "Medium") -> Optional[List[Dict]]:
         """Helper function to call the Gemini API with immediate fallback on timeout."""
         
         # Try a single, aggressive timeout approach with immediate fallback
