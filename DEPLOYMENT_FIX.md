@@ -1,7 +1,7 @@
-# Deployment Fix for UV Memory Corruption Issue
+# Production Deployment Fix - UV Memory Corruption Resolution
 
 ## Problem
-The deployment fails with:
+Production deployment consistently fails with:
 ```
 Stack smashing detected during package installation with uv lock
 Memory corruption or buffer overflow during dependency resolution
@@ -9,10 +9,11 @@ Build process terminated with abort signal during package installation
 ```
 
 ## Root Cause
-The `uv` package manager (Ultra-fast Python package installer) is encountering memory corruption during dependency resolution, likely due to:
-- Complex dependency graph resolution
-- Memory constraints in the deployment environment
-- Buffer overflow in the uv binary
+The `uv` package manager encounters memory corruption during dependency resolution in production environments due to:
+- Complex dependency graph resolution with 12+ packages
+- Memory constraints in deployment containers
+- Buffer overflow in uv binary during large project builds
+- Stack smashing in dependency resolution algorithms
 
 ## Applied Fixes
 

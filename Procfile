@@ -1,2 +1,2 @@
-web: gunicorn --bind 0.0.0.0:$PORT main:app
-release: python -c "import sys; print('Python version:', sys.version)"
+web: ./deploy.sh
+release: python -c "import sys, os; print('Python version:', sys.version); os.environ.setdefault('UV_SYSTEM_PYTHON', '0')"
