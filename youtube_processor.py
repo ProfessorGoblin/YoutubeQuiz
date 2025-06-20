@@ -12,26 +12,38 @@ class YouTubeProcessor:
         """Initialize YouTube processor with optional proxy configuration"""
         self.proxy_config = None
         
+        # Enhanced production diagnostics
+        deployment_env = os.environ.get('REPLIT_DEPLOYMENT')
+        proxy_username = os.environ.get('WEBSHARE_PROXY_USERNAME')
+        proxy_password = os.environ.get('WEBSHARE_PROXY_PASSWORD')
+        
+        logging.info(f"PROXY DIAGNOSTICS: REPLIT_DEPLOYMENT={deployment_env}, PROXY_USERNAME={proxy_username}, PROXY_PASSWORD={'***set***' if proxy_password else 'NOT_SET'}")
+        
         # Check if running in production environment and proxy credentials are available
-        if os.environ.get('REPLIT_DEPLOYMENT') and os.environ.get('WEBSHARE_PROXY_USERNAME'):
-            self.proxy_config = WebshareProxyConfig(
-                proxy_username=os.environ.get('WEBSHARE_PROXY_USERNAME', 'wqjjlzit'),
-                proxy_password=os.environ.get('WEBSHARE_PROXY_PASSWORD', '3181l6mw8z9o')
-            )
-            logging.info("Initialized YouTube processor with proxy configuration for production")
-        else:
-            # Use proxy credentials directly for testing if available
-            proxy_username = os.environ.get('WEBSHARE_PROXY_USERNAME', 'wqjjlzit')
-            proxy_password = os.environ.get('WEBSHARE_PROXY_PASSWORD', '3181l6mw8z9o')
-            
-            if proxy_username and proxy_password and proxy_username != 'not set':
+        if deployment_env and proxy_username:
+            try:
                 self.proxy_config = WebshareProxyConfig(
                     proxy_username=proxy_username,
-                    proxy_password=proxy_password
+                    proxy_password=proxy_password or '3181l6mw8z9o'
                 )
-                logging.info("Initialized YouTube processor with proxy configuration for testing")
+                logging.info("PROXY SUCCESS: Initialized YouTube processor with proxy configuration for production")
+            except Exception as proxy_init_error:
+                logging.error(f"PROXY INIT FAILED: {str(proxy_init_error)}")
+                self.proxy_config = None
+        else:
+            # Use proxy credentials directly for testing if available
+            if proxy_username and proxy_password and proxy_username != 'not set':
+                try:
+                    self.proxy_config = WebshareProxyConfig(
+                        proxy_username=proxy_username,
+                        proxy_password=proxy_password
+                    )
+                    logging.info("PROXY SUCCESS: Initialized YouTube processor with proxy configuration for testing")
+                except Exception as proxy_init_error:
+                    logging.error(f"PROXY INIT FAILED: {str(proxy_init_error)}")
+                    self.proxy_config = None
             else:
-                logging.info("Initialized YouTube processor without proxy (development mode)")
+                logging.info("NO PROXY: Initialized YouTube processor without proxy (development mode)")
     
     def get_video_info(self, youtube_url: str) -> Optional[Dict]:
         """Extract basic video information from YouTube URL"""
@@ -66,14 +78,25 @@ class YouTubeProcessor:
             
             # Try to get transcript using youtube-transcript-api with proxy if available
             try:
+                logging.info(f"TRANSCRIPT FETCH START: video_id={video_id}, has_proxy={bool(self.proxy_config)}")
+                
                 if self.proxy_config:
                     # Use proxy configuration for production
-                    yt_api = YouTubeTranscriptApi(proxy_config=self.proxy_config)
-                    transcript_list = yt_api.get_transcript(video_id)
-                    logging.info(f"Using proxy for transcript fetch: {video_id}")
+                    logging.info(f"PROXY ATTEMPT: Using proxy for transcript fetch: {video_id}")
+                    try:
+                        yt_api = YouTubeTranscriptApi(proxy_config=self.proxy_config)
+                        transcript_list = yt_api.get_transcript(video_id)
+                        logging.info(f"PROXY SUCCESS: Got transcript with {len(transcript_list)} entries")
+                    except Exception as proxy_error:
+                        logging.error(f"PROXY FAILED: {str(proxy_error)}")
+                        logging.info("FALLBACK: Attempting direct API call without proxy")
+                        transcript_list = YouTubeTranscriptApi.get_transcript(video_id)
+                        logging.info(f"FALLBACK SUCCESS: Got transcript with {len(transcript_list)} entries")
                 else:
                     # Direct API call for development
+                    logging.info(f"DIRECT FETCH: No proxy configured, using direct API call")
                     transcript_list = YouTubeTranscriptApi.get_transcript(video_id)
+                    logging.info(f"DIRECT SUCCESS: Got transcript with {len(transcript_list)} entries")
                 
                 # Calculate transcript coverage
                 if transcript_list:
@@ -111,11 +134,20 @@ class YouTubeProcessor:
                 return transcript_text
                 
             except Exception as transcript_error:
-                logging.warning(f"Could not get transcript for video {video_id}: {str(transcript_error)}")
+                logging.error(f"TRANSCRIPT ERROR: Could not get transcript for video {video_id}: {str(transcript_error)}")
+                logging.error(f"ERROR TYPE: {type(transcript_error).__name__}")
+                logging.error(f"ERROR DETAILS: {repr(transcript_error)}")
                 
                 # Try to get auto-generated captions in different languages
                 try:
-                    transcript_list = YouTubeTranscriptApi.list_transcripts(video_id)
+                    logging.info(f"FALLBACK: Attempting to list available transcripts for {video_id}")
+                    if self.proxy_config:
+                        logging.info("FALLBACK WITH PROXY: Using proxy for transcript listing")
+                        transcript_list = YouTubeTranscriptApi.list_transcripts(video_id, proxies=self.proxy_config)
+                    else:
+                        logging.info("FALLBACK WITHOUT PROXY: Direct transcript listing")
+                        transcript_list = YouTubeTranscriptApi.list_transcripts(video_id)
+                    logging.info(f"FALLBACK SUCCESS: Found {len(list(transcript_list))} available transcripts")
                     
                     # Try to find English transcript first
                     for transcript in transcript_list:
@@ -154,11 +186,16 @@ class YouTubeProcessor:
                         return transcript_text
                         
                 except Exception as list_error:
-                    logging.error(f"Could not list transcripts for video {video_id}: {str(list_error)}")
+                    logging.error(f"TRANSCRIPT LIST ERROR: Could not list transcripts for video {video_id}: {str(list_error)}")
+                    logging.error(f"LIST ERROR TYPE: {type(list_error).__name__}")
+                    logging.error(f"LIST ERROR DETAILS: {repr(list_error)}")
                     return None
             
         except Exception as e:
-            logging.error(f"Error getting transcript: {str(e)}")
+            logging.error(f"FATAL TRANSCRIPT ERROR: {str(e)}")
+            logging.error(f"FATAL ERROR TYPE: {type(e).__name__}")
+            logging.error(f"FATAL ERROR DETAILS: {repr(e)}")
+            logging.error(f"VIDEO_ID: {video_id}, PROXY_CONFIG: {bool(self.proxy_config)}")
             return None
     
     def _extract_video_id(self, youtube_url: str) -> Optional[str]:
