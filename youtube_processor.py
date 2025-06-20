@@ -19,31 +19,36 @@ class YouTubeProcessor:
         
         logging.info(f"PROXY DIAGNOSTICS: REPLIT_DEPLOYMENT={deployment_env}, PROXY_USERNAME={proxy_username}, PROXY_PASSWORD={'***set***' if proxy_password else 'NOT_SET'}")
         
-        # Check if running in production environment and proxy credentials are available
-        if deployment_env and proxy_username:
+        # Additional environment diagnostics for production debugging
+        all_env_vars = dict(os.environ)
+        replit_vars = {k: v for k, v in all_env_vars.items() if 'REPLIT' in k.upper()}
+        logging.info(f"REPLIT ENV VARS: {list(replit_vars.keys())}")
+        
+        # Check for any deployment-related environment variables
+        deployment_indicators = ['DEPLOYMENT', 'PROD', 'PRODUCTION', 'LIVE']
+        deployment_vars = {k: v for k, v in all_env_vars.items() if any(indicator in k.upper() for indicator in deployment_indicators)}
+        logging.info(f"DEPLOYMENT VARS: {list(deployment_vars.keys())}")
+        
+        # Force proxy usage if credentials are available (production workaround)
+        # Since REPLIT_DEPLOYMENT may not be properly set, use credentials presence as indicator
+        if proxy_username and proxy_password and proxy_username != 'not set':
             try:
                 self.proxy_config = WebshareProxyConfig(
                     proxy_username=proxy_username,
-                    proxy_password=proxy_password or '3181l6mw8z9o'
+                    proxy_password=proxy_password
                 )
-                logging.info("PROXY SUCCESS: Initialized YouTube processor with proxy configuration for production")
+                logging.info(f"PROXY SUCCESS: Forced proxy with username={proxy_username}")
+                logging.info("PROXY CONFIG: WebshareProxyConfig initialized successfully")
             except Exception as proxy_init_error:
                 logging.error(f"PROXY INIT FAILED: {str(proxy_init_error)}")
+                logging.error(f"PROXY INIT ERROR TYPE: {type(proxy_init_error).__name__}")
                 self.proxy_config = None
         else:
-            # Use proxy credentials directly for testing if available
-            if proxy_username and proxy_password and proxy_username != 'not set':
-                try:
-                    self.proxy_config = WebshareProxyConfig(
-                        proxy_username=proxy_username,
-                        proxy_password=proxy_password
-                    )
-                    logging.info("PROXY SUCCESS: Initialized YouTube processor with proxy configuration for testing")
-                except Exception as proxy_init_error:
-                    logging.error(f"PROXY INIT FAILED: {str(proxy_init_error)}")
-                    self.proxy_config = None
-            else:
-                logging.info("NO PROXY: Initialized YouTube processor without proxy (development mode)")
+            logging.info(f"NO PROXY: Missing credentials - username={proxy_username}, password={'***set***' if proxy_password else 'NOT_SET'}")
+            self.proxy_config = None
+            
+        # Log final proxy state
+        logging.info(f"PROXY FINAL STATE: {bool(self.proxy_config)}")
     
     def get_video_info(self, youtube_url: str) -> Optional[Dict]:
         """Extract basic video information from YouTube URL"""
