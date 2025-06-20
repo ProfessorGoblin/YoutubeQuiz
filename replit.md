@@ -89,6 +89,12 @@ The application is configured for cloud deployment with:
 
 ```
 Changelog:
+- June 20, 2025. UNIFIED SESSION MANAGEMENT: Made QuizSession the central system driving all content
+  * Enhanced QuizSession model with learning_content_json and learning_generated fields
+  * Modified quiz route to generate and store learning content directly in QuizSession
+  * Updated generate_learning route to create QuizSession as primary session type
+  * Eliminated session conflicts between QuizSession, ContentSession, and LearningSession
+  * QuizSession now serves as single source of truth for both quiz and learning content
 - June 20, 2025. DEPLOYMENT RESET: Simplified deployment to minimal configuration avoiding UV memory corruption
   * Removed complex deployment scripts and configurations causing UV stack smashing
   * Deleted uv.lock file that triggers memory corruption during production builds

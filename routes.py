@@ -226,16 +226,9 @@ def quiz(session_id):
             quiz_session = QuizSession.query.get_or_404(session_id)
             questions = quiz_session.get_questions()
             
-            # Check if we already have learning content stored in LearningSession
-            from models import LearningSession
-            existing_learning = LearningSession.query.filter_by(youtube_url=quiz_session.youtube_url).first()
-            
-            if existing_learning and existing_learning.get_content():
-                learning_content = existing_learning.get_content()
-                logging.info(f"Using existing learning content for session {session_id}")
-            else:
-                # Generate new learning content for legacy quiz sessions
-                logging.info(f"Legacy quiz session {session_id}, generating learning content")
+            # QuizSession is now central - generate learning content if needed
+            if not quiz_session.learning_generated:
+                logging.info(f"QuizSession {session_id} central system - generating learning content for: {quiz_session.youtube_url}")
                 learning_gen = get_learning_generator()
                 learning_data = learning_gen.generate_learning_content(quiz_session.youtube_url)
                 
@@ -247,21 +240,14 @@ def quiz(session_id):
                         logging.info(f"Learning content structure: {list(learning_data.keys())}")
                         logging.info(f"Content length: {len(learning_data['content']) if learning_data['content'] else 0}")
                     
-                    # Store in LearningSession for future use
-                    if not existing_learning:
-                        new_learning_session = LearningSession()
-                        new_learning_session.youtube_url = quiz_session.youtube_url
-                        new_learning_session.video_title = quiz_session.video_title
-                        new_learning_session.set_content(learning_data)
-                        db.session.add(new_learning_session)
-                        db.session.commit()
-                        logging.info(f"Stored learning content in new LearningSession")
-                    
-                    learning_content = learning_data
-                    logging.info(f"Learning content generated and processed for legacy session {session_id}")
-                else:
-                    learning_content = None
-                    logging.warning(f"Failed to generate learning content for legacy session {session_id}")
+                    # Store directly in QuizSession (central system)
+                    quiz_session.set_learning_content(learning_data)
+                    db.session.commit()
+                    logging.info(f"Learning content stored in central QuizSession {session_id}")
+            
+            # Get learning content from central QuizSession
+            learning_content = quiz_session.get_learning_content()
+            logging.info(f"Using QuizSession {session_id} as central source for both quiz and learning")
         
         # Extract video ID for embedding
         processor = YouTubeProcessor()
@@ -484,7 +470,7 @@ def check_learning_status(session_id):
 
 @app.route('/generate_learning', methods=['POST'])
 def generate_learning():
-    """Process YouTube URL and generate learning content"""
+    """Process YouTube URL using central QuizSession system"""
     try:
         youtube_url = request.form.get('youtube_url')
         difficulty_level = request.form.get('difficulty_level', 'medium')
@@ -501,17 +487,18 @@ def generate_learning():
             flash('Invalid YouTube URL or video not accessible', 'error')
             return redirect(url_for('index'))
         
-        # Create new unified content session for each request
-        content_session = ContentSession()
-        content_session.youtube_url = youtube_url
-        content_session.video_title = video_info.get('title', 'Unknown')
-        content_session.processing_mode = 'enhanced_direct'
-        content_session.difficulty_level = difficulty_level
-        db.session.add(content_session)
+        # Create central QuizSession that drives both quiz and learning
+        quiz_session = QuizSession()
+        quiz_session.youtube_url = youtube_url
+        quiz_session.video_title = video_info.get('title', 'Unknown')
+        quiz_session.processing_mode = 'enhanced_direct'
+        quiz_session.difficulty_level = difficulty_level
+        quiz_session.learning_generated = False
+        db.session.add(quiz_session)
         db.session.commit()
         
-        # Redirect to loading screen immediately, generation happens in background
-        return redirect(url_for('loading_learning', session_id=content_session.id))
+        # Redirect to unified quiz interface with learning mode
+        return redirect(url_for('quiz', session_id=quiz_session.id) + '?mode=learn')
         
     except Exception as e:
         logging.error(f"Error in generate_learning: {str(e)}")

@@ -125,6 +125,11 @@ class QuizSession(db.Model):
     processing_mode = db.Column(db.String(50), nullable=False)
     difficulty_level = db.Column(db.String(20), nullable=False)
     questions_json = db.Column(db.Text)
+    
+    # Learning content support - making QuizSession central
+    learning_content_json = db.Column(db.Text)
+    learning_generated = db.Column(db.Boolean, default=False)
+    
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
     
     def get_questions(self):
@@ -136,6 +141,20 @@ class QuizSession(db.Model):
     def set_questions(self, questions):
         """Store questions as JSON"""
         self.questions_json = json.dumps(questions)
+    
+    def get_learning_content(self):
+        """Parse learning content from JSON"""
+        if self.learning_content_json:
+            try:
+                return json.loads(self.learning_content_json)
+            except json.JSONDecodeError:
+                return {}
+        return {}
+    
+    def set_learning_content(self, content):
+        """Store learning content as JSON"""
+        self.learning_content_json = json.dumps(content)
+        self.learning_generated = True
 
 class QuizResult(db.Model):
     id = db.Column(db.Integer, primary_key=True)
