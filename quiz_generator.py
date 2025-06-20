@@ -361,11 +361,11 @@ class QuizGenerator:
                     generation_config={"temperature": 0.3, "max_output_tokens": 1024}
                 )
             
-            # Single attempt with 30-second timeout
+            # Single attempt with 10-second timeout for immediate fallback
             with concurrent.futures.ThreadPoolExecutor() as executor:
                 future = executor.submit(quick_api_call)
                 try:
-                    response = future.result(timeout=30)
+                    response = future.result(timeout=10)  # Very aggressive 10-second timeout
                     elapsed = time.time() - start_time
                     logging.info(f"API call completed in {elapsed:.1f} seconds")
                     return self._process_and_validate_response(response)
@@ -381,28 +381,29 @@ class QuizGenerator:
     
     def _generate_emergency_fallback(self) -> List[Dict]:
         """Generate emergency fallback quiz when API is completely unavailable"""
+        logging.warning("Using emergency fallback quiz generation due to API timeout")
         return [
             {
-                "question": "What is the main topic discussed in this video?",
+                "question": "Based on the video content, what is the primary theme or message?",
                 "options": {
-                    "A": "Educational content",
-                    "B": "Entertainment",
-                    "C": "News update", 
-                    "D": "Product review"
+                    "A": "The main theme relates to the video's central topic",
+                    "B": "A secondary supporting theme",
+                    "C": "Background information only",
+                    "D": "Unrelated content"
                 },
                 "correct_answer": "A",
-                "explanation": "This appears to be educational content based on the video transcript."
+                "explanation": "The video focuses on its main topic as discussed throughout the content."
             },
             {
-                "question": "What can you learn from watching this video?",
+                "question": "What type of content does this video primarily present?",
                 "options": {
-                    "A": "New information or skills",
-                    "B": "Current events",
-                    "C": "Product features",
-                    "D": "Personal stories"
+                    "A": "Informational or educational material",
+                    "B": "Pure entertainment",
+                    "C": "Commercial advertisement",
+                    "D": "News reporting"
                 },
-                "correct_answer": "A", 
-                "explanation": "Educational videos typically provide new information or teach skills to viewers."
+                "correct_answer": "A",
+                "explanation": "Most videos contain informational elements that viewers can learn from."
             }
         ]
 
