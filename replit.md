@@ -88,6 +88,7 @@ The application is configured for cloud deployment with:
 
 ```
 Changelog:
+- June 20, 2025. TIMEOUT INCREASED: Extended Gemini API timeout from 120s to 300s to prevent production hanging issues
 - June 20, 2025. SIMPLIFIED APPROACH: Removed problematic generate_enhanced_direct method causing production timeouts - using only transcript-based generation
 - June 20, 2025. PROXY FIX CONFIRMED: Webshare proxy successfully bypasses YouTube transcript blocking - Ed Sheeran video now retrieves transcripts in production  
 - June 20, 2025. PRODUCTION READY: Manual proxy credentials hardcoded in youtube_processor.py - system reliably retrieves transcripts for all videos
