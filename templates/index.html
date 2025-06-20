@@ -54,7 +54,7 @@
                     <h3 class="section-title mb-4 text-center">
                         How would you like to engage with this video?
                     </h3>
-                    <p class="text-center text-muted mb-4">Choose one to start with</p>
+                    <p class="text-center text-muted mb-4" id="statusText">Choose one to start with</p>
                     
                     <!-- Primary and Secondary CTAs -->
                     <div class="action-buttons d-flex gap-3 justify-content-center mb-4">
@@ -285,6 +285,10 @@ function submitForm(mode) {
         showToast('Please enter the YouTube URL');
         return;
     }
+    
+    // Update status text to processing message
+    const statusText = document.getElementById('statusText');
+    statusText.textContent = 'Processing the video. Just a little bit more…';
     
     // Add processing state to selected button
     const quizBtn = document.getElementById('quizBtn');
