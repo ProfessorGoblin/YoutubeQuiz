@@ -83,29 +83,47 @@ def index():
     """Main page with YouTube URL input and options"""
     return render_template('index.html')
 
-@app.route('/generate_quiz', methods=['POST'])
-def generate_quiz():
-    """Process YouTube URL and generate quiz"""
-    try:
-        youtube_url = request.form.get('youtube_url')
-        processing_mode = request.form.get('processing_mode')
-        difficulty_level = request.form.get('difficulty_level')
+@app.route('/quiz/', methods=['GET', 'POST'])
+def quiz():
+    """Handle quiz creation and display"""
+    if request.method == 'POST':
+        # Process form submission
+        try:
+            youtube_url = request.form.get('youtube_url')
+            difficulty_level = request.form.get('difficulty_level', 'Medium')
         
-        if not youtube_url or not processing_mode or not difficulty_level:
-            flash('Please fill in all fields', 'error')
+            if not youtube_url:
+                flash('Please provide a YouTube URL', 'error')
+                return redirect(url_for('index'))
+            
+            # Create new session
+            processor = YouTubeProcessor()
+            video_info = processor.get_video_info(youtube_url)
+            
+            if not video_info:
+                flash('Could not retrieve video information', 'error')
+                return redirect(url_for('index'))
+            
+            # Create ContentSession
+            new_session = ContentSession(
+                youtube_url=youtube_url,
+                video_title=video_info.get('title', 'Unknown Video'),
+                processing_mode='unified',
+                difficulty_level=difficulty_level
+            )
+            db.session.add(new_session)
+            db.session.commit()
+            
+            # Redirect to quiz display with session ID
+            return redirect(url_for('quiz_display', session_id=new_session.id))
+            
+        except Exception as e:
+            logging.error(f"Error creating quiz: {str(e)}")
+            flash('An error occurred. Please try again.', 'error')
             return redirect(url_for('index'))
-        
-        # Complete session isolation - every new call creates a fresh session
-        # No caching or reuse to prevent error contamination
-        logging.info(f"Creating fresh session for {youtube_url} - no session reuse")
-        
-        # Process YouTube video
-        processor = YouTubeProcessor()
-        video_info = processor.get_video_info(youtube_url)
-        
-        if not video_info:
-            flash('Invalid YouTube URL or video not accessible', 'error')
-            return redirect(url_for('index'))
+    
+    # GET request - redirect to home  
+    return redirect(url_for('index'))
         
         # Generate quiz based on processing mode
         try:
@@ -141,7 +159,7 @@ def generate_quiz():
         return redirect(url_for('index'))
 
 @app.route('/quiz/<int:session_id>')
-def quiz(session_id):
+def quiz_display(session_id):
     """Display quiz questions with embedded video and learning content"""
     try:
         # Check for difficulty parameter in URL
