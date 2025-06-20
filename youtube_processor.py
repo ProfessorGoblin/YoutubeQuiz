@@ -89,16 +89,12 @@ class YouTubeProcessor:
             video_info = self.get_video_info(youtube_url)
             video_duration = video_info.get('duration', 'Unknown') if video_info else 'Unknown'
             
-            # Use proxy configuration to bypass YouTube's cloud IP blocking
+            # Try to get transcript - first without proxy, then with proxy if available
             import os
-            proxy_config = WebshareProxyConfig(
-                proxy_username=os.environ.get("WEBSHARE_PROXY_USERNAME"),
-                proxy_password=os.environ.get("WEBSHARE_PROXY_PASSWORD")
-            )
             
-            # Try to get transcript using youtube-transcript-api with proxy
+            # Try without proxy first (works in development)
             try:
-                transcript_list = YouTubeTranscriptApi.get_transcript(video_id, proxies=proxy_config)
+                transcript_list = YouTubeTranscriptApi.get_transcript(video_id)
                 
                 # Calculate transcript coverage
                 if transcript_list:
@@ -143,9 +139,27 @@ class YouTubeProcessor:
                 if "too many requests" in error_message.lower() or "rate limit" in error_message.lower() or "quota" in error_message.lower():
                     raise Exception("API limit hit. Please try after 10 minutes")
                 
-                # Try to get auto-generated captions in different languages using proxy
+                # Try with proxy if available and direct access failed
+                proxy_username = os.environ.get("WEBSHARE_PROXY_USERNAME")
+                proxy_password = os.environ.get("WEBSHARE_PROXY_PASSWORD")
+                
+                if proxy_username and proxy_password:
+                    try:
+                        proxy_config = WebshareProxyConfig(
+                            proxy_username=proxy_username,
+                            proxy_password=proxy_password
+                        )
+                        logging.info("Attempting transcript fetch with proxy...")
+                        transcript_list = YouTubeTranscriptApi.get_transcript(video_id, proxies=proxy_config)
+                        logging.info("Successfully retrieved transcript using proxy")
+                    except Exception as proxy_error:
+                        logging.error(f"Proxy attempt failed: {proxy_error}")
+                        # Continue to auto-generated captions fallback
+                        pass
+                
+                # Try to get auto-generated captions in different languages
                 try:
-                    transcript_list = YouTubeTranscriptApi.list_transcripts(video_id, proxies=proxy_config)
+                    transcript_list = YouTubeTranscriptApi.list_transcripts(video_id)
                     
                     # Try to find English transcript first
                     for transcript in transcript_list:
