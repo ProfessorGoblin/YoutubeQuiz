@@ -346,89 +346,38 @@ class QuizGenerator:
             return None
 
     def _generate_quiz_from_text(self, prompt: str) -> Optional[List[Dict]]:
-        """Helper function to call the Gemini API with multiple fallback strategies."""
+        """Helper function to call the Gemini API with immediate fallback on timeout."""
         
-        # Strategy 1: Try with multiprocessing for complete isolation
+        # Try a single, aggressive timeout approach with immediate fallback
         try:
-            import multiprocessing
-            import queue
+            import concurrent.futures
             import time
             
-            def isolated_api_call(prompt_text, result_queue):
-                """Run API call in isolated process"""
+            start_time = time.time()
+            
+            def quick_api_call():
+                return self.model.generate_content(
+                    prompt[:8000],  # Truncate for faster processing
+                    generation_config={"temperature": 0.3, "max_output_tokens": 1024}
+                )
+            
+            # Single attempt with 30-second timeout
+            with concurrent.futures.ThreadPoolExecutor() as executor:
+                future = executor.submit(quick_api_call)
                 try:
-                    import os
-                    import google.generativeai as genai
-                    
-                    # Initialize API in isolated process
-                    api_key = os.getenv("GEMINI_API_KEY")
-                    genai.configure(api_key=api_key)
-                    model = genai.GenerativeModel('gemini-1.5-flash')
-                    
-                    response = model.generate_content(
-                        prompt_text,
-                        generation_config={
-                            "temperature": 0.3,
-                            "max_output_tokens": 2048,  # Reduced for faster processing
-                            "top_p": 0.9
-                        }
-                    )
-                    
-                    result_queue.put(('success', response.text if response.text else ''))
-                except Exception as e:
-                    result_queue.put(('error', str(e)))
-            
-            # Create process with timeout
-            result_queue = multiprocessing.Queue()
-            process = multiprocessing.Process(target=isolated_api_call, args=(prompt, result_queue))
-            process.start()
-            process.join(timeout=180)  # 3 minute timeout
-            
-            if process.is_alive():
-                process.terminate()
-                process.join()
-                logging.error("API call process timed out and was terminated")
-                raise Exception("API timeout - trying fallback")
-            
-            # Get result
-            try:
-                status, result = result_queue.get_nowait()
-                if status == 'success' and result:
-                    # Create mock response object for compatibility
-                    class MockResponse:
-                        def __init__(self, text):
-                            self.text = text
-                    
-                    return self._process_and_validate_response(MockResponse(result))
-                else:
-                    raise Exception(f"Process error: {result}")
-            except queue.Empty:
-                raise Exception("No result from API process")
-                
-        except Exception as process_error:
-            logging.error(f"Multiprocessing approach failed: {process_error}")
-            
-            # Strategy 2: Fallback to ThreadPoolExecutor with aggressive timeout
-            try:
-                import concurrent.futures
-                
-                def simple_api_call():
-                    return self.model.generate_content(
-                        prompt[:10000],  # Truncate prompt for faster processing
-                        generation_config={"temperature": 0.3, "max_output_tokens": 1024}
-                    )
-                
-                with concurrent.futures.ThreadPoolExecutor() as executor:
-                    future = executor.submit(simple_api_call)
-                    response = future.result(timeout=60)  # 1 minute timeout
+                    response = future.result(timeout=30)
+                    elapsed = time.time() - start_time
+                    logging.info(f"API call completed in {elapsed:.1f} seconds")
                     return self._process_and_validate_response(response)
+                except concurrent.futures.TimeoutError:
+                    elapsed = time.time() - start_time
+                    logging.warning(f"API call timed out after {elapsed:.1f} seconds - using emergency fallback")
+                    # Immediate fallback without retries
+                    return self._generate_emergency_fallback()
                     
-            except Exception as thread_error:
-                logging.error(f"Thread approach failed: {thread_error}")
-                
-                # Strategy 3: Generate emergency fallback content
-                logging.warning("All API approaches failed - generating emergency fallback")
-                return self._generate_emergency_fallback()
+        except Exception as e:
+            logging.error(f"API call failed: {e} - using emergency fallback")
+            return self._generate_emergency_fallback()
     
     def _generate_emergency_fallback(self) -> List[Dict]:
         """Generate emergency fallback quiz when API is completely unavailable"""
