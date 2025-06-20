@@ -693,25 +693,57 @@ def proxy_debug():
     # Test proxy initialization
     processor = YouTubeProcessor()
     
-    # Test transcript fetch with a known working video
+    # Test transcript fetch with detailed error capture
     test_url = "https://www.youtube.com/watch?v=dQw4w9WgXcQ"
-    transcript_result = processor.get_transcript(test_url)
+    transcript_result = None
+    error_details = None
+    
+    try:
+        transcript_result = processor.get_transcript(test_url)
+    except Exception as e:
+        error_details = {
+            'error_type': type(e).__name__,
+            'error_message': str(e),
+            'error_repr': repr(e)
+        }
+    
+    # Test direct proxy credentials format
+    proxy_test_info = None
+    if proxy_username and proxy_password:
+        try:
+            from youtube_transcript_api.proxies import WebshareProxyConfig
+            test_proxy = WebshareProxyConfig(
+                proxy_username=proxy_username,
+                proxy_password=proxy_password
+            )
+            proxy_test_info = {
+                'proxy_creation_success': True,
+                'proxy_repr': repr(test_proxy)
+            }
+        except Exception as proxy_error:
+            proxy_test_info = {
+                'proxy_creation_success': False,
+                'proxy_error': str(proxy_error)
+            }
     
     debug_info = {
         'environment': {
             'REPLIT_DEPLOYMENT': deployment_env,
             'PROXY_USERNAME': proxy_username,
             'PROXY_PASSWORD': '***set***' if proxy_password else 'NOT_SET',
+            'password_length': len(proxy_password) if proxy_password else 0,
             'replit_vars': list(replit_vars.keys())
         },
         'proxy_config': {
             'proxy_initialized': bool(processor.proxy_config),
-            'proxy_config_type': str(type(processor.proxy_config)) if processor.proxy_config else None
+            'proxy_config_type': str(type(processor.proxy_config)) if processor.proxy_config else None,
+            'proxy_test': proxy_test_info
         },
         'transcript_test': {
             'test_url': test_url,
             'transcript_success': bool(transcript_result),
-            'transcript_length': len(transcript_result) if transcript_result else 0
+            'transcript_length': len(transcript_result) if transcript_result else 0,
+            'error_details': error_details
         }
     }
     
