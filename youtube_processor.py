@@ -1,14 +1,23 @@
 import re
 import logging
+import os
 from typing import Optional, Dict
 from urllib.parse import urlparse, parse_qs
 import requests
 from youtube_transcript_api import YouTubeTranscriptApi
+from youtube_transcript_api.proxies import WebshareProxyConfig
 
 class YouTubeProcessor:
     def __init__(self):
-        """Initialize YouTube processor"""
-        pass
+        """Initialize YouTube processor with proxy configuration for production"""
+        # Configure proxy for production environment
+        self.proxy_config = WebshareProxyConfig(
+            proxy_username="wqjjlzit",
+            proxy_password="3181l6mw8z9o"
+        )
+        
+        # Initialize YouTube API with proxy
+        self.yt_api = YouTubeTranscriptApi(proxy_config=self.proxy_config)
     
     def get_video_info(self, youtube_url: str) -> Optional[Dict]:
         """Extract basic video information from YouTube URL"""
@@ -90,7 +99,7 @@ class YouTubeProcessor:
             
             # Try to get transcript using youtube-transcript-api
             try:
-                transcript_list = YouTubeTranscriptApi.get_transcript(video_id)
+                transcript_list = self.yt_api.get_transcript(video_id)
                 
                 # Calculate transcript coverage
                 if transcript_list:
@@ -137,7 +146,7 @@ class YouTubeProcessor:
                 
                 # Try to get auto-generated captions in different languages
                 try:
-                    transcript_list = YouTubeTranscriptApi.list_transcripts(video_id)
+                    transcript_list = self.yt_api.list_transcripts(video_id)
                     
                     # Try to find English transcript first
                     for transcript in transcript_list:
