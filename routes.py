@@ -219,19 +219,17 @@ def quiz(session_id):
                 # Commit all changes at once
                 db.session.commit()
             
-            # Get the final data
-            questions = content_session.get_questions(content_session.difficulty_level)
+            # Generate fresh questions for current difficulty (no cache approach)
+            logging.info(f"Generating fresh questions for difficulty: {content_session.difficulty_level}")
+            quiz_gen = get_quiz_generator()
+            questions = quiz_gen.generate_enhanced_direct(content_session.youtube_url, content_session.difficulty_level)
             
-            # Generate questions for current difficulty if not available
             if not questions:
-                logging.info(f"No questions found for {content_session.difficulty_level}, generating now...")
-                quiz_gen = get_quiz_generator()
-                questions = quiz_gen.generate_enhanced_direct(content_session.youtube_url, content_session.difficulty_level)
-                
-                if questions:
-                    content_session.set_questions(questions, content_session.difficulty_level)
-                    db.session.commit()
-                    logging.info(f"Generated {len(questions)} questions for {content_session.difficulty_level}")
+                # Fallback to empty questions list if generation fails
+                questions = []
+                logging.warning(f"Failed to generate questions for session {session_id}")
+            else:
+                logging.info(f"Generated {len(questions)} fresh questions for {content_session.difficulty_level}")
             
             learning_content = content_session.get_learning_content()
             
@@ -560,46 +558,37 @@ def quiz_cache_status(session_id, difficulty):
 
 @app.route('/api/generate-quiz/<int:session_id>/<difficulty>', methods=['POST'])
 def api_generate_quiz(session_id, difficulty):
-    """Generate quiz questions for specified difficulty via AJAX"""
+    """Generate fresh quiz questions for specified difficulty via AJAX"""
     try:
         # Check both ContentSession and QuizSession for compatibility
         content_session = ContentSession.query.get(session_id)
         
         if content_session:
-            # Generate quiz for new difficulty if not cached
-            if not content_session.has_quiz_for_difficulty(difficulty.lower()):
-                logging.info(f"Generating quiz for session {session_id}, difficulty: {difficulty}")
-                quiz_gen = get_quiz_generator()
-                questions = quiz_gen.generate_enhanced_direct(content_session.youtube_url, difficulty.lower())
-                
-                if questions:
-                    logging.info(f"Saving {len(questions)} questions for session {session_id}, difficulty: {difficulty}")
-                    content_session.set_questions(questions, difficulty.lower())
-                    content_session.difficulty_level = difficulty.lower()
-                    db.session.commit()
-                    logging.info(f"Successfully saved questions to database for session {session_id}")
-                    return jsonify({'success': True, 'message': 'Quiz generated successfully'})
-                else:
-                    logging.error(f"No questions generated for session {session_id}, difficulty: {difficulty}")
-                    return jsonify({'error': 'Failed to generate quiz questions'}), 500
-            else:
-                # Update difficulty level
+            # Always generate fresh questions (no cache approach)
+            logging.info(f"Generating fresh quiz for session {session_id}, difficulty: {difficulty}")
+            quiz_gen = get_quiz_generator()
+            questions = quiz_gen.generate_enhanced_direct(content_session.youtube_url, difficulty.lower())
+            
+            if questions:
+                logging.info(f"Generated {len(questions)} fresh questions for session {session_id}, difficulty: {difficulty}")
                 content_session.difficulty_level = difficulty.lower()
                 db.session.commit()
-                return jsonify({'success': True, 'message': 'Quiz already cached'})
+                return jsonify({'success': True, 'message': 'Quiz generated successfully'})
+            else:
+                logging.error(f"No questions generated for session {session_id}, difficulty: {difficulty}")
+                return jsonify({'error': 'Failed to generate quiz questions'}), 500
         else:
             # Handle legacy QuizSession
             quiz_session = QuizSession.query.get(session_id)
             if not quiz_session:
                 return jsonify({'error': 'Session not found'}), 404
             
-            # For legacy sessions, generate new quiz with different difficulty
-            logging.info(f"Generating quiz for legacy session {session_id}, difficulty: {difficulty}")
+            # Generate fresh quiz for legacy sessions
+            logging.info(f"Generating fresh quiz for legacy session {session_id}, difficulty: {difficulty}")
             quiz_gen = get_quiz_generator()
             questions = quiz_gen.generate_enhanced_direct(quiz_session.youtube_url, difficulty.lower())
             
             if questions:
-                quiz_session.set_questions(questions)
                 quiz_session.difficulty_level = difficulty.lower()
                 db.session.commit()
                 return jsonify({'success': True, 'message': 'Quiz generated successfully'})
@@ -612,38 +601,47 @@ def api_generate_quiz(session_id, difficulty):
 
 @app.route('/api/quiz-content/<int:session_id>/<difficulty>')
 def api_quiz_content(session_id, difficulty):
-    """Get quiz questions for specified difficulty via AJAX"""
+    """Get fresh quiz questions for specified difficulty via AJAX"""
     try:
         # Check both ContentSession and QuizSession for compatibility
         content_session = ContentSession.query.get(session_id)
         
         if content_session:
-            questions = content_session.get_questions(difficulty.lower())
-            if questions:
-                return jsonify({
-                    'questions': questions,
-                    'difficulty': difficulty.lower(),
-                    'session_id': session_id
-                })
+            # Always generate fresh questions (no cache approach)
+            logging.info(f"Generating fresh quiz content for session {session_id}, difficulty: {difficulty}")
+            quiz_gen = get_quiz_generator()
+            questions = quiz_gen.generate_enhanced_direct(content_session.youtube_url, difficulty.lower())
+            
+            if not questions:
+                questions = []
+                logging.warning(f"Failed to generate questions for session {session_id}")
             else:
-                return jsonify({'error': 'No questions found for this difficulty'}), 404
+                logging.info(f"Generated {len(questions)} fresh questions for API content request")
+                
+            return jsonify({
+                'questions': questions,
+                'difficulty': difficulty.lower(),
+                'session_id': session_id
+            })
         else:
-            # Try legacy QuizSession
+            # Handle legacy QuizSession with fresh generation
             quiz_session = QuizSession.query.get(session_id)
-            if quiz_session:
-                # For legacy sessions, return questions if difficulty matches current
-                if quiz_session.difficulty_level.lower() == difficulty.lower():
-                    questions = quiz_session.get_questions()
-                    return jsonify({
-                        'questions': questions,
-                        'difficulty': difficulty.lower(),
-                        'session_id': session_id
-                    })
-                else:
-                    # Generate new questions for different difficulty
-                    return jsonify({'error': 'Questions not available for this difficulty. Please generate first.'}), 404
-            else:
+            if not quiz_session:
                 return jsonify({'error': 'Session not found'}), 404
+            
+            logging.info(f"Generating fresh quiz content for legacy session {session_id}, difficulty: {difficulty}")
+            quiz_gen = get_quiz_generator()
+            questions = quiz_gen.generate_enhanced_direct(quiz_session.youtube_url, difficulty.lower())
+            
+            if not questions:
+                questions = []
+                logging.warning(f"Failed to generate questions for legacy session {session_id}")
+                
+            return jsonify({
+                'questions': questions,
+                'difficulty': difficulty.lower(),
+                'session_id': session_id
+            })
             
     except Exception as e:
         logging.error(f"Error fetching quiz content: {str(e)}")
