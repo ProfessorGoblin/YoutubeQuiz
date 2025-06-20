@@ -918,7 +918,11 @@ def api_generate_quiz(session_id, difficulty):
             # For legacy sessions, generate new quiz with different difficulty
             logging.info(f"Generating quiz for legacy session {session_id}, difficulty: {difficulty}")
             quiz_gen = get_quiz_generator()
-            questions = quiz_gen.generate_enhanced_direct(quiz_session.youtube_url, difficulty.lower())
+            # Use transcript-based generation
+            from youtube_processor import YouTubeProcessor
+            processor = YouTubeProcessor()
+            transcript = processor.get_transcript(quiz_session.youtube_url)
+            questions = quiz_gen.generate_from_transcript(transcript, difficulty.lower(), quiz_session.youtube_url) if transcript else None
             
             if questions:
                 quiz_session.set_questions(questions)

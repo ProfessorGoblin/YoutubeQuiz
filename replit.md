@@ -88,7 +88,8 @@ The application is configured for cloud deployment with:
 
 ```
 Changelog:
-- June 20, 2025. PROXY FIX CONFIRMED: Webshare proxy successfully bypasses YouTube transcript blocking - Ed Sheeran video now retrieves transcripts in production
+- June 20, 2025. SIMPLIFIED APPROACH: Removed problematic generate_enhanced_direct method causing production timeouts - using only transcript-based generation
+- June 20, 2025. PROXY FIX CONFIRMED: Webshare proxy successfully bypasses YouTube transcript blocking - Ed Sheeran video now retrieves transcripts in production  
 - June 20, 2025. PRODUCTION READY: Manual proxy credentials hardcoded in youtube_processor.py - system reliably retrieves transcripts for all videos
 - June 19, 2025. ROOT CAUSE IDENTIFIED: YouTube blocks transcript API requests from cloud provider IPs - production failures are due to infrastructure, not code
 - June 19, 2025. TRANSCRIPT BARRIERS ELIMINATED: Removed ALL transcript validation from routes and generators - no more "Failed to fetch transcript" errors in production
