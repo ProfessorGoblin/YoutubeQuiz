@@ -160,18 +160,9 @@ class QuizGenerator:
         result = self._generate_quiz_from_text(prompt)
         logging.info(f"Gemini API response received: {result is not None}")
         
-        # CRITICAL: Validate content matches the video URL
-        if result and youtube_url:
-            if not self._validate_quiz_content(result, youtube_url):
-                logging.error(f"Content validation failed for {youtube_url} - BLOCKING CORRUPTED CONTENT")
-                return None
-            
-            # Emergency filter for persistent CRISPR contamination
-            for question in result:
-                question_text = question.get('question', '').lower()
-                if any(keyword in question_text for keyword in ['crispr', 'cas9', 'bacteria', 'gene editing', 'dna']):
-                    logging.error(f"EMERGENCY BLOCK: CRISPR contamination detected for {youtube_url}")
-                    return None
+        # Simple validation - just ensure we have questions
+        if result:
+            logging.info(f"Quiz generation successful: {len(result)} questions generated")
         
         return result
 
@@ -365,7 +356,7 @@ class QuizGenerator:
             with concurrent.futures.ThreadPoolExecutor() as executor:
                 future = executor.submit(quick_api_call)
                 try:
-                    response = future.result(timeout=10)  # Very aggressive 10-second timeout
+                    response = future.result(timeout=300)  # Restore original timeout
                     elapsed = time.time() - start_time
                     logging.info(f"API call completed in {elapsed:.1f} seconds")
                     return self._process_and_validate_response(response)
