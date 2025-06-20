@@ -89,6 +89,12 @@ The application is configured for cloud deployment with:
 
 ```
 Changelog:
+- June 20, 2025. LOADING SCREEN ENHANCED: Improved loading experience with content-specific messaging
+  * Enhanced loading.html with dynamic icons for quiz (brain) and learning (graduation cap) modes
+  * Added floating dots animation and glowing spinner effects for better visual feedback
+  * Implemented content-specific progress messages that adapt to quiz vs learning generation
+  * Added real-time progress tracking with 60-second countdown and completion estimates
+  * Updated loading routes to use enhanced template for both quiz and learning content
 - June 20, 2025. UI IMPROVEMENTS: Enhanced button clarity and user experience
   * Updated demo video button text from "Demo video" to "Use Demo Video" for better clarity
   * Button text now clearly indicates the action users can take
