@@ -10,62 +10,26 @@ class ContentSession(db.Model):
     processing_mode = db.Column(db.String(50), nullable=False)
     difficulty_level = db.Column(db.String(20), nullable=False)
     
-    # Quiz content - store all difficulty levels
-    quiz_cache_json = db.Column(db.Text)  # Store all difficulty levels as JSON
+    # Quiz content
+    questions_json = db.Column(db.Text)
     quiz_generated = db.Column(db.Boolean, default=False)
     
     # Learning content  
     learning_content_json = db.Column(db.Text)
     learning_generated = db.Column(db.Boolean, default=False)
     
-    # Coverage tracking
-    transcript_duration = db.Column(db.Float)  # Actual transcript duration in seconds
-    video_duration = db.Column(db.Float)  # Full video duration in seconds
-    transcript_chars = db.Column(db.Integer)  # Total transcript characters
-    quiz_chars_used = db.Column(db.Integer, default=100000)  # Characters used for quiz (100000 limit)
-    learning_chars_used = db.Column(db.Integer, default=100000)  # Characters used for learning (100000 limit)
-    
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
     
-    def get_quiz_cache(self):
-        """Get all cached quizzes for different difficulty levels"""
-        if self.quiz_cache_json:
-            return json.loads(self.quiz_cache_json)
-        return {}
-    
     def get_questions(self, difficulty=None):
-        """Parse questions from cache for specific difficulty"""
-        if difficulty is None:
-            difficulty = self.difficulty_level
-            
-        # Normalize difficulty to lowercase for consistent caching
-        difficulty = difficulty.lower()
-        
-        cache = self.get_quiz_cache()
-        return cache.get(difficulty, [])
+        """Parse questions from JSON"""
+        if self.questions_json:
+            return json.loads(self.questions_json)
+        return []
     
     def set_questions(self, questions, difficulty=None):
-        """Store questions in cache for specific difficulty"""
-        if difficulty is None:
-            difficulty = self.difficulty_level
-            
-        # Normalize difficulty to lowercase for consistent caching
-        difficulty = difficulty.lower()
-            
-        cache = self.get_quiz_cache()
-        cache[difficulty] = questions
-        self.quiz_cache_json = json.dumps(cache)
+        """Store questions as JSON"""
+        self.questions_json = json.dumps(questions)
         self.quiz_generated = True
-    
-    def has_quiz_for_difficulty(self, difficulty):
-        """Check if quiz exists for specific difficulty"""
-        # Normalize difficulty to lowercase for consistent caching
-        difficulty = difficulty.lower()
-        
-        cache = self.get_quiz_cache()
-        has_cache = difficulty in cache and len(cache[difficulty]) > 0
-        print(f"DEBUG: Checking cache for difficulty '{difficulty}': cache keys={list(cache.keys())}, has_cache={has_cache}")
-        return has_cache
     
     def get_learning_content(self):
         """Parse learning content from JSON"""
@@ -76,47 +40,7 @@ class ContentSession(db.Model):
     def set_learning_content(self, content):
         """Store learning content as JSON"""
         self.learning_content_json = json.dumps(content)
-    
-    def get_coverage_info(self):
-        """Get coverage information for display"""
-        if not self.transcript_chars:
-            return {"status": "No coverage data available"}
-        
-        # Calculate coverage percentages
-        quiz_coverage_percent = min(100, (self.quiz_chars_used / self.transcript_chars) * 100) if self.transcript_chars > 0 else 0
-        learning_coverage_percent = min(100, (self.learning_chars_used / self.transcript_chars) * 100) if self.transcript_chars > 0 else 0
-        
-        # Calculate time coverage if duration is available
-        time_coverage = {}
-        if self.transcript_duration and self.video_duration:
-            video_coverage_percent = min(100, (self.transcript_duration / self.video_duration) * 100)
-            time_coverage = {
-                "transcript_duration": self.transcript_duration,
-                "video_duration": self.video_duration,
-                "video_coverage_percent": video_coverage_percent
-            }
-        
-        # Determine coverage status
-        def get_coverage_status(chars_used, total_chars):
-            if chars_used >= total_chars:
-                return "Covers whole video"
-            else:
-                # Estimate time coverage based on character usage
-                coverage_ratio = chars_used / total_chars
-                estimated_minutes = int((coverage_ratio * self.transcript_duration / 60)) if self.transcript_duration else None
-                if estimated_minutes:
-                    return f"Covers partial video up to ~{estimated_minutes} minutes"
-                else:
-                    return f"Covers {coverage_ratio:.0%} of available transcript"
-        
-        return {
-            "quiz_status": get_coverage_status(self.quiz_chars_used, self.transcript_chars),
-            "learning_status": get_coverage_status(self.learning_chars_used, self.transcript_chars),
-            "quiz_coverage_percent": quiz_coverage_percent,
-            "learning_coverage_percent": learning_coverage_percent,
-            "transcript_chars": self.transcript_chars,
-            "time_coverage": time_coverage
-        }
+
 
 class QuizSession(db.Model):
     id = db.Column(db.Integer, primary_key=True)
