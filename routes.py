@@ -223,22 +223,22 @@ def quiz(session_id):
             questions = content_session.get_questions(content_session.difficulty_level)
             
             if not questions:
-                try:
-                    logging.info(f"Generating questions for difficulty: {content_session.difficulty_level}")
-                    quiz_gen = get_quiz_generator()
-                    questions = quiz_gen.generate_enhanced_direct(content_session.youtube_url, content_session.difficulty_level)
-                    
-                    if questions:
-                        # Save generated questions to avoid regenerating
-                        content_session.set_questions(questions, content_session.difficulty_level)
-                        db.session.commit()
-                        logging.info(f"Generated and cached {len(questions)} questions for {content_session.difficulty_level}")
-                    else:
-                        questions = []
-                        logging.warning(f"Failed to generate questions for session {session_id}")
-                except Exception as e:
-                    logging.error(f"Error generating questions: {str(e)}")
+                # Skip AI generation to prevent memory crashes, use existing cached if available from other difficulties
+                logging.info(f"No questions for {content_session.difficulty_level}, checking other cached difficulties")
+                
+                # Try to get questions from any cached difficulty as fallback
+                cache = content_session.get_quiz_cache()
+                if cache:
+                    # Use questions from first available difficulty
+                    for diff, cached_questions in cache.items():
+                        if cached_questions:
+                            questions = cached_questions
+                            logging.info(f"Using {len(questions)} questions from {diff} difficulty as fallback")
+                            break
+                
+                if not questions:
                     questions = []
+                    logging.warning(f"No questions available for session {session_id}")
             else:
                 logging.info(f"Using cached {len(questions)} questions for {content_session.difficulty_level}")
             
