@@ -33,15 +33,13 @@ class YouTubeProcessor:
         # Since REPLIT_DEPLOYMENT may not be properly set, use credentials presence as indicator
         if proxy_username and proxy_password and proxy_username != 'not set':
             try:
-                # Create proper proxy dictionary format for YouTube API
-                # Use p.webshare.io as the correct WebShare endpoint
-                proxy_url = f"http://{proxy_username}:{proxy_password}@p.webshare.io:80"
+                # Use the specified proxy dictionary format
                 self.proxy_config = {
-                    'http': proxy_url,
-                    'https': proxy_url
+                    'http': f'http://{proxy_username}:{proxy_password}@p.webshare.io:80',
+                    'https': f'http://{proxy_username}:{proxy_password}@p.webshare.io:80'
                 }
-                logging.info(f"PROXY SUCCESS: Configured proxy with username={proxy_username}")
-                logging.info("PROXY CONFIG: Dictionary format proxy initialized successfully")
+                logging.info(f"PROXY SUCCESS: Dictionary proxy configured with username={proxy_username}")
+                logging.info("PROXY CONFIG: Using p.webshare.io:80 endpoint")
             except Exception as proxy_init_error:
                 logging.error(f"PROXY INIT FAILED: {str(proxy_init_error)}")
                 logging.error(f"PROXY INIT ERROR TYPE: {type(proxy_init_error).__name__}")
