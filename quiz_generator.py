@@ -87,7 +87,7 @@ class QuizGenerator:
         estimated_prompt_tokens = int(prompt_words * 1.3)
         logging.info(f"Direct video analysis prompt: {len(prompt)} chars, {prompt_words} words, ~{estimated_prompt_tokens} tokens")
         
-        return self._generate_quiz_with_video(prompt, youtube_url)
+        return self._generate_quiz_with_video_url(prompt, youtube_url)
 
     def generate_from_transcript(self, transcript: str,
                                  difficulty: str, youtube_url: str = None) -> Optional[List[Dict]]:
@@ -174,31 +174,25 @@ class QuizGenerator:
     def generate_enhanced_direct(self, youtube_url: str,
                                  difficulty: str) -> Optional[List[Dict]]:
         """
-        Generate quiz with production-aware fallback system.
+        Generate quiz using YouTube transcript API with proxy configuration (fixed for production).
         """
-        # Check environment
-        import os
-        is_production = bool(os.environ.get('REPL_SLUG')) or bool(os.environ.get('REPLIT_CLUSTER'))
-        
-        if not is_production:
-            # In development, try transcript first
-            try:
-                from youtube_processor import YouTubeProcessor
-                processor = YouTubeProcessor()
-                transcript = processor.get_transcript(youtube_url)
-                
-                if transcript:
-                    logging.info("Using transcript-based generation in development")
-                    return self.generate_from_transcript(transcript, difficulty, youtube_url)
-            except Exception as e:
-                logging.info(f"Transcript failed in development: {e}")
-        
-        # In production or when transcript fails, use direct video analysis
-        logging.info(f"Using direct video analysis for {youtube_url}")
         try:
-            return self.generate_from_video_direct(youtube_url, difficulty)
+            # Use YouTube transcript API with proxy - now works in production
+            from youtube_processor import YouTubeProcessor
+            processor = YouTubeProcessor()
+            transcript = processor.get_transcript(youtube_url)
+            
+            if not transcript:
+                logging.error(f"Could not get transcript even with proxy for {youtube_url}")
+                return None
+            
+            # Generate quiz from the transcript
+            logging.info(f"Generating quiz from proxied transcript for {youtube_url}")
+            return self.generate_from_transcript(transcript, difficulty, youtube_url)
+            
         except Exception as e:
-            logging.error(f"Direct video analysis failed: {e}")
+            error_message = str(e)
+            logging.error(f"Error in generate_enhanced_direct with proxy: {error_message}")
             return None
 
     def _generate_sample_quiz(self, difficulty: str) -> List[Dict]:
