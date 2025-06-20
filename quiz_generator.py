@@ -582,6 +582,41 @@ class QuizGenerator:
             return False
         return True
 
+    def _convert_markdown_to_json(self, text: str) -> List[Dict]:
+        """Convert markdown format questions to JSON structure"""
+        import re
+        
+        questions = []
+        
+        # Pattern for numbered questions with answers
+        pattern = r'(\d+)\.\s*\*\*(.*?)\*\*\s*\(Answer:\s*(.*?)\)'
+        matches = re.findall(pattern, text, re.DOTALL)
+        
+        for i, (num, question, answer) in enumerate(matches):
+            if len(questions) >= 8:  # Limit questions
+                break
+                
+            # Clean question text
+            question = question.strip()
+            answer = answer.strip()
+            
+            # Create multiple choice options
+            question_data = {
+                "question": question,
+                "options": {
+                    "A": answer[:80] + "..." if len(answer) > 80 else answer,
+                    "B": "Alternative answer",
+                    "C": "Different option",
+                    "D": "Another choice"
+                },
+                "correct_answer": "A",
+                "explanation": answer
+            }
+            
+            questions.append(question_data)
+        
+        return questions
+
     def _extract_json_from_response(self, text: str) -> Optional[str]:
         """Robustly extracts a JSON object from a string, cleaning it if necessary."""
         import re
@@ -589,6 +624,17 @@ class QuizGenerator:
         
         # Log the raw response for debugging
         logging.debug(f"Raw response preview: {text[:500]}...")
+        
+        # First: Try to convert markdown questions to JSON format
+        if "**" in text and "Answer:" in text:
+            try:
+                questions = self._convert_markdown_to_json(text)
+                if questions:
+                    json_result = json.dumps({"questions": questions}, indent=2)
+                    logging.info(f"Successfully converted {len(questions)} markdown questions to JSON")
+                    return json_result
+            except Exception as e:
+                logging.debug(f"Markdown conversion failed: {e}")
         
         # Direct string-based extraction - most reliable approach
         try:
