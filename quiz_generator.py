@@ -1,19 +1,21 @@
 import os
-import google.generativeai as genai
 import json
 import logging
 from typing import List, Dict, Optional
+from gemini_setup import get_gemini_model, is_gemini_available
 
 
 class QuizGenerator:
 
     def __init__(self):
         """Initialize QuizGenerator with Gemini API"""
-        api_key = os.getenv("GEMINI_API_KEY")
-        if not api_key:
-            raise ValueError("GEMINI_API_KEY environment variable not set.")
-        genai.configure(api_key=api_key)
-        self.model = genai.GenerativeModel('gemini-1.5-flash')
+        if not is_gemini_available():
+            raise ImportError("Google Generative AI package not available")
+            
+        try:
+            self.model = get_gemini_model()
+        except Exception as e:
+            raise RuntimeError(f"Failed to initialize Gemini model: {e}")
 
     def generate_from_video_direct(self, youtube_url: str,
                                    difficulty: str) -> Optional[List[Dict]]:

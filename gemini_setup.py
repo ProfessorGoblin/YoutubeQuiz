@@ -32,7 +32,7 @@ def get_gemini_model(api_key=None):
     """Get configured Gemini model"""
     global genai, GEMINI_AVAILABLE
     
-    if not GEMINI_AVAILABLE:
+    if not GEMINI_AVAILABLE or genai is None:
         raise RuntimeError("Google Generative AI is not available")
     
     if not api_key:
@@ -45,6 +45,9 @@ def get_gemini_model(api_key=None):
         model = genai.GenerativeModel('gemini-1.5-flash')
         logging.info("Gemini model configured successfully")
         return model
+    except AttributeError as e:
+        logging.error(f"Gemini API attribute error - package may not be fully installed: {e}")
+        raise RuntimeError("Google Generative AI package is not properly installed")
     except Exception as e:
         logging.error(f"Failed to configure Gemini model: {e}")
         raise
