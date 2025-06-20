@@ -94,6 +94,7 @@ Changelog:
   * Button text now clearly indicates the action users can take
   * Changed processing status text from "Choose one to start with" to "Processing the video. Just a little bit more…" for better user feedback
   * Added visual processing state that greys out difficulty selection section (50% opacity, disabled interactions)
+  * Improved transcript fetch error messages to suggest using demo video when transcript fails
 - June 20, 2025. NETWORK TIMEOUT INCREASED: Extended AI generation timeout from 30 to 60 seconds
   * Increased timeout for learning content generation from 30s to 60s for complex videos
   * Increased timeout for quiz generation from 30s to 60s to handle advanced difficulty levels

@@ -42,7 +42,7 @@ class LearningGenerator:
                 return None
 
             if not transcript:
-                logging.error("Could not extract transcript")
+                logging.error(f"Could not extract transcript from {youtube_url}")
                 return None
 
             # Generate learning content using Gemini

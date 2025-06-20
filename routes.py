@@ -169,7 +169,7 @@ def quiz(session_id):
             # For videos without transcripts (like music videos), show error instead of infinite retries
             if not transcript:
                 logging.error(f"No transcript available for {content_session.youtube_url}. Cannot generate content.")
-                flash('Error fetching content from the video. The system currently works for videos in English with available transcripts.', 'error')
+                flash('Unable to fetch transcript from this video. This may happen with music videos, non-English content, or videos with restricted access. Try the "Use Demo Video" button for a working example.', 'error')
                 return redirect(url_for('index'))
             
             if need_learning or need_quiz:
