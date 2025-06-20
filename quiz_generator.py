@@ -174,37 +174,26 @@ class QuizGenerator:
     def generate_enhanced_direct(self, youtube_url: str,
                                  difficulty: str) -> Optional[List[Dict]]:
         """
-        Generate quiz using Gemini's direct video analysis - works in production.
+        Generate quiz using YouTube transcript API with proxy configuration (fixed for production).
         """
-        logging.info(f"Using Gemini video analysis for {youtube_url}")
-        
-        question_count = self._get_question_count(difficulty)
-        
-        prompt = f"""
-        Analyze this YouTube video: {youtube_url}
-        
-        Create exactly {question_count} quiz questions at {difficulty} difficulty level.
-        
-        Focus on the actual content presented in the video. Generate questions that test understanding of:
-        - Key concepts and main points
-        - Specific details and examples given
-        - Processes or methods explained
-        - Important terminology used
-        
-        Return ONLY a valid JSON object with this structure:
-        {{
-            "questions": [
-                {{
-                    "question": "Question text based on video content",
-                    "options": {{"A": "Option A", "B": "Option B", "C": "Option C", "D": "Option D"}},
-                    "correct_answer": "A",
-                    "explanation": "Explanation based on video content"
-                }}
-            ]
-        }}
-        """
-        
-        return self._generate_quiz_with_video_url(prompt, youtube_url)
+        try:
+            # Use YouTube transcript API with proxy - now works in production
+            from youtube_processor import YouTubeProcessor
+            processor = YouTubeProcessor()
+            transcript = processor.get_transcript(youtube_url)
+            
+            if not transcript:
+                logging.error(f"Could not get transcript even with proxy for {youtube_url}")
+                return None
+            
+            # Generate quiz from the transcript
+            logging.info(f"Generating quiz from proxied transcript for {youtube_url}")
+            return self.generate_from_transcript(transcript, difficulty, youtube_url)
+            
+        except Exception as e:
+            error_message = str(e)
+            logging.error(f"Error in generate_enhanced_direct with proxy: {error_message}")
+            return None
 
     def _generate_sample_quiz(self, difficulty: str) -> List[Dict]:
         """Generate sample quiz questions when all other methods fail"""
