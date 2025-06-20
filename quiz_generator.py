@@ -359,7 +359,32 @@ class QuizGenerator:
                     response = future.result(timeout=300)  # Restore original timeout
                     elapsed = time.time() - start_time
                     logging.info(f"API call completed in {elapsed:.1f} seconds")
-                    return self._process_and_validate_response(response)
+                    logging.info("Received response from Gemini API")
+                    
+                    # Direct response handling - bypass complex parsing
+                    if hasattr(response, 'text') and response.text:
+                        response_text = response.text.strip()
+                        
+                        # Simple JSON extraction for quiz questions
+                        if '```json' in response_text:
+                            start = response_text.find('```json') + 7
+                            end = response_text.find('```', start)
+                            if end != -1:
+                                json_str = response_text[start:end].strip()
+                                try:
+                                    parsed = json.loads(json_str)
+                                    if 'questions' in parsed and isinstance(parsed['questions'], list):
+                                        questions = parsed['questions']
+                                        if len(questions) > 0:
+                                            logging.info(f"Successfully extracted {len(questions)} questions")
+                                            return questions
+                                except json.JSONDecodeError:
+                                    pass
+                        
+                        # Fallback to original processing
+                        return self._process_and_validate_response(response)
+                    
+                    return None
                 except concurrent.futures.TimeoutError:
                     elapsed = time.time() - start_time
                     logging.warning(f"API call timed out after {elapsed:.1f} seconds - using emergency fallback")
@@ -408,13 +433,30 @@ class QuizGenerator:
         logging.info("Received response from Gemini API")
 
         try:
-            json_text = self._extract_json_from_response(response_text)
-            if not json_text:
-                logging.error("Could not extract valid JSON from response")
-                return None
-
-            quiz_data = json.loads(json_text)
-            questions = quiz_data.get('questions', [])
+            # Direct JSON extraction - bypass complex parsing
+            if '```json' in response_text:
+                start = response_text.find('```json') + 7
+                end = response_text.find('```', start)
+                if end != -1:
+                    json_text = response_text[start:end].strip()
+                    quiz_data = json.loads(json_text)
+                    questions = quiz_data.get('questions', [])
+                    if questions:
+                        logging.info("Successfully extracted JSON from markdown block")
+                    else:
+                        logging.error("No questions found in JSON")
+                        return None
+                else:
+                    logging.error("Could not find closing markdown block")
+                    return None
+            else:
+                # Fallback to original method
+                json_text = self._extract_json_from_response(response_text)
+                if not json_text:
+                    logging.error("Could not extract valid JSON from response")
+                    return None
+                quiz_data = json.loads(json_text)
+                questions = quiz_data.get('questions', [])
 
             if not questions:
                 logging.error("No questions array found in parsed JSON")
