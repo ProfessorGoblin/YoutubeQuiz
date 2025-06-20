@@ -563,18 +563,36 @@ def check_quiz_status(session_id):
                 logging.info(f"Starting quiz generation for session {session_id}")
                 
                 def generate_quiz_with_timeout():
-                    # Get transcript using YouTube processor
-                    quiz_gen = get_quiz_generator()
-                    # Use transcript-based generation
-                    from youtube_processor import YouTubeProcessor
-                    processor = YouTubeProcessor()
-                    transcript = processor.get_transcript(content_session.youtube_url)
-                    questions = quiz_gen.generate_from_transcript(transcript, content_session.difficulty_level, content_session.youtube_url) if transcript else None
-                    
-                    if questions:
-                        return questions, None
-                    else:
-                        return None, 'Quiz generation failed'
+                    try:
+                        logging.info(f"Starting quiz generation for {content_session.youtube_url}")
+                        
+                        # Step 1: Get transcript
+                        from youtube_processor import YouTubeProcessor
+                        processor = YouTubeProcessor()
+                        transcript = processor.get_transcript(content_session.youtube_url)
+                        
+                        if not transcript:
+                            logging.error(f"No transcript available for {content_session.youtube_url}")
+                            return None, 'No transcript available for this video'
+                        
+                        logging.info(f"Transcript retrieved: {len(transcript)} characters")
+                        
+                        # Step 2: Generate quiz
+                        quiz_gen = get_quiz_generator()
+                        questions = quiz_gen.generate_from_transcript(transcript, content_session.difficulty_level, content_session.youtube_url)
+                        
+                        if questions:
+                            logging.info(f"Quiz generation successful: {len(questions)} questions")
+                            return questions, None
+                        else:
+                            logging.error("Quiz generator returned None")
+                            return None, 'Quiz generation returned no results'
+                            
+                    except Exception as e:
+                        logging.error(f"Exception in quiz generation: {str(e)}")
+                        import traceback
+                        traceback.print_exc()
+                        return None, f'Quiz generation error: {str(e)}'
                 
                 # Use ThreadPoolExecutor with 120-second timeout for background generation
                 with concurrent.futures.ThreadPoolExecutor() as executor:
