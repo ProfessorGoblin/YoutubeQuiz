@@ -89,6 +89,10 @@ The application is configured for cloud deployment with:
 
 ```
 Changelog:
+- June 21, 2025. MODEL UPGRADE: Updated from Gemini 1.5 Flash to Gemini 2.0 Flash for speed testing
+  * Quiz Generator now uses gemini-2.0-flash model for faster question generation
+  * Learning Generator upgraded to gemini-2.0-flash for improved content creation speed
+  * Expected improvements: faster inference, better performance within 60-second timeout window
 - June 20, 2025. UI IMPROVEMENTS: Enhanced button clarity and user experience
   * Updated demo video button text from "Demo video" to "Use Demo Video" for better clarity
   * Button text now clearly indicates the action users can take
