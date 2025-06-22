@@ -161,7 +161,11 @@ def quiz(session_id):
             # Determine what needs to be generated - always regenerate for videos without transcripts
             # to ensure authentic content specific to each video
             processor = YouTubeProcessor()
-            transcript = processor.get_transcript(content_session.youtube_url)
+            try:
+                transcript = processor.get_transcript(content_session.youtube_url)
+            except Exception as e:
+                logging.error(f"Exception during transcript fetch for {content_session.youtube_url}: {str(e)}")
+                transcript = None
             
             need_learning = not content_session.learning_generated
             need_quiz = not content_session.has_quiz_for_difficulty(content_session.difficulty_level)
