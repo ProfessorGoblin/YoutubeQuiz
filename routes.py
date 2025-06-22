@@ -790,6 +790,60 @@ def proxy_debug():
     return f"<pre>{str(debug_info)}</pre>"
 
 # Catch-all route for any invalid URLs
+@app.route('/api/regenerate-learning/<int:session_id>', methods=['POST'])
+def api_regenerate_learning(session_id):
+    """Regenerate learning content for a specific session via AJAX"""
+    try:
+        # Find the session (try ContentSession first, then QuizSession)
+        session = ContentSession.query.get(session_id)
+        if not session:
+            session = QuizSession.query.get(session_id)
+        
+        if not session:
+            return jsonify({
+                'success': False,
+                'error': 'Session not found'
+            }), 404
+        
+        # Force regeneration by clearing existing learning content
+        session.learning_generated = False
+        if hasattr(session, 'learning_content_json'):
+            session.learning_content_json = None
+        
+        # Generate new learning content with enhanced error handling
+        learning_gen = get_learning_generator()
+        learning_data = learning_gen.generate_learning_content(session.youtube_url)
+        
+        if learning_data:
+            # Process the markdown content for proper display
+            from markdown_processor import process_markdown_content
+            if 'content' in learning_data:
+                learning_data['content'] = process_markdown_content(learning_data['content'])
+            
+            # Save to session
+            session.set_learning_content(learning_data)
+            session.learning_generated = True
+            db.session.commit()
+            
+            logging.info(f"Successfully regenerated learning content for session {session_id}")
+            return jsonify({
+                'success': True,
+                'message': 'Learning content regenerated successfully'
+            })
+        else:
+            logging.error(f"Failed to regenerate learning content for session {session_id}")
+            return jsonify({
+                'success': False,
+                'error': 'Failed to generate learning content. The video may not have a transcript or there was an API error.'
+            }), 500
+            
+    except Exception as e:
+        logging.error(f"Error regenerating learning content for session {session_id}: {str(e)}")
+        return jsonify({
+            'success': False,
+            'error': 'An unexpected error occurred. Please try again.'
+        }), 500
+
 @app.route('/<path:path>')
 def catch_all(path):
     """Redirect any unmatched URL to home page"""
