@@ -629,14 +629,16 @@ def api_generate_quiz(session_id, difficulty):
                         db.session.commit()
                         return jsonify({'success': True, 'message': 'Quiz loaded instantly from cache'})
                 
-                logging.info(f"Generating quiz for session {session_id}, difficulty: {difficulty}")
+                logging.info(f"Generating quiz for session {session_id}, difficulty: {difficulty}, URL: {content_session.youtube_url}")
                 quiz_gen = get_quiz_generator()
                 questions = quiz_gen.generate_enhanced_direct(content_session.youtube_url, difficulty.lower())
                 
                 if questions:
+                    logging.info(f"Generated {len(questions)} questions for session {session_id}, storing for difficulty: {difficulty.lower()}")
                     content_session.set_questions(questions, difficulty.lower())
                     content_session.difficulty_level = difficulty.lower()
                     db.session.commit()
+                    logging.info(f"Quiz cache updated for session {session_id}")
                     
                     # Cache quiz if this is the demo video
                     if demo_cache.is_demo_video(content_session.youtube_url):
