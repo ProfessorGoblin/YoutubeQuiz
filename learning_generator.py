@@ -126,7 +126,6 @@ Insight Title: One crisp, memorable sentence explanation.
             if not learning_data:
                 logging.error(
                     "Failed to parse learning content from Gemini response")
-                logging.error(f"Raw Gemini response preview: {content[:500] if content else 'No content'}")
                 return None
 
             logging.info("Successfully generated learning content with Gemini")
@@ -139,11 +138,6 @@ Insight Title: One crisp, memorable sentence explanation.
     def _parse_learning_content(self, content: str) -> Dict:
         """Parse the structured learning content from Gemini response"""
         try:
-            # Enhanced validation for content structure
-            if not content or len(content.strip()) < 100:
-                logging.error(f"Content too short or empty: {len(content) if content else 0} characters")
-                return None
-            
             # Debug raw content before cleaning
             print(f"DEBUG: Raw content preview: {repr(content[:500])}")
 
@@ -154,13 +148,6 @@ Insight Title: One crisp, memorable sentence explanation.
             print(
                 f"DEBUG: Cleaned content preview: {repr(cleaned_content[:500])}"
             )
-            
-            # Validate that essential sections exist
-            required_sections = ['📌', '🎯', '📘']
-            missing_sections = [section for section in required_sections if section not in cleaned_content]
-            if missing_sections:
-                logging.warning(f"Missing content sections: {missing_sections}")
-                # Continue processing anyway as content might still be useful
 
             # Return structured data with content properly formatted
             learning_data = {

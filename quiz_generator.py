@@ -168,10 +168,8 @@ class QuizGenerator:
             response = self.model.generate_content([youtube_url, prompt])
             return self._process_and_validate_response(response)
         except Exception as e:
-            logging.error(f"Error generating quiz with video '{youtube_url}': {e}")
-            logging.error(f"Exception type: {type(e).__name__}")
-            import traceback
-            logging.error(f"Traceback: {traceback.format_exc()}")
+            logging.error(
+                f"Error generating quiz with video '{youtube_url}': {e}")
             return None
 
     def _generate_quiz_from_text(self, prompt: str) -> Optional[List[Dict]]:
@@ -181,9 +179,6 @@ class QuizGenerator:
             return self._process_and_validate_response(response)
         except Exception as e:
             logging.error(f"Error generating quiz from text: {e}")
-            logging.error(f"Exception type: {type(e).__name__}")
-            import traceback
-            logging.error(f"Traceback: {traceback.format_exc()}")
             return None
 
     def _process_and_validate_response(self, response) -> Optional[List[Dict]]:
@@ -211,8 +206,7 @@ class QuizGenerator:
 
             if not questions:
                 logging.error("No questions array found in parsed JSON")
-                logging.error(f"JSON structure keys: {list(quiz_data.keys())}")
-                logging.error(f"Full JSON data: {quiz_data}")
+                logging.debug(f"JSON structure: {list(quiz_data.keys())}")
                 return None
 
             validated_questions = [
@@ -220,11 +214,8 @@ class QuizGenerator:
             ]
 
             if not validated_questions:
-                logging.error("All questions failed validation - critical error")
-                logging.error(f"Original questions count: {len(questions)}")
-                logging.error(f"Sample question structure: {questions[0] if questions else 'No questions'}")
-                for i, q in enumerate(questions[:2]):  # Log first 2 invalid questions
-                    logging.error(f"Invalid question {i+1}: {q}")
+                logging.warning("All questions failed validation")
+                logging.debug(f"Original questions count: {len(questions)}")
                 return None
 
             logging.info(f"Generated {len(validated_questions)} questions from API response")
@@ -232,8 +223,7 @@ class QuizGenerator:
 
         except json.JSONDecodeError as e:
             logging.error(f"JSON parsing failed during quiz generation: {e}")
-            logging.error(f"Raw response preview: {text[:1000] if 'text' in locals() else 'No text available'}")
-            logging.error(f"Failed JSON text: {json_text if 'json_text' in locals() else 'Not extracted'}")
+            logging.debug(f"Failed JSON text: {json_text if 'json_text' in locals() else 'Not extracted'}")
             return None
 
     def _validate_question(self, q: Dict) -> bool:
