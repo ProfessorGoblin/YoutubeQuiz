@@ -89,6 +89,11 @@ The application is configured for cloud deployment with:
 
 ```
 Changelog:
+- June 22, 2025. PREVIEW SYNC COMPLETED: Fixed API routing discrepancy between preview and production environments
+  * Added missing /api/generate/ route alongside existing /api/generate-quiz/ route
+  * Both routes now properly handle POST requests for quiz generation with valid session IDs
+  * Eliminated 405 Method Not Allowed and 404 Not Found errors in preview environment
+  * Preview environment now matches production functionality for difficulty switching and quiz generation
 - June 21, 2025. FETCH QUESTIONS FEATURE: Added one-click retry button for failed quiz generation
   * "Fetch questions" button appears when quiz generation fails (0 Questions shown)
   * Button styled consistently with difficulty tabs using primary blue color
