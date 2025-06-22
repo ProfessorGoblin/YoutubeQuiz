@@ -186,11 +186,19 @@ def quiz(session_id):
                     # Start background generation for missing content only
                     def background_generation():
                         try:
-                            # Get fresh session object in this thread to avoid concurrency issues
+                            # Get fresh session object in this thread to avoid concurrency issues  
                             bg_session = ContentSession.query.get(session_id)
                             if not bg_session:
-                                logging.error(f"Background: Session {session_id} not found")
-                                return
+                                # Try QuizSession as fallback
+                                from models import QuizSession
+                                bg_quiz_session = QuizSession.query.get(session_id)
+                                if bg_quiz_session:
+                                    logging.info(f"Background: Using QuizSession {session_id} for generation")
+                                    # Convert QuizSession for background processing
+                                    bg_session = bg_quiz_session
+                                else:
+                                    logging.error(f"Background: Session {session_id} not found in either table")
+                                    return
                                 
                             if need_learning:
                                 # Mark as generating
