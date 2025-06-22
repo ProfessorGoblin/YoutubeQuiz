@@ -222,8 +222,12 @@ def quiz(session_id):
                                 if learning_data:
                                     bg_session.set_learning_content(learning_data)
                                     bg_session.learning_generated = True
+                                    # Force refresh from database to ensure we have latest state
+                                    db.session.refresh(bg_session)
                                     db.session.commit()
-                                    logging.info(f"Background: Learning content generated for session {session_id}")
+                                    logging.info(f"Background: Learning content generated and saved for session {session_id}")
+                                else:
+                                    logging.error(f"Background: Failed to generate learning content for session {session_id}")
                                 setattr(bg_session, '_learning_generating', False)
                             
                             if need_quiz:
@@ -232,15 +236,26 @@ def quiz(session_id):
                                 quiz_gen = get_quiz_generator()
                                 questions = quiz_gen.generate_enhanced_direct(bg_session.youtube_url, bg_session.difficulty_level)
                                 if questions:
-                                    bg_session.set_questions(questions, bg_session.difficulty_level)
+                                    logging.info(f"Background: Generated {len(questions)} questions, saving to session {session_id}")
+                                    # Direct database update to ensure questions are saved
+                                    import json
+                                    bg_session.questions_json = json.dumps(questions)
+                                    db.session.add(bg_session)
                                     db.session.commit()
-                                    logging.info(f"Background: Quiz questions generated for session {session_id}")
+                                    logging.info(f"Background: Quiz questions saved to database for session {session_id}")
+                                else:
+                                    logging.error(f"Background: Failed to generate quiz questions for session {session_id}")
                                 setattr(bg_session, '_quiz_generating', False)
                         except Exception as e:
                             logging.error(f"Background generation error: {str(e)}")
+                            import traceback
+                            logging.error(f"Background generation traceback: {traceback.format_exc()}")
                             # Reset generating flags on error (attempt to get fresh session)
                             try:
                                 error_session = ContentSession.query.get(session_id)
+                                if not error_session:
+                                    from models import QuizSession
+                                    error_session = QuizSession.query.get(session_id)
                                 if error_session:
                                     setattr(error_session, '_learning_generating', False)
                                     setattr(error_session, '_quiz_generating', False)
