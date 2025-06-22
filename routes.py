@@ -608,17 +608,20 @@ def api_generate_quiz(session_id, difficulty):
         content_session = ContentSession.query.get(session_id)
         
         if content_session:
-            # Check if questions already exist for this difficulty
-            if content_session.has_quiz_for_difficulty(difficulty.lower()):
-                content_session.difficulty_level = difficulty.lower()
-                db.session.commit()
-                return jsonify({'success': True, 'message': 'Quiz already available'})
+            # Check demo video cache first - ONLY cache demo video
+            from demo_video_cache import DemoVideoCache
+            demo_cache = DemoVideoCache()
             
-            # Generate questions only if they don't exist
+            # For demo video, check cache first
+            if demo_cache.is_demo_video(content_session.youtube_url):
+                if content_session.has_quiz_for_difficulty(difficulty.lower()):
+                    content_session.difficulty_level = difficulty.lower()
+                    db.session.commit()
+                    return jsonify({'success': True, 'message': 'Demo quiz already available'})
+            # For ALL other videos, NEVER use session cache - always generate fresh
+            
+            # Generate questions 
             try:
-                # Check demo video cache first
-                from demo_video_cache import DemoVideoCache
-                demo_cache = DemoVideoCache()
                 
                 if demo_cache.is_demo_video(content_session.youtube_url):
                     cached_quiz = demo_cache.get_cached_quiz(difficulty.lower())
@@ -635,15 +638,19 @@ def api_generate_quiz(session_id, difficulty):
                 
                 if questions:
                     logging.info(f"Generated {len(questions)} questions for session {session_id}, storing for difficulty: {difficulty.lower()}")
-                    content_session.set_questions(questions, difficulty.lower())
-                    content_session.difficulty_level = difficulty.lower()
-                    db.session.commit()
-                    logging.info(f"Quiz cache updated for session {session_id}")
                     
-                    # Cache quiz if this is the demo video
+                    # Only cache in session if this is the demo video
                     if demo_cache.is_demo_video(content_session.youtube_url):
+                        content_session.set_questions(questions, difficulty.lower())
                         demo_cache.cache_quiz(difficulty.lower(), questions)
                         logging.info(f"DEMO VIDEO: Cached {difficulty} quiz for future use")
+                    else:
+                        # For non-demo videos, just store temporarily for current request
+                        logging.info(f"NON-DEMO VIDEO: Generated fresh quiz, no session caching")
+                    
+                    content_session.difficulty_level = difficulty.lower()
+                    db.session.commit()
+                    logging.info(f"Session {session_id} updated with difficulty: {difficulty.lower()}")
                     
                     return jsonify({'success': True, 'message': 'Quiz generated successfully'})
                 else:
@@ -702,12 +709,17 @@ def api_quiz_content(session_id, difficulty):
         content_session = ContentSession.query.get(session_id)
         
         if content_session:
-            # Use cached questions if available, otherwise return empty
-            questions = content_session.get_questions(difficulty.lower())
+            from demo_video_cache import DemoVideoCache
+            demo_cache = DemoVideoCache()
             
-            if not questions:
-                logging.info(f"No cached questions found for session {session_id}, difficulty: {difficulty}")
+            # ONLY return cached questions for demo video
+            if demo_cache.is_demo_video(content_session.youtube_url):
+                questions = content_session.get_questions(difficulty.lower())
+                logging.info(f"DEMO VIDEO: Returning {len(questions) if questions else 0} cached questions")
+            else:
+                # For non-demo videos, ALWAYS return empty to force fresh generation
                 questions = []
+                logging.info(f"NON-DEMO VIDEO: Forcing fresh generation, not returning cached questions")
                 
             return jsonify({
                 'questions': questions,
