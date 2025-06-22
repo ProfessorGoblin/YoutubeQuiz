@@ -94,7 +94,7 @@ Changelog:
   * Button styled consistently with difficulty tabs using primary blue color
   * Makes API call to generate questions for current difficulty using existing transcript
   * Shows loading state with spinner during generation process
-  * Automatically reloads page to display generated questions on success
+  * Updates quiz display dynamically without page reload (consistent with difficulty switching)
 - June 21, 2025. MODEL REVERT: Reverted from Gemini 2.0 Flash back to Gemini 1.5 Flash due to API availability
   * Gemini 2.0 Flash model not available in API causing production failures
   * Both Quiz and Learning Generators reverted to stable gemini-1.5-flash model

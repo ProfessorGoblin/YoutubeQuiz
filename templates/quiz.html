@@ -527,6 +527,64 @@ function showAnswerFeedback(radioInput) {
 }
 
 // Difficulty switching function - clean AJAX approach with loading states
+// Handle fetch questions button click
+async function fetchQuestions(difficulty) {
+    console.log('Fetching questions for difficulty:', difficulty);
+    
+    const fetchBtn = document.getElementById('fetchQuestionsBtn');
+    const fetchText = fetchBtn.querySelector('.fetch-text');
+    const fetchSpinner = fetchBtn.querySelector('.fetch-spinner');
+    
+    // Show loading state
+    fetchBtn.disabled = true;
+    fetchText.style.display = 'none';
+    fetchSpinner.style.display = 'inline';
+    
+    try {
+        const sessionId = {{ quiz_session.id }};
+        
+        // Generate new quiz for current difficulty
+        const generateResponse = await fetch(`/api/generate_quiz/${sessionId}/${difficulty}`, {
+            method: 'POST'
+        });
+        console.log('Generate response:', generateResponse.status);
+        
+        if (generateResponse.ok) {
+            // Fetch the new content
+            console.log('Fetching quiz content...');
+            const contentResponse = await fetch(`/api/quiz_content/${sessionId}/${difficulty}`);
+            const data = await contentResponse.json();
+            console.log('Quiz data received:', data);
+            
+            if (data.questions && data.questions.length > 0) {
+                // Hide fetch button container
+                const fetchContainer = document.getElementById('fetchQuestionsContainer');
+                if (fetchContainer) {
+                    fetchContainer.style.display = 'none';
+                }
+                
+                // Update quiz display without reloading page
+                updateQuizDisplay(data, difficulty);
+            } else {
+                throw new Error('No questions received');
+            }
+        } else {
+            throw new Error('Failed to generate quiz');
+        }
+        
+    } catch (error) {
+        console.error('Error fetching questions:', error);
+        
+        // Reset button state
+        fetchBtn.disabled = false;
+        fetchText.style.display = 'inline';
+        fetchSpinner.style.display = 'none';
+        
+        // Show error message
+        showErrorMessage('Failed to generate questions. Please try again.');
+    }
+}
+
 async function switchDifficulty(difficulty) {
     const sessionId = {{ quiz_session.id }};
     console.log(`Switching to difficulty: ${difficulty}`);
