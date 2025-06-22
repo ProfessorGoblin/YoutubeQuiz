@@ -126,6 +126,7 @@ Insight Title: One crisp, memorable sentence explanation.
             if not learning_data:
                 logging.error(
                     "Failed to parse learning content from Gemini response")
+                logging.error(f"Raw Gemini response preview: {content[:500] if content else 'No content'}")
                 return None
 
             logging.info("Successfully generated learning content with Gemini")
