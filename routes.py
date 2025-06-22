@@ -181,9 +181,41 @@ def quiz(session_id):
                 # Check if we have at least one content type available to show the page
                 has_some_content = (not need_learning and content_session.learning_generated) or (not need_quiz and content_session.has_quiz_for_difficulty(content_session.difficulty_level))
                 
+                if not has_some_content:
+                    # No content exists - generate immediately for this specific session
+                    logging.info(f"Session {session_id} has no content, generating immediately")
+                    
+                    try:
+                        if need_quiz:
+                            quiz_gen = get_quiz_generator()
+                            questions = quiz_gen.generate_enhanced_direct(selected_session.youtube_url, selected_session.difficulty_level)
+                            if questions:
+                                import json
+                                selected_session.questions_json = json.dumps(questions)
+                                db.session.commit()
+                                logging.info(f"Generated {len(questions)} quiz questions for session {session_id}")
+                                need_quiz = False
+                                has_some_content = True
+                                
+                        if need_learning and not has_some_content:
+                            learning_gen = get_learning_generator()
+                            learning_data = learning_gen.generate_learning_content(selected_session.youtube_url)
+                            if learning_data:
+                                selected_session.set_learning_content(learning_data)
+                                if hasattr(selected_session, 'learning_generated'):
+                                    selected_session.learning_generated = True
+                                db.session.commit()
+                                logging.info(f"Generated learning content for session {session_id}")
+                                has_some_content = True
+                                
+                    except Exception as e:
+                        logging.error(f"Failed to generate content for session {session_id}: {str(e)}")
+                        flash('Unable to generate content for this video. Please try again.', 'error')
+                        return redirect(url_for('index'))
+
                 if has_some_content:
-                    # Show page immediately with available content, generate missing content in background
-                    logging.info(f"Showing page with available content, generating missing content in background for session {session_id}")
+                    # Show page with available content, generate missing content in background if needed
+                    logging.info(f"Showing page for session {session_id} with content")
                     
                     # Start background generation for missing content only
                     def background_generation():
