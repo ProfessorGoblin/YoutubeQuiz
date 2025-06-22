@@ -239,10 +239,19 @@ def quiz(session_id):
                                     logging.info(f"Background: Generated {len(questions)} questions, saving to session {session_id}")
                                     # Direct database update to ensure questions are saved
                                     import json
-                                    bg_session.questions_json = json.dumps(questions)
-                                    db.session.add(bg_session)
+                                    questions_json = json.dumps(questions)
+                                    logging.info(f"Background: Questions JSON length: {len(questions_json)} characters")
+                                    bg_session.questions_json = questions_json
+                                    db.session.merge(bg_session)  # Use merge instead of add for existing objects
                                     db.session.commit()
-                                    logging.info(f"Background: Quiz questions saved to database for session {session_id}")
+                                    
+                                    # Verify the save worked
+                                    verification = QuizSession.query.get(session_id)
+                                    if verification and verification.questions_json:
+                                        logging.info(f"Background: VERIFIED - Quiz questions saved to database for session {session_id}")
+                                    else:
+                                        logging.error(f"Background: FAILED - Questions not saved for session {session_id}")
+                                    
                                 else:
                                     logging.error(f"Background: Failed to generate quiz questions for session {session_id}")
                                 setattr(bg_session, '_quiz_generating', False)
