@@ -95,6 +95,7 @@ Changelog:
   * Added fallback session lookup for background threads (QuizSession table support)
   * Improved empty state visibility with enhanced CSS styling and display properties
   * Fixed JavaScript null safety checks for radio button interactions
+  * IMPORTANT: Enhanced data integrity by ensuring session redirects only occur for identical video URLs to prevent cross-contamination
 - June 22, 2025. SMART LOADING: Enhanced page loading to show content as soon as available and "Generating" status for ongoing processes
   * Page loads immediately when at least one content type (Quiz or Learn) is available
   * Background generation continues for missing content without killing ongoing processes

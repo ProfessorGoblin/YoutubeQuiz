@@ -101,19 +101,7 @@ def quiz(session_id):
         if content_session:
             logging.info(f"ContentSession {session_id} found - URL: {content_session.youtube_url}, Title: {content_session.video_title}")
         
-        # VP Demo Fix: Always redirect to session with actual quiz content if available
-        if quiz_session and not quiz_session.get_questions():
-            # Current session has no questions, find one that does for same URL
-            sessions_with_content = QuizSession.query.filter_by(
-                youtube_url=quiz_session.youtube_url
-            ).filter(QuizSession.questions_json.isnot(None)).order_by(
-                QuizSession.created_at.desc()
-            ).all()
-            
-            if sessions_with_content:
-                best_session = sessions_with_content[0]
-                logging.info(f"Redirecting from empty session {session_id} to session {best_session.id} with content")
-                return redirect(url_for('quiz', session_id=best_session.id))
+        # Each session must generate its own content - no redirects to maintain data integrity
         
         # Simple conflict resolution: Always prefer QuizSession for /quiz/ routes
         if quiz_session and content_session:
@@ -245,12 +233,14 @@ def quiz(session_id):
                                     db.session.merge(bg_session)  # Use merge instead of add for existing objects
                                     db.session.commit()
                                     
-                                    # Verify the save worked
+                                    # Verify the save worked by checking current session
                                     verification = QuizSession.query.get(session_id)
                                     if verification and verification.questions_json:
-                                        logging.info(f"Background: VERIFIED - Quiz questions saved to database for session {session_id}")
+                                        logging.info(f"Background: VERIFIED - Quiz questions saved to session {session_id} for video: {verification.youtube_url}")
                                     else:
                                         logging.error(f"Background: FAILED - Questions not saved for session {session_id}")
+                                        # Log session state for debugging
+                                        logging.error(f"Background: Session state - ID: {bg_session.id}, URL: {bg_session.youtube_url}, Questions: {bool(bg_session.questions_json)}")
                                     
                                 else:
                                     logging.error(f"Background: Failed to generate quiz questions for session {session_id}")
