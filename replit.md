@@ -89,12 +89,7 @@ The application is configured for cloud deployment with:
 
 ```
 Changelog:
-- June 22, 2025. PREVIEW-PRODUCTION PARITY: Fixed environment differences causing Preview vs Production failures
-  * Identified incomplete demo cache in Preview (missing Medium/Hard/Advanced quiz questions)
-  * Added production-grade Gunicorn configuration with optimized worker management
-  * Enhanced database connection pooling and timeout handling for production performance
-  * Fixed RapidAPI timeout issues causing "Internal Server Error" instead of proper error messages
-  * Completed demo video cache population for all difficulty levels to match Production
+
 - June 20, 2025. UI IMPROVEMENTS: Enhanced button clarity and user experience
   * Updated demo video button text from "Demo video" to "Use Demo Video" for better clarity
   * Button text now clearly indicates the action users can take

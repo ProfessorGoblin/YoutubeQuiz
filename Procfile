@@ -1,1 +1,1 @@
-web: gunicorn --config gunicorn.conf.py main:app
+web: gunicorn --bind 0.0.0.0:$PORT main:app

@@ -30,8 +30,8 @@ class RapidAPITranscript:
             
             logging.info(f"RAPIDAPI: Fetching transcript for video ID {video_id}")
             
-            # Setup connection and headers with timeout
-            conn = http.client.HTTPSConnection(self.host, timeout=15)
+            # Setup connection and headers
+            conn = http.client.HTTPSConnection(self.host)
             headers = {
                 'x-rapidapi-key': self.api_key,
                 'x-rapidapi-host': self.host
@@ -62,9 +62,6 @@ class RapidAPITranscript:
                 logging.error(f"RAPIDAPI ERROR: HTTP {res.status} - {data.decode('utf-8')}")
                 return None
                 
-        except (http.client.HTTPException, OSError, TimeoutError, ConnectionError) as e:
-            logging.error(f"RAPIDAPI NETWORK ERROR: {type(e).__name__}: {str(e)}")
-            return None
         except Exception as e:
             logging.error(f"RAPIDAPI EXCEPTION: {type(e).__name__}: {str(e)}")
             return None
