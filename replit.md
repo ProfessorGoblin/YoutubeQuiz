@@ -89,6 +89,12 @@ The application is configured for cloud deployment with:
 
 ```
 Changelog:
+- June 22, 2025. UI TESTING: Created comprehensive UI state mockups showing "Fetch Questions" button behavior
+  * Built test_ui_states.html demonstrating 4 key states: empty quiz, loading, error, and success
+  * Enhanced error logging with detailed tracebacks and JSON parsing failure detection
+  * Increased API timeouts to 90 seconds and added comprehensive debugging for root cause analysis
+  * Confirmed "0 Questions" error is likely JSON parsing/validation failure, not timeout issues
+  * Fetch Questions button provides user-friendly retry mechanism with same loading overlay as difficulty switching
 - June 22, 2025. CRITICAL FIX: Added retry mechanism for learning content failures after VP YouTube demo
   * Implemented "Retry Learning Content" button with AJAX regeneration when content fails
   * Added /api/regenerate-learning endpoint to force fresh learning content generation
