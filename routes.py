@@ -252,28 +252,33 @@ def quiz(session_id):
                 # Commit all changes at once
                 db.session.commit()
             
-            # Check if we have cached questions first, then generate if needed
+            # Check if we have cached questions for current difficulty
+            from demo_video_cache import DemoVideoCache
+            demo_cache = DemoVideoCache()
+            
             questions = content_session.get_questions(content_session.difficulty_level)
             
             if not questions:
-                # Skip AI generation to prevent memory crashes, use existing cached if available from other difficulties
-                logging.info(f"No questions for {content_session.difficulty_level}, checking other cached difficulties")
+                # For demo video, try fallback from other cached difficulties
+                if demo_cache.is_demo_video(content_session.youtube_url):
+                    cache = content_session.get_quiz_cache()
+                    if cache:
+                        for diff, cached_questions in cache.items():
+                            if cached_questions:
+                                questions = cached_questions
+                                logging.info(f"DEMO VIDEO: Using {len(questions)} questions from {diff} difficulty as fallback")
+                                break
                 
-                # Try to get questions from any cached difficulty as fallback
-                cache = content_session.get_quiz_cache()
-                if cache:
-                    # Use questions from first available difficulty
-                    for diff, cached_questions in cache.items():
-                        if cached_questions:
-                            questions = cached_questions
-                            logging.info(f"Using {len(questions)} questions from {diff} difficulty as fallback")
-                            break
-                
+                # For non-demo videos OR if no fallback found, show empty state
                 if not questions:
                     questions = []
-                    logging.warning(f"No questions available for session {session_id}")
+                    if demo_cache.is_demo_video(content_session.youtube_url):
+                        logging.warning(f"DEMO VIDEO: No questions available for session {session_id}")
+                    else:
+                        logging.info(f"NON-DEMO VIDEO: No questions for {content_session.difficulty_level}, showing empty state")
             else:
-                logging.info(f"Using cached {len(questions)} questions for {content_session.difficulty_level}")
+                video_type = "DEMO VIDEO" if demo_cache.is_demo_video(content_session.youtube_url) else "NON-DEMO VIDEO"
+                logging.info(f"{video_type}: Using cached {len(questions)} questions for {content_session.difficulty_level}")
             
             learning_content = content_session.get_learning_content()
             
