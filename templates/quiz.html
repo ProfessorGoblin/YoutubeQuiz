@@ -217,7 +217,22 @@
                                     </button>
                                 </div>
                             {% else %}
-                                <div class="text-center py-4" id="learningEmptyState">
+                                <!-- Check if learning content is being generated in background -->
+                                {% set is_generating_learning = not quiz_session.learning_generated %}
+                                {% if is_generating_learning %}
+                                    <div class="text-center py-4" id="learningGeneratingState">
+                                        <div class="loading-spinner-large mb-3"></div>
+                                        <h5 class="text-primary">Generating learning content...</h5>
+                                        <p class="text-muted">This may take up to 60 seconds</p>
+                                        <div class="progress mt-3" style="height: 6px;">
+                                            <div class="progress-bar bg-primary progress-bar-striped progress-bar-animated" role="progressbar" style="width: 50%"></div>
+                                        </div>
+                                        <button class="btn btn-sm btn-outline-primary mt-3" onclick="checkLearningProgress()">
+                                            <i class="fas fa-sync-alt me-1"></i>Check Progress
+                                        </button>
+                                    </div>
+                                {% else %}
+                                    <div class="text-center py-4" id="learningEmptyState">
                                     <i class="fas fa-exclamation-triangle display-4 text-warning mb-3"></i>
                                     <h5 class="text-warning">Learning content not available</h5>
                                     <p class="text-muted">Unable to generate learning content for this video.</p>
@@ -276,13 +291,27 @@
                             </div>
                         </div>
                         
-                        <!-- Fetch Questions Button - Only shows when quiz generation failed -->
+                        <!-- Check if quiz questions are being generated in background -->
+                        {% set is_generating_quiz = not quiz_session.has_quiz_for_difficulty(quiz_session.difficulty_level) %}
                         {% if not questions or questions|length == 0 %}
-                        <div class="fetch-questions-container mt-3" id="fetchQuestionsContainer">
-                            <div class="text-center">
-                                <button type="button" class="btn btn-primary" id="fetchQuestionsBtn" 
-                                        onclick="fetchQuestions('{{ quiz_session.difficulty_level.lower() }}')"
-                                        style="background-color: var(--ka-blue); border-color: var(--ka-blue); padding: 8px 24px;">
+                            {% if is_generating_quiz %}
+                                <div class="text-center py-3 mt-3" id="quizGeneratingState">
+                                    <div class="loading-spinner-large mb-3"></div>
+                                    <h6 class="text-primary">Generating quiz questions...</h6>
+                                    <p class="text-muted small">This may take up to 60 seconds</p>
+                                    <div class="progress mt-2" style="height: 4px;">
+                                        <div class="progress-bar bg-primary progress-bar-striped progress-bar-animated" role="progressbar" style="width: 50%"></div>
+                                    </div>
+                                    <button class="btn btn-sm btn-outline-primary mt-2" onclick="checkQuizProgress()">
+                                        <i class="fas fa-sync-alt me-1"></i>Check Progress
+                                    </button>
+                                </div>
+                            {% else %}
+                                <div class="fetch-questions-container mt-3" id="fetchQuestionsContainer">
+                                    <div class="text-center">
+                                        <button type="button" class="btn btn-primary" id="fetchQuestionsBtn" 
+                                                onclick="fetchQuestions('{{ quiz_session.difficulty_level.lower() }}')"
+                                                style="background-color: var(--ka-blue); border-color: var(--ka-blue); padding: 8px 24px;">
                                     <span class="fetch-text">
                                         <i class="fas fa-download me-2"></i>Fetch questions
                                     </span>

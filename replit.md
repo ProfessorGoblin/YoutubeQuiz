@@ -89,6 +89,13 @@ The application is configured for cloud deployment with:
 
 ```
 Changelog:
+- June 22, 2025. SMART LOADING: Enhanced page loading to show content as soon as available and "Generating" status for ongoing processes
+  * Page loads immediately when at least one content type (Quiz or Learn) is available
+  * Background generation continues for missing content without killing ongoing processes
+  * Shows "Generating..." status with progress bars instead of empty states for ongoing processes
+  * Added "Check Progress" buttons to manually refresh generation status
+  * Fixed process killing issue where completing one content type would terminate the other
+  * Improved user experience with faster page loads and real-time generation feedback
 - June 22, 2025. PANEL-ONLY UPDATES: Fixed "Generate Now" and "Fetch questions" to update panels without page reloads
   * "Generate Now" button uses polling mechanism with progress bar instead of redirecting to /generate_learning
   * "Fetch questions" button properly resets state and updates Quiz panel only

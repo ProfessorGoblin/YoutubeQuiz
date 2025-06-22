@@ -174,51 +174,117 @@ def quiz(session_id):
                 return redirect(url_for('index'))
             
             if need_learning or need_quiz:
-                logging.info(f"Generating content in parallel - Learning: {need_learning}, Quiz: {need_quiz}")
+                logging.info(f"Starting background generation - Learning: {need_learning}, Quiz: {need_quiz}")
                 
-                def generate_learning():
-                    if need_learning:
-                        learning_gen = get_learning_generator()
-                        return learning_gen.generate_learning_content(content_session.youtube_url)
-                    return None
+                # Check if we have at least one content type available to show the page
+                has_some_content = (not need_learning and content_session.learning_generated) or (not need_quiz and content_session.has_quiz_for_difficulty(content_session.difficulty_level))
                 
-                def generate_quiz():
-                    if need_quiz:
-                        quiz_gen = get_quiz_generator()
-                        return quiz_gen.generate_enhanced_direct(content_session.youtube_url, content_session.difficulty_level)
-                    return None
-                
-                # Execute in parallel using ThreadPoolExecutor
-                with concurrent.futures.ThreadPoolExecutor(max_workers=2) as executor:
-                    future_learning = executor.submit(generate_learning) if need_learning else None
-                    future_quiz = executor.submit(generate_quiz) if need_quiz else None
+                if has_some_content:
+                    # Show page immediately with available content, generate missing content in background
+                    logging.info(f"Showing page with available content, generating missing content in background for session {session_id}")
                     
-                    # Wait for results
-                    if future_learning:
+                    # Start background generation for missing content only
+                    def background_generation():
                         try:
-                            learning_data = future_learning.result(timeout=60)
-                            if learning_data:
-                                content_session.set_learning_content(learning_data)
-                                content_session.learning_generated = True
-                                logging.info(f"Learning content generated and saved for session {session_id}")
-                            else:
-                                logging.warning(f"Failed to generate learning content for session {session_id}")
+                            if need_learning:
+                                learning_gen = get_learning_generator()
+                                learning_data = learning_gen.generate_learning_content(content_session.youtube_url)
+                                if learning_data:
+                                    content_session.set_learning_content(learning_data)
+                                    content_session.learning_generated = True
+                                    db.session.commit()
+                                    logging.info(f"Background: Learning content generated for session {session_id}")
+                            
+                            if need_quiz:
+                                quiz_gen = get_quiz_generator()
+                                questions = quiz_gen.generate_enhanced_direct(content_session.youtube_url, content_session.difficulty_level)
+                                if questions:
+                                    content_session.set_questions(questions, content_session.difficulty_level)
+                                    db.session.commit()
+                                    logging.info(f"Background: Quiz questions generated for session {session_id}")
                         except Exception as e:
-                            logging.error(f"Error generating learning content: {str(e)}")
+                            logging.error(f"Background generation error: {str(e)}")
                     
-                    if future_quiz:
-                        try:
-                            questions = future_quiz.result(timeout=60)
-                            if questions:
-                                content_session.set_questions(questions, content_session.difficulty_level)
-                                logging.info(f"Quiz questions generated and saved for session {session_id}")
-                            else:
-                                logging.warning(f"Failed to generate quiz questions for session {session_id}")
-                        except Exception as e:
-                            logging.error(f"Error generating quiz questions: {str(e)}")
-                
-                # Commit all changes at once
-                db.session.commit()
+                    # Start background thread without blocking page load
+                    import threading
+                    background_thread = threading.Thread(target=background_generation)
+                    background_thread.daemon = True
+                    background_thread.start()
+                    
+                else:
+                    # Generate at least one content type before showing page
+                    logging.info(f"No content available, generating at least one type before showing page")
+                    
+                    def generate_learning():
+                        if need_learning:
+                            learning_gen = get_learning_generator()
+                            return learning_gen.generate_learning_content(content_session.youtube_url)
+                        return None
+                    
+                    def generate_quiz():
+                        if need_quiz:
+                            quiz_gen = get_quiz_generator()
+                            return quiz_gen.generate_enhanced_direct(content_session.youtube_url, content_session.difficulty_level)
+                        return None
+                    
+                    # Try to generate at least one content type
+                    with concurrent.futures.ThreadPoolExecutor(max_workers=2) as executor:
+                        future_learning = executor.submit(generate_learning) if need_learning else None
+                        future_quiz = executor.submit(generate_quiz) if need_quiz else None
+                        
+                        # Wait for the first one to complete (with shorter timeout to avoid killing)
+                        completed_futures = []
+                        if future_learning:
+                            completed_futures.append(future_learning)
+                        if future_quiz:
+                            completed_futures.append(future_quiz)
+                        
+                        # Use as_completed to get results as they finish
+                        for future in concurrent.futures.as_completed(completed_futures, timeout=45):
+                            try:
+                                result = future.result()
+                                if future == future_learning and result:
+                                    content_session.set_learning_content(result)
+                                    content_session.learning_generated = True
+                                    logging.info(f"Learning content generated and saved for session {session_id}")
+                                elif future == future_quiz and result:
+                                    content_session.set_questions(result, content_session.difficulty_level)
+                                    logging.info(f"Quiz questions generated and saved for session {session_id}")
+                                
+                                # Commit and break after first successful generation
+                                db.session.commit()
+                                
+                                # Start background generation for remaining content
+                                def finish_remaining():
+                                    try:
+                                        for remaining_future in completed_futures:
+                                            if remaining_future != future and not remaining_future.done():
+                                                try:
+                                                    remaining_result = remaining_future.result(timeout=30)
+                                                    if remaining_future == future_learning and remaining_result:
+                                                        content_session.set_learning_content(remaining_result)
+                                                        content_session.learning_generated = True
+                                                        db.session.commit()
+                                                        logging.info(f"Background: Learning content completed for session {session_id}")
+                                                    elif remaining_future == future_quiz and remaining_result:
+                                                        content_session.set_questions(remaining_result, content_session.difficulty_level)
+                                                        db.session.commit()
+                                                        logging.info(f"Background: Quiz questions completed for session {session_id}")
+                                                except Exception as e:
+                                                    logging.error(f"Background completion error: {str(e)}")
+                                    except Exception as e:
+                                        logging.error(f"Background finish error: {str(e)}")
+                                
+                                # Start background thread for remaining work
+                                import threading
+                                background_thread = threading.Thread(target=finish_remaining)
+                                background_thread.daemon = True
+                                background_thread.start()
+                                break
+                                
+                            except Exception as e:
+                                logging.error(f"Error in generation: {str(e)}")
+                                continue
             
             # Check if we have cached questions first, then generate if needed
             questions = content_session.get_questions(content_session.difficulty_level)
