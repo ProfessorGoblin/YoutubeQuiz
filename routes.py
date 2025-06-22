@@ -790,6 +790,52 @@ def proxy_debug():
     return f"<pre>{str(debug_info)}</pre>"
 
 # Catch-all route for any invalid URLs
+@app.route('/api/generate-quiz/<int:session_id>/<string:difficulty>', methods=['POST'])
+def api_generate_quiz_fresh(session_id, difficulty):
+    """Generate fresh quiz questions for a specific session and difficulty via AJAX"""
+    try:
+        # Find the session (try ContentSession first, then QuizSession)
+        session = ContentSession.query.get(session_id)
+        if not session:
+            session = QuizSession.query.get(session_id)
+        
+        if not session:
+            return jsonify({
+                'success': False,
+                'error': 'Session not found'
+            }), 404
+        
+        # Generate fresh quiz questions
+        quiz_gen = get_quiz_generator()
+        questions = quiz_gen.generate_enhanced_direct(session.youtube_url, difficulty)
+        
+        if questions:
+            # Save questions to session
+            session.set_questions(questions, difficulty)
+            if hasattr(session, 'quiz_generated'):
+                session.quiz_generated = True
+            db.session.commit()
+            
+            logging.info(f"Successfully generated {len(questions)} questions for session {session_id}, difficulty {difficulty}")
+            return jsonify({
+                'success': True,
+                'message': f'Generated {len(questions)} questions for {difficulty} difficulty',
+                'question_count': len(questions)
+            })
+        else:
+            logging.error(f"Failed to generate quiz questions for session {session_id}")
+            return jsonify({
+                'success': False,
+                'error': 'Failed to generate quiz questions. The video may not have a transcript or there was an API error.'
+            }), 500
+            
+    except Exception as e:
+        logging.error(f"Error generating quiz questions for session {session_id}: {str(e)}")
+        return jsonify({
+            'success': False,
+            'error': 'An unexpected error occurred. Please try again.'
+        }), 500
+
 @app.route('/api/regenerate-learning/<int:session_id>', methods=['POST'])
 def api_regenerate_learning(session_id):
     """Regenerate learning content for a specific session via AJAX"""
