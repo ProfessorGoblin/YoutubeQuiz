@@ -101,6 +101,20 @@ def quiz(session_id):
         if content_session:
             logging.info(f"ContentSession {session_id} found - URL: {content_session.youtube_url}, Title: {content_session.video_title}")
         
+        # VP Demo Fix: Always redirect to session with actual quiz content if available
+        if quiz_session and not quiz_session.get_questions():
+            # Current session has no questions, find one that does for same URL
+            sessions_with_content = QuizSession.query.filter_by(
+                youtube_url=quiz_session.youtube_url
+            ).filter(QuizSession.questions_json.isnot(None)).order_by(
+                QuizSession.created_at.desc()
+            ).all()
+            
+            if sessions_with_content:
+                best_session = sessions_with_content[0]
+                logging.info(f"Redirecting from empty session {session_id} to session {best_session.id} with content")
+                return redirect(url_for('quiz', session_id=best_session.id))
+        
         # Simple conflict resolution: Always prefer QuizSession for /quiz/ routes
         if quiz_session and content_session:
             if quiz_session.youtube_url != content_session.youtube_url:
