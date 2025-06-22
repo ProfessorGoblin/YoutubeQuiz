@@ -252,7 +252,7 @@
                                 {{ quiz_session.difficulty_level.title() }}
                             </span>
                             <span class="badge bg-secondary">
-                                {{ questions|length }} Questions
+                                {{ questions|length if questions else 0 }} Questions
                             </span>
                         </div>
                     </div>
@@ -275,26 +275,7 @@
                             </div>
                         </div>
                         
-                        <!-- Show retry button for failed quiz generation -->
-                        {% if not questions or questions|length == 0 %}
-                        <div class="fetch-questions-container mt-3" id="fetchQuestionsContainer">
-                            <div class="text-center">
-                                <button type="button" class="btn btn-primary" id="fetchQuestionsBtn" 
-                                        onclick="fetchQuestions('{{ quiz_session.difficulty_level.lower() }}')"
-                                        style="background-color: var(--ka-blue); border-color: var(--ka-blue); padding: 8px 24px;">
-                                    <span class="fetch-text">
-                                        <i class="fas fa-download me-2"></i>Fetch questions
-                                    </span>
-                                    <span class="fetch-spinner" style="display: none;">
-                                        <i class="fas fa-spinner fa-spin me-2"></i>Generating...
-                                    </span>
-                                </button>
-                                <div class="mt-2">
-                                    <small class="text-muted">Generate {{ quiz_session.difficulty_level.lower() }} level questions from the video transcript</small>
-                                </div>
-                            </div>
-                        </div>
-                        {% endif %}
+
                     </div>
                 </div>
                 
@@ -306,6 +287,7 @@
                     <p style="color: #9ca3af; font-size: 0.9rem;">This may take up to 30 seconds</p>
                 </div>
                 
+                {% if questions and questions|length > 0 %}
                 <form method="POST" action="{{ url_for('submit_quiz', session_id=quiz_session.id) }}" id="quizForm">
                     {% for question in questions %}
                     {% set outer_loop = loop %}
@@ -361,6 +343,27 @@
                     
                     <!-- Submit button removed as requested -->
                 </form>
+                {% else %}
+                <!-- No questions available - show retry option -->
+                <div class="text-center py-5" id="quizEmptyState">
+                    <i class="fas fa-question-circle display-4 text-muted mb-3"></i>
+                    <h5 class="text-muted">No quiz questions available</h5>
+                    <p class="text-muted">Questions could not be generated for this difficulty level.</p>
+                    <button type="button" class="btn btn-primary" id="fetchQuestionsBtn" 
+                            onclick="fetchQuestions('{{ quiz_session.difficulty_level.lower() }}')"
+                            style="background-color: var(--ka-blue); border-color: var(--ka-blue); padding: 8px 24px;">
+                        <span class="fetch-text">
+                            <i class="fas fa-download me-2"></i>Generate Questions
+                        </span>
+                        <span class="fetch-spinner" style="display: none;">
+                            <i class="fas fa-spinner fa-spin me-2"></i>Generating...
+                        </span>
+                    </button>
+                    <div class="mt-2">
+                        <small class="text-muted">Generate {{ quiz_session.difficulty_level.lower() }} level questions from the video content</small>
+                    </div>
+                </div>
+                {% endif %}
                 </div>
             </div>
         </div>
@@ -375,7 +378,7 @@
                 <div class="progress-bar" role="progressbar" style="width: 0%"></div>
             </div>
             <div class="progress-text text-white-50">
-                <span id="answered">0</span> of {{ questions|length }} answered
+                <span id="answered">0</span> of {{ questions|length if questions else 0 }} answered
             </div>
         </div>
     </div>
@@ -1244,7 +1247,7 @@ document.addEventListener('DOMContentLoaded', function() {
     const form = document.getElementById('quizForm');
     const progressBar = document.querySelector('.progress-bar');
     const answeredCount = document.getElementById('answered');
-    const totalQuestions = {{ questions|length }};
+    const totalQuestions = {{ questions|length if questions else 0 }};
     
     console.log('Found form:', !!form, 'Total questions:', totalQuestions);
     
