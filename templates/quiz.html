@@ -217,10 +217,23 @@
                                     </button>
                                 </div>
                             {% else %}
-                                <div class="text-center py-4">
+                                <div class="text-center py-4" id="learningEmptyState">
                                     <i class="fas fa-exclamation-triangle display-4 text-warning mb-3"></i>
                                     <h5 class="text-warning">Learning content not available</h5>
                                     <p class="text-muted">Unable to generate learning content for this video.</p>
+                                    <button type="button" class="btn btn-primary mt-3" id="generateLearningBtn" 
+                                            onclick="generateLearningContent()"
+                                            style="background-color: var(--ka-blue); border-color: var(--ka-blue); padding: 10px 24px;">
+                                        <span class="generate-text">
+                                            <i class="fas fa-magic me-2"></i>Generate Now
+                                        </span>
+                                        <span class="generate-spinner" style="display: none;">
+                                            <i class="fas fa-spinner fa-spin me-2"></i>Generating...
+                                        </span>
+                                    </button>
+                                    <div class="mt-2">
+                                        <small class="text-muted">This may take up to 60 seconds</small>
+                                    </div>
                                 </div>
                             {% endif %}
                         </div>
@@ -884,6 +897,100 @@ function retryDifficulty(difficulty, alertElement) {
         setTimeout(() => {
             switchDifficulty(difficulty);
         }, 1000);
+    }
+}
+
+// Function to generate learning content via AJAX
+async function generateLearningContent() {
+    console.log('Generating learning content...');
+    
+    const generateBtn = document.getElementById('generateLearningBtn');
+    const generateText = generateBtn.querySelector('.generate-text');
+    const generateSpinner = generateBtn.querySelector('.generate-spinner');
+    const emptyState = document.getElementById('learningEmptyState');
+    
+    // Show loading state
+    generateBtn.disabled = true;
+    generateText.style.display = 'none';
+    generateSpinner.style.display = 'inline';
+    
+    try {
+        const sessionId = {{ quiz_session.id }};
+        
+        // Check if learning content generation is available
+        const statusResponse = await fetch(`/check-status/learning/${sessionId}`);
+        
+        if (statusResponse.ok) {
+            const statusData = await statusResponse.json();
+            
+            if (statusData.complete) {
+                // Content was generated, reload the page to show it
+                window.location.reload();
+            } else {
+                // Content generation is in progress or needs to be started
+                // Try to trigger generation by making a request to the learning generator
+                const learningResponse = await fetch('/generate_learning', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/x-www-form-urlencoded',
+                    },
+                    body: new URLSearchParams({
+                        'youtube_url': '{{ quiz_session.youtube_url }}',
+                        'difficulty_level': '{{ quiz_session.difficulty_level }}'
+                    })
+                });
+                
+                if (learningResponse.ok) {
+                    // Generation successful, show success message and update content
+                    emptyState.innerHTML = `
+                        <div class="text-center py-4">
+                            <i class="fas fa-check-circle display-4 text-success mb-3"></i>
+                            <h5 class="text-success">Learning content generated successfully!</h5>
+                            <p class="text-muted">Content is ready. Refreshing to display...</p>
+                        </div>
+                    `;
+                    
+                    // Reload page after short delay to show new content
+                    setTimeout(() => {
+                        window.location.reload();
+                    }, 1500);
+                } else {
+                    throw new Error('Failed to generate learning content');
+                }
+            }
+        } else {
+            throw new Error('Failed to check learning status');
+        }
+        
+    } catch (error) {
+        console.error('Error generating learning content:', error);
+        
+        // Reset button state
+        generateBtn.disabled = false;
+        generateText.style.display = 'inline';
+        generateSpinner.style.display = 'none';
+        
+        // Show error message
+        emptyState.innerHTML = `
+            <div class="text-center py-4">
+                <i class="fas fa-exclamation-triangle display-4 text-warning mb-3"></i>
+                <h5 class="text-warning">Generation failed</h5>
+                <p class="text-muted">This video may have content that's difficult to process. Try again in a moment.</p>
+                <button type="button" class="btn btn-primary mt-3" id="generateLearningBtn" 
+                        onclick="generateLearningContent()"
+                        style="background-color: var(--ka-blue); border-color: var(--ka-blue); padding: 10px 24px;">
+                    <span class="generate-text">
+                        <i class="fas fa-magic me-2"></i>Try Again
+                    </span>
+                    <span class="generate-spinner" style="display: none;">
+                        <i class="fas fa-spinner fa-spin me-2"></i>Generating...
+                    </span>
+                </button>
+                <div class="mt-2">
+                    <small class="text-muted">Some videos may take longer to process</small>
+                </div>
+            </div>
+        `;
     }
 }
 
