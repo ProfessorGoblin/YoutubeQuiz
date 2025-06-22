@@ -89,6 +89,12 @@ The application is configured for cloud deployment with:
 
 ```
 Changelog:
+- June 22, 2025. PANEL-ONLY UPDATES: Fixed "Generate Now" and "Fetch questions" to update panels without page reloads
+  * "Generate Now" button uses polling mechanism with progress bar instead of redirecting to /generate_learning
+  * "Fetch questions" button properly resets state and updates Quiz panel only
+  * Both functions show real-time progress indicators during 60-second generation process
+  * Seamless panel updates preserve user's current tab selection and quiz progress
+  * Enhanced user experience with smooth transitions and no jarring page reloads
 - June 22, 2025. PREVIEW SYNC COMPLETED: Fixed API routing discrepancy between preview and production environments
   * Added missing /api/generate/ route alongside existing /api/generate-quiz/ route
   * Both routes now properly handle POST requests for quiz generation with valid session IDs
