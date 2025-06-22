@@ -568,6 +568,7 @@ def quiz_cache_status(session_id, difficulty):
         logging.error(f"Error checking quiz cache status: {str(e)}")
         return jsonify({'error': 'Failed to check cache status', 'has_cache': False}), 500
 
+@app.route('/api/generate/<int:session_id>/<difficulty>', methods=['POST'])
 @app.route('/api/generate-quiz/<int:session_id>/<difficulty>', methods=['POST'])
 def api_generate_quiz(session_id, difficulty):
     """Generate fresh quiz questions for specified difficulty via AJAX"""
