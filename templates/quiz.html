@@ -279,6 +279,7 @@
                     <p style="color: #9ca3af; font-size: 0.9rem;">This may take up to 30 seconds</p>
                 </div>
                 
+                {% if questions and questions|length > 0 %}
                 <form method="POST" action="{{ url_for('submit_quiz', session_id=quiz_session.id) }}" id="quizForm">
                     {% for question in questions %}
                     {% set outer_loop = loop %}
