@@ -544,7 +544,7 @@ async function fetchQuestions(difficulty) {
         const sessionId = {{ quiz_session.id }};
         
         // Generate new quiz for current difficulty
-        const generateResponse = await fetch(`/api/generate_quiz/${sessionId}/${difficulty}`, {
+        const generateResponse = await fetch(`/api/generate-quiz/${sessionId}/${difficulty}`, {
             method: 'POST'
         });
         console.log('Generate response:', generateResponse.status);
@@ -552,7 +552,7 @@ async function fetchQuestions(difficulty) {
         if (generateResponse.ok) {
             // Fetch the new content
             console.log('Fetching quiz content...');
-            const contentResponse = await fetch(`/api/quiz_content/${sessionId}/${difficulty}`);
+            const contentResponse = await fetch(`/api/quiz-content/${sessionId}/${difficulty}`);
             const data = await contentResponse.json();
             console.log('Quiz data received:', data);
             
