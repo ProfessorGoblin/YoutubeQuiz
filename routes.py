@@ -78,9 +78,8 @@ def generate_quiz():
         db.session.add(content_session)
         db.session.commit()
         
-        # Redirect to unified content interface with appropriate mode
-        mode = 'learn' if processing_mode == 'learning' else 'quiz'
-        return redirect(url_for('quiz', session_id=content_session.id) + f'?mode={mode}')
+        # Redirect to unified content interface with quiz mode
+        return redirect(url_for('quiz', session_id=content_session.id) + '?mode=quiz')
         
     except Exception as e:
         logging.error(f"Error generating quiz: {str(e)}")

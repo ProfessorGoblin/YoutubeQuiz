@@ -99,7 +99,7 @@ Generate comprehensive, structured content that thoroughly covers the video mate
 
 Core Concepts: Clearly identify and explain each key idea or principle covered in the video.
 
-How It Works: Break down any processes, mechanisms, or frameworks described. Use sub-points with dashes (-) for detailed explanations under this section.
+How It Works: Break down any processes, mechanisms, or frameworks described.
 
 Practical Examples: Provide real-world scenarios or use cases that demonstrate the concepts in action.
 
@@ -246,30 +246,8 @@ Insight Title: One crisp, memorable sentence explanation.
         content = re.sub(r'•\s*\*\s*([A-Z][a-z]+\s+[A-Z][a-z]+:)', r'• \1',
                          content)
 
-        # Fix nested formatting: Convert bullets that should be sub-points to dashes
-        # Look for patterns where bullets follow "How It Works:" or similar headers
+        # Split content into lines for processing
         lines = content.split('\n')
-        formatted_lines = []
-        inside_subsection = False
-        
-        for line in lines:
-            # Check if we're entering a subsection that needs dash formatting
-            if re.match(r'•\s*How It Works:', line, re.IGNORECASE):
-                inside_subsection = True
-                formatted_lines.append(line)
-            # Check if we're entering a new main section (reset the flag)
-            elif re.match(r'•\s*\d+\.', line) or re.match(r'•\s*[A-Z][A-Za-z ]*:', line):
-                inside_subsection = False
-                formatted_lines.append(line)
-            # Convert sub-points under subsections to use dashes with proper indentation
-            elif inside_subsection and re.match(r'•\s*', line) and not re.match(r'•\s*How It Works:', line, re.IGNORECASE):
-                # Replace bullet with dash and add proper indentation
-                formatted_line = re.sub(r'^•\s*', '  - ', line)
-                formatted_lines.append(formatted_line)
-            else:
-                formatted_lines.append(line)
-        
-        lines = formatted_lines
         cleaned_lines = []
 
         for line in lines:
