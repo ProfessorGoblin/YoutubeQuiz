@@ -168,8 +168,10 @@ class QuizGenerator:
             response = self.model.generate_content([youtube_url, prompt])
             return self._process_and_validate_response(response)
         except Exception as e:
-            logging.error(
-                f"Error generating quiz with video '{youtube_url}': {e}")
+            logging.error(f"Error generating quiz with video '{youtube_url}': {e}")
+            logging.error(f"Exception type: {type(e).__name__}")
+            import traceback
+            logging.error(f"Traceback: {traceback.format_exc()}")
             return None
 
     def _generate_quiz_from_text(self, prompt: str) -> Optional[List[Dict]]:
@@ -179,6 +181,9 @@ class QuizGenerator:
             return self._process_and_validate_response(response)
         except Exception as e:
             logging.error(f"Error generating quiz from text: {e}")
+            logging.error(f"Exception type: {type(e).__name__}")
+            import traceback
+            logging.error(f"Traceback: {traceback.format_exc()}")
             return None
 
     def _process_and_validate_response(self, response) -> Optional[List[Dict]]:
@@ -206,7 +211,8 @@ class QuizGenerator:
 
             if not questions:
                 logging.error("No questions array found in parsed JSON")
-                logging.debug(f"JSON structure: {list(quiz_data.keys())}")
+                logging.error(f"JSON structure keys: {list(quiz_data.keys())}")
+                logging.error(f"Full JSON data: {quiz_data}")
                 return None
 
             validated_questions = [
@@ -214,8 +220,11 @@ class QuizGenerator:
             ]
 
             if not validated_questions:
-                logging.warning("All questions failed validation")
-                logging.debug(f"Original questions count: {len(questions)}")
+                logging.error("All questions failed validation - critical error")
+                logging.error(f"Original questions count: {len(questions)}")
+                logging.error(f"Sample question structure: {questions[0] if questions else 'No questions'}")
+                for i, q in enumerate(questions[:2]):  # Log first 2 invalid questions
+                    logging.error(f"Invalid question {i+1}: {q}")
                 return None
 
             logging.info(f"Generated {len(validated_questions)} questions from API response")

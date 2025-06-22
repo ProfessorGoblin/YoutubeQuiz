@@ -212,7 +212,9 @@ def quiz(session_id):
                                 content_session.set_questions(questions, content_session.difficulty_level)
                                 logging.info(f"Quiz questions generated and saved for session {session_id}")
                             else:
-                                logging.warning(f"Failed to generate quiz questions for session {session_id}")
+                                logging.error(f"CRITICAL: Quiz generation returned None for session {session_id}")
+                                logging.error(f"Session URL: {content_session.youtube_url}")
+                                logging.error(f"Session difficulty: {content_session.difficulty_level}")
                         except Exception as e:
                             logging.error(f"Error generating quiz questions: {str(e)}")
                 
