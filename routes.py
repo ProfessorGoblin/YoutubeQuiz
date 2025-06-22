@@ -187,6 +187,8 @@ def quiz(session_id):
                     def background_generation():
                         try:
                             if need_learning:
+                                # Mark as generating
+                                setattr(content_session, '_learning_generating', True)
                                 learning_gen = get_learning_generator()
                                 learning_data = learning_gen.generate_learning_content(content_session.youtube_url)
                                 if learning_data:
@@ -194,20 +196,31 @@ def quiz(session_id):
                                     content_session.learning_generated = True
                                     db.session.commit()
                                     logging.info(f"Background: Learning content generated for session {session_id}")
+                                setattr(content_session, '_learning_generating', False)
                             
                             if need_quiz:
+                                # Mark as generating  
+                                setattr(content_session, '_quiz_generating', True)
                                 quiz_gen = get_quiz_generator()
                                 questions = quiz_gen.generate_enhanced_direct(content_session.youtube_url, content_session.difficulty_level)
                                 if questions:
                                     content_session.set_questions(questions, content_session.difficulty_level)
                                     db.session.commit()
                                     logging.info(f"Background: Quiz questions generated for session {session_id}")
+                                setattr(content_session, '_quiz_generating', False)
                         except Exception as e:
                             logging.error(f"Background generation error: {str(e)}")
+                            # Reset generating flags on error
+                            setattr(content_session, '_learning_generating', False)
+                            setattr(content_session, '_quiz_generating', False)
                     
-                    # Start background thread without blocking page load
+                    # Start background thread without blocking page load with app context
                     import threading
-                    background_thread = threading.Thread(target=background_generation)
+                    def background_with_context():
+                        with app.app_context():
+                            background_generation()
+                    
+                    background_thread = threading.Thread(target=background_with_context)
                     background_thread.daemon = True
                     background_thread.start()
                     
@@ -275,9 +288,13 @@ def quiz(session_id):
                                     except Exception as e:
                                         logging.error(f"Background finish error: {str(e)}")
                                 
-                                # Start background thread for remaining work
+                                # Start background thread for remaining work with app context
                                 import threading
-                                background_thread = threading.Thread(target=finish_remaining)
+                                def finish_with_context():
+                                    with app.app_context():
+                                        finish_remaining()
+                                
+                                background_thread = threading.Thread(target=finish_with_context)
                                 background_thread.daemon = True
                                 background_thread.start()
                                 break
@@ -524,9 +541,20 @@ def check_learning_status(session_id):
         if content_session.learning_generated:
             return jsonify({
                 'complete': True,
+                'generating': False,
                 'redirect_url': url_for('quiz', session_id=session_id) + '?mode=learn'
             })
         else:
+            # Check if currently generating
+            is_generating = hasattr(content_session, '_learning_generating') and getattr(content_session, '_learning_generating', False)
+            
+            if is_generating:
+                return jsonify({
+                    'complete': False,
+                    'generating': True,
+                    'message': 'Learning content is being generated'
+                })
+            
             # Generate learning content in the background
             try:
                 learning_gen = get_learning_generator()
@@ -625,8 +653,14 @@ def quiz_cache_status(session_id, difficulty):
             else:
                 has_cache = False
         
+        # Check if currently generating
+        is_generating = False
+        if content_session and hasattr(content_session, '_quiz_generating'):
+            is_generating = getattr(content_session, '_quiz_generating', False)
+        
         return jsonify({
-            'has_cache': has_cache,
+            'available': has_cache,
+            'generating': is_generating,
             'difficulty': difficulty,
             'session_id': session_id
         })
