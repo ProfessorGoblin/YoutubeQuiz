@@ -335,8 +335,14 @@ def quiz(session_id):
                              
     except Exception as e:
         logging.error(f"Error in quiz route: {str(e)}")
-        flash('Quiz session not found', 'error')
-        return redirect(url_for('index'))
+        # Instead of redirecting to home, show error within quiz interface
+        return render_template('quiz.html', 
+                             quiz_session=None, 
+                             questions=[],
+                             video_id=None,
+                             learning_content=None,
+                             error_message="Quiz session not found or has expired. Please try generating a new quiz.",
+                             initial_mode='quiz')
 
 @app.route('/submit_quiz/<int:session_id>', methods=['POST'])
 def submit_quiz(session_id):
