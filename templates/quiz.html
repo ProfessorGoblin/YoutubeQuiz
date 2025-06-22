@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 
-{% block title %}{% if error_message %}Session Error{% else %}Quiz: {{ quiz_session.video_title }}{% endif %}{% endblock %}
+{% block title %}Quiz: {{ quiz_session.video_title }}{% endblock %}
 
 {% block extra_css %}
 <style>
@@ -101,27 +101,6 @@
 {% endblock %}
 
 {% block content %}
-
-<!-- Show error message within quiz interface if session not found -->
-{% if error_message %}
-<div class="container mt-4">
-    <div class="row justify-content-center">
-        <div class="col-md-8">
-            <div class="alert alert-danger d-flex align-items-center" role="alert">
-                <i class="fas fa-exclamation-triangle me-3 fs-4"></i>
-                <div>
-                    <h5 class="mb-1">Session Error</h5>
-                    <p class="mb-2">{{ error_message }}</p>
-                    <a href="{{ url_for('index') }}" class="btn btn-primary btn-sm">
-                        <i class="fas fa-home me-1"></i>Return Home
-                    </a>
-                </div>
-            </div>
-        </div>
-    </div>
-</div>
-{% else %}
-
 <!-- Loading Screen Overlay -->
 <div id="pageLoadingOverlay" class="loading-overlay">
     <div class="loading-content">
@@ -1420,8 +1399,4 @@ function fetchQuizQuestions() {
         </div>
     </div>
 </div>
-
-{% endif %}
-<!-- End normal quiz interface -->
-
 {% endblock %}
