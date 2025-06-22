@@ -78,8 +78,9 @@ def generate_quiz():
         db.session.add(content_session)
         db.session.commit()
         
-        # Redirect to unified content interface with quiz mode
-        return redirect(url_for('quiz', session_id=content_session.id) + '?mode=quiz')
+        # Redirect to unified content interface with appropriate mode
+        mode = 'learn' if processing_mode == 'learning' else 'quiz'
+        return redirect(url_for('quiz', session_id=content_session.id) + f'?mode={mode}')
         
     except Exception as e:
         logging.error(f"Error generating quiz: {str(e)}")
@@ -161,40 +162,7 @@ def quiz(session_id):
             # Determine what needs to be generated - always regenerate for videos without transcripts
             # to ensure authentic content specific to each video
             processor = YouTubeProcessor()
-            
-            # Use threading for robust timeout handling
-            import threading
-            import time
-            
-            transcript = None
-            fetch_result = [None]  # Use list to store result from thread
-            fetch_error = [None]   # Store any errors
-            
-            def fetch_transcript():
-                try:
-                    fetch_result[0] = processor.get_transcript(content_session.youtube_url)
-                except Exception as e:
-                    fetch_error[0] = e
-            
-            # Start transcript fetch in separate thread
-            thread = threading.Thread(target=fetch_transcript)
-            thread.daemon = True
-            thread.start()
-            
-            # Wait for result with timeout
-            thread.join(timeout=20)  # 20 second timeout
-            
-            if thread.is_alive():
-                # Thread is still running - timeout occurred
-                logging.error(f"Transcript fetch timed out for {content_session.youtube_url}")
-                transcript = None
-            elif fetch_error[0]:
-                # Thread completed but with error
-                logging.error(f"Transcript fetch error for {content_session.youtube_url}: {str(fetch_error[0])}")
-                transcript = None
-            else:
-                # Thread completed successfully
-                transcript = fetch_result[0]
+            transcript = processor.get_transcript(content_session.youtube_url)
             
             need_learning = not content_session.learning_generated
             need_quiz = not content_session.has_quiz_for_difficulty(content_session.difficulty_level)
@@ -252,33 +220,28 @@ def quiz(session_id):
                 # Commit all changes at once
                 db.session.commit()
             
-            # Check if we have cached questions for current difficulty
-            from demo_video_cache import DemoVideoCache
-            demo_cache = DemoVideoCache()
-            
+            # Check if we have cached questions first, then generate if needed
             questions = content_session.get_questions(content_session.difficulty_level)
             
             if not questions:
-                # For demo video, try fallback from other cached difficulties
-                if demo_cache.is_demo_video(content_session.youtube_url):
-                    cache = content_session.get_quiz_cache()
-                    if cache:
-                        for diff, cached_questions in cache.items():
-                            if cached_questions:
-                                questions = cached_questions
-                                logging.info(f"DEMO VIDEO: Using {len(questions)} questions from {diff} difficulty as fallback")
-                                break
+                # Skip AI generation to prevent memory crashes, use existing cached if available from other difficulties
+                logging.info(f"No questions for {content_session.difficulty_level}, checking other cached difficulties")
                 
-                # For non-demo videos OR if no fallback found, show empty state
+                # Try to get questions from any cached difficulty as fallback
+                cache = content_session.get_quiz_cache()
+                if cache:
+                    # Use questions from first available difficulty
+                    for diff, cached_questions in cache.items():
+                        if cached_questions:
+                            questions = cached_questions
+                            logging.info(f"Using {len(questions)} questions from {diff} difficulty as fallback")
+                            break
+                
                 if not questions:
                     questions = []
-                    if demo_cache.is_demo_video(content_session.youtube_url):
-                        logging.warning(f"DEMO VIDEO: No questions available for session {session_id}")
-                    else:
-                        logging.info(f"NON-DEMO VIDEO: No questions for {content_session.difficulty_level}, showing empty state")
+                    logging.warning(f"No questions available for session {session_id}")
             else:
-                video_type = "DEMO VIDEO" if demo_cache.is_demo_video(content_session.youtube_url) else "NON-DEMO VIDEO"
-                logging.info(f"{video_type}: Using cached {len(questions)} questions for {content_session.difficulty_level}")
+                logging.info(f"Using cached {len(questions)} questions for {content_session.difficulty_level}")
             
             learning_content = content_session.get_learning_content()
             
@@ -613,25 +576,17 @@ def api_generate_quiz(session_id, difficulty):
         content_session = ContentSession.query.get(session_id)
         
         if content_session:
-            from demo_video_cache import DemoVideoCache
-            demo_cache = DemoVideoCache()
+            # Check if questions already exist for this difficulty
+            if content_session.has_quiz_for_difficulty(difficulty.lower()):
+                content_session.difficulty_level = difficulty.lower()
+                db.session.commit()
+                return jsonify({'success': True, 'message': 'Quiz already available'})
             
-            # Clear existing questions for different difficulty (fresh generation per difficulty switch)
-            if content_session.difficulty_level and content_session.difficulty_level.lower() != difficulty.lower():
-                if not demo_cache.is_demo_video(content_session.youtube_url):
-                    # Clear previous difficulty questions for non-demo videos
-                    content_session.quiz_cache_json = None
-                    logging.info(f"NON-DEMO VIDEO: Cleared previous difficulty questions, generating fresh {difficulty}")
-            
-            # For demo video, check if questions already exist for this difficulty
-            if demo_cache.is_demo_video(content_session.youtube_url):
-                if content_session.has_quiz_for_difficulty(difficulty.lower()):
-                    content_session.difficulty_level = difficulty.lower()
-                    db.session.commit()
-                    return jsonify({'success': True, 'message': 'Demo quiz already available'})
-            
-            # Generate questions 
+            # Generate questions only if they don't exist
             try:
+                # Check demo video cache first
+                from demo_video_cache import DemoVideoCache
+                demo_cache = DemoVideoCache()
                 
                 if demo_cache.is_demo_video(content_session.youtube_url):
                     cached_quiz = demo_cache.get_cached_quiz(difficulty.lower())
@@ -642,26 +597,19 @@ def api_generate_quiz(session_id, difficulty):
                         db.session.commit()
                         return jsonify({'success': True, 'message': 'Quiz loaded instantly from cache'})
                 
-                logging.info(f"Generating quiz for session {session_id}, difficulty: {difficulty}, URL: {content_session.youtube_url}")
+                logging.info(f"Generating quiz for session {session_id}, difficulty: {difficulty}")
                 quiz_gen = get_quiz_generator()
                 questions = quiz_gen.generate_enhanced_direct(content_session.youtube_url, difficulty.lower())
                 
                 if questions:
-                    logging.info(f"Generated {len(questions)} questions for session {session_id}, storing for difficulty: {difficulty.lower()}")
-                    
-                    # Always store questions temporarily in session for immediate display
                     content_session.set_questions(questions, difficulty.lower())
                     content_session.difficulty_level = difficulty.lower()
+                    db.session.commit()
                     
-                    # Additionally cache in demo cache if this is the demo video
+                    # Cache quiz if this is the demo video
                     if demo_cache.is_demo_video(content_session.youtube_url):
                         demo_cache.cache_quiz(difficulty.lower(), questions)
-                        logging.info(f"DEMO VIDEO: Also cached {difficulty} quiz in demo cache for future use")
-                    else:
-                        logging.info(f"NON-DEMO VIDEO: Stored {difficulty} quiz temporarily in session")
-                    
-                    db.session.commit()
-                    logging.info(f"Session {session_id} updated with difficulty: {difficulty.lower()}")
+                        logging.info(f"DEMO VIDEO: Cached {difficulty} quiz for future use")
                     
                     return jsonify({'success': True, 'message': 'Quiz generated successfully'})
                 else:
@@ -720,16 +668,12 @@ def api_quiz_content(session_id, difficulty):
         content_session = ContentSession.query.get(session_id)
         
         if content_session:
-            from demo_video_cache import DemoVideoCache
-            demo_cache = DemoVideoCache()
-            
-            # Return questions if they exist for current difficulty (temporary storage)
+            # Use cached questions if available, otherwise return empty
             questions = content_session.get_questions(difficulty.lower())
             
-            if demo_cache.is_demo_video(content_session.youtube_url):
-                logging.info(f"DEMO VIDEO: Returning {len(questions) if questions else 0} questions")
-            else:
-                logging.info(f"NON-DEMO VIDEO: Returning {len(questions) if questions else 0} temporarily stored questions")
+            if not questions:
+                logging.info(f"No cached questions found for session {session_id}, difficulty: {difficulty}")
+                questions = []
                 
             return jsonify({
                 'questions': questions,

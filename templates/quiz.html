@@ -262,6 +262,27 @@
                                 {% endfor %}
                             </div>
                         </div>
+                        
+                        <!-- Fetch Questions Button - Only shows when quiz generation failed -->
+                        {% if not questions or questions|length == 0 %}
+                        <div class="fetch-questions-container mt-3" id="fetchQuestionsContainer">
+                            <div class="text-center">
+                                <button type="button" class="btn btn-primary" id="fetchQuestionsBtn" 
+                                        onclick="fetchQuestions('{{ quiz_session.difficulty_level.lower() }}')"
+                                        style="background-color: var(--ka-blue); border-color: var(--ka-blue); padding: 8px 24px;">
+                                    <span class="fetch-text">
+                                        <i class="fas fa-download me-2"></i>Fetch questions
+                                    </span>
+                                    <span class="fetch-spinner" style="display: none;">
+                                        <i class="fas fa-spinner fa-spin me-2"></i>Generating...
+                                    </span>
+                                </button>
+                                <div class="mt-2">
+                                    <small class="text-muted">Generate {{ quiz_session.difficulty_level.lower() }} level questions from the video transcript</small>
+                                </div>
+                            </div>
+                        </div>
+                        {% endif %}
                     </div>
                 </div>
                 
@@ -506,6 +527,64 @@ function showAnswerFeedback(radioInput) {
 }
 
 // Difficulty switching function - clean AJAX approach with loading states
+// Handle fetch questions button click
+async function fetchQuestions(difficulty) {
+    console.log('Fetching questions for difficulty:', difficulty);
+    
+    const fetchBtn = document.getElementById('fetchQuestionsBtn');
+    const fetchText = fetchBtn.querySelector('.fetch-text');
+    const fetchSpinner = fetchBtn.querySelector('.fetch-spinner');
+    
+    // Show loading state
+    fetchBtn.disabled = true;
+    fetchText.style.display = 'none';
+    fetchSpinner.style.display = 'inline';
+    
+    try {
+        const sessionId = {{ quiz_session.id }};
+        
+        // Generate new quiz for current difficulty
+        const generateResponse = await fetch(`/api/generate-quiz/${sessionId}/${difficulty}`, {
+            method: 'POST'
+        });
+        console.log('Generate response:', generateResponse.status);
+        
+        if (generateResponse.ok) {
+            // Fetch the new content
+            console.log('Fetching quiz content...');
+            const contentResponse = await fetch(`/api/quiz-content/${sessionId}/${difficulty}`);
+            const data = await contentResponse.json();
+            console.log('Quiz data received:', data);
+            
+            if (data.questions && data.questions.length > 0) {
+                // Hide fetch button container
+                const fetchContainer = document.getElementById('fetchQuestionsContainer');
+                if (fetchContainer) {
+                    fetchContainer.style.display = 'none';
+                }
+                
+                // Update quiz display without reloading page
+                updateQuizDisplay(data, difficulty);
+            } else {
+                throw new Error('No questions received');
+            }
+        } else {
+            throw new Error('Failed to generate quiz');
+        }
+        
+    } catch (error) {
+        console.error('Error fetching questions:', error);
+        
+        // Reset button state
+        fetchBtn.disabled = false;
+        fetchText.style.display = 'inline';
+        fetchSpinner.style.display = 'none';
+        
+        // Show error message
+        showErrorMessage('Failed to generate questions. Please try again.');
+    }
+}
+
 async function switchDifficulty(difficulty) {
     const sessionId = {{ quiz_session.id }};
     console.log(`Switching to difficulty: ${difficulty}`);

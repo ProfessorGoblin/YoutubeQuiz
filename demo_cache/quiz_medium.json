@@ -1,0 +1,90 @@
+[
+  {
+    "question": "According to the video, what is the key difference between a workflow and an agent in the context of AI?",
+    "options": {
+      "A": "Workflows use multiple LLM calls, while agents use only a single LLM call.",
+      "B": "Workflows have a predefined number of steps, while agents allow the LLM to determine the number of steps.",
+      "C": "Workflows are more autonomous, while agents are more reliant on pre-defined paths.",
+      "D": "Workflows utilize external tools, while agents only rely on internal LLM capabilities."
+    },
+    "correct_answer": "B",
+    "explanation": "The video explicitly states that workflows follow a fixed number of steps, while agents allow the LLM to decide how many steps are needed to reach a resolution.  This aligns with the broader understanding of agents in AI as systems capable of autonomous decision-making and action selection, unlike workflows, which are more akin to predetermined procedural processes.  A workflow might be analogous to a simple assembly line, while an agent operates more like a self-driving car, adapting its path based on real-time conditions."
+  },
+  {
+    "question": "In the video, what illustrative example is given to highlight the difference between a workflow prompt and an agent prompt?",
+    "options": {
+      "A": "Translating languages vs. summarizing text",
+      "B": "Image captioning vs. image generation",
+      "C": "Categorizing user questions vs. conducting web searches to answer a question",
+      "D": "Generating code from natural language vs. debugging existing code"
+    },
+    "correct_answer": "C",
+    "explanation": "The video uses the example of a workflow prompt as a series of prompts where the output of one feeds into the next (like categorizing a user question, then providing a specific response based on the category). In contrast, an agent prompt is described as much more open-ended, allowing the LLM to use various tools (like web searches) iteratively until it solves the problem. This difference underscores the contrast between the rigid structure of workflows and the adaptive nature of agents."
+  },
+  {
+    "question": "Based on the video, what surprising pattern did the team observe in the evolution of agent development?",
+    "options": {
+      "A": "Agents became less efficient as models improved.",
+      "B": "The need for human intervention increased with the complexity of agents.",
+      "C": "LLMs began to orchestrate other LLMs within the agent system.",
+      "D": "Workflows and agents converged into a single type of system."
+    },
+    "correct_answer": "C",
+    "explanation": "The video discusses how the team observed a shift from single LLMs to multiple LLMs orchestrating themselves within the agent system as the models and tools improved. This transition highlights the increasing sophistication and complexity of AI agents, evolving beyond simple sequential workflows to more intricate, self-managing systems.  This is analogous to the advancements in distributed systems in computer science, where multiple processors collaborate to solve complex problems."
+  },
+  {
+    "question": "The video mentions a humorous anecdote about a challenging onboarding task. What was the key takeaway from this experience?",
+    "options": {
+      "A": "The importance of extensive testing before deploying agents.",
+      "B": "The need for engineers to understand the model's perspective when designing prompts.",
+      "C": "The limitations of current LLM capabilities in complex problem-solving.",
+      "D": "The benefits of using multi-agent systems over single-agent systems."
+    },
+    "correct_answer": "B",
+    "explanation": "The anecdote describes engineers simulating the model's limited knowledge and perspective to better understand its decision-making process.  This emphasizes the critical need for developers to design prompts with empathy and awareness of the model's constraints, limitations in information, and different processing mechanisms compared to human understanding. Effective prompt engineering is crucial for successful agent design. "
+  },
+  {
+    "question": "According to the video, what is one aspect of agent development that is currently overhyped?",
+    "options": {
+      "A": "Agents for automating complex coding tasks.",
+      "B": "Agents for simplifying web searches.",
+      "C": "Agents for assisting with consumer tasks like booking vacations.",
+      "D": "Agents for managing internal business processes."
+    },
+    "correct_answer": "C",
+    "explanation": "The video explicitly points out that agents for consumer tasks, such as booking vacations, are currently overhyped. The speaker argues that the effort required to specify preferences to an agent often makes it almost as complex as doing the task oneself, especially considering the higher risk involved in tasks such as booking flights.  This is a realistic assessment considering the limitations of current LLMs in handling complex, nuanced human preferences and the need for robust verification mechanisms."
+  },
+  {
+    "question": "The video suggests that a significant underhyped benefit of agents lies in:",
+    "options": {
+      "A": "Completely automating complex processes.",
+      "B": "Scaling up even seemingly small time-saving tasks.",
+      "C": "Eliminating human error in repetitive tasks.",
+      "D": "Improving the efficiency of large-scale software development."
+    },
+    "correct_answer": "B",
+    "explanation": "The video highlights that while the time saved by automating a single, small task may seem insignificant, agents enable scaling these tasks repeatedly.  This scalability leads to significant overall time savings and efficiency gains.  In essence, a modest per-unit improvement multiplied across a large number of tasks can yield substantial productivity gains. This is akin to the concept of 'economies of scale' in business, where the cost per unit decreases as the production volume increases."
+  },
+  {
+    "question": "In the video, what is identified as a major blocker in improving the performance of coding agents?",
+    "options": {
+      "A": "The lack of sufficient computational power.",
+      "B": "The limitations of current LLMs in understanding complex code.",
+      "C": "The absence of comprehensive unit tests for real-world code.",
+      "D": "The difficulty in integrating coding agents with existing development workflows."
+    },
+    "correct_answer": "C",
+    "explanation": "The video points out that while coding agents are showing promise, the lack of robust unit tests for real-world code poses a significant challenge.  The ability to verify code correctness is essential for reliable agent performance.  In software engineering, comprehensive testing is a cornerstone of quality assurance, and the lack thereof limits the effectiveness of AI-assisted coding tools. The absence of comprehensive unit tests creates ambiguity, making it challenging for the agent to assess the accuracy and correctness of its output."
+  },
+  {
+    "question": "According to the video, what is a potential future direction for agent development, although not yet widely implemented in production?",
+    "options": {
+      "A": "The integration of agents with virtual reality environments.",
+      "B": "The development of agents capable of learning from human feedback.",
+      "C": "The creation of multi-agent systems where agents collaborate on complex tasks.",
+      "D": "The use of agents to manage and optimize energy consumption in data centers."
+    },
+    "correct_answer": "C",
+    "explanation": "The video discusses the potential of multi-agent systems where multiple agents collaborate. While this is still largely an area of research and not widely deployed in production settings, the video highlights it as a future direction. This mirrors the trend toward distributed systems in computer science, where multiple processors work together to enhance processing capabilities.  The emergence of cooperative behaviors in multi-agent systems is a fascinating area of study, with potential applications in various domains."
+  }
+]

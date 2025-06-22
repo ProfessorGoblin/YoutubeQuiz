@@ -89,7 +89,17 @@ The application is configured for cloud deployment with:
 
 ```
 Changelog:
-
+- June 21, 2025. FETCH QUESTIONS FEATURE: Added one-click retry button for failed quiz generation
+  * "Fetch questions" button appears when quiz generation fails (0 Questions shown)
+  * Button styled consistently with difficulty tabs using primary blue color
+  * Makes API call to generate questions for current difficulty using existing transcript
+  * Shows loading state with spinner during generation process
+  * Updates quiz display dynamically without page reload (consistent with difficulty switching)
+- June 21, 2025. MODEL REVERT: Reverted from Gemini 2.0 Flash back to Gemini 1.5 Flash due to API availability
+  * Gemini 2.0 Flash model not available in API causing production failures
+  * Both Quiz and Learning Generators reverted to stable gemini-1.5-flash model
+  * Fixed production error: "Learning content not available" and quiz generation failures
+  * Confirmed working model availability: gemini-1.5-flash, gemini-1.5-flash-latest, gemini-1.5-flash-002
 - June 20, 2025. UI IMPROVEMENTS: Enhanced button clarity and user experience
   * Updated demo video button text from "Demo video" to "Use Demo Video" for better clarity
   * Button text now clearly indicates the action users can take
