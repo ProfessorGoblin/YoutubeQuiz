@@ -186,33 +186,44 @@ def quiz(session_id):
                     # Start background generation for missing content only
                     def background_generation():
                         try:
+                            # Get fresh session object in this thread to avoid concurrency issues
+                            bg_session = ContentSession.query.get(session_id)
+                            if not bg_session:
+                                logging.error(f"Background: Session {session_id} not found")
+                                return
+                                
                             if need_learning:
                                 # Mark as generating
-                                setattr(content_session, '_learning_generating', True)
+                                setattr(bg_session, '_learning_generating', True)
                                 learning_gen = get_learning_generator()
-                                learning_data = learning_gen.generate_learning_content(content_session.youtube_url)
+                                learning_data = learning_gen.generate_learning_content(bg_session.youtube_url)
                                 if learning_data:
-                                    content_session.set_learning_content(learning_data)
-                                    content_session.learning_generated = True
+                                    bg_session.set_learning_content(learning_data)
+                                    bg_session.learning_generated = True
                                     db.session.commit()
                                     logging.info(f"Background: Learning content generated for session {session_id}")
-                                setattr(content_session, '_learning_generating', False)
+                                setattr(bg_session, '_learning_generating', False)
                             
                             if need_quiz:
                                 # Mark as generating  
-                                setattr(content_session, '_quiz_generating', True)
+                                setattr(bg_session, '_quiz_generating', True)
                                 quiz_gen = get_quiz_generator()
-                                questions = quiz_gen.generate_enhanced_direct(content_session.youtube_url, content_session.difficulty_level)
+                                questions = quiz_gen.generate_enhanced_direct(bg_session.youtube_url, bg_session.difficulty_level)
                                 if questions:
-                                    content_session.set_questions(questions, content_session.difficulty_level)
+                                    bg_session.set_questions(questions, bg_session.difficulty_level)
                                     db.session.commit()
                                     logging.info(f"Background: Quiz questions generated for session {session_id}")
-                                setattr(content_session, '_quiz_generating', False)
+                                setattr(bg_session, '_quiz_generating', False)
                         except Exception as e:
                             logging.error(f"Background generation error: {str(e)}")
-                            # Reset generating flags on error
-                            setattr(content_session, '_learning_generating', False)
-                            setattr(content_session, '_quiz_generating', False)
+                            # Reset generating flags on error (attempt to get fresh session)
+                            try:
+                                error_session = ContentSession.query.get(session_id)
+                                if error_session:
+                                    setattr(error_session, '_learning_generating', False)
+                                    setattr(error_session, '_quiz_generating', False)
+                            except:
+                                pass
                     
                     # Start background thread without blocking page load with app context
                     import threading
@@ -270,17 +281,23 @@ def quiz(session_id):
                                 # Start background generation for remaining content
                                 def finish_remaining():
                                     try:
+                                        # Get fresh session object in this thread
+                                        bg_session = ContentSession.query.get(session_id)
+                                        if not bg_session:
+                                            logging.error(f"Background finish: Session {session_id} not found")
+                                            return
+                                            
                                         for remaining_future in completed_futures:
                                             if remaining_future != future and not remaining_future.done():
                                                 try:
                                                     remaining_result = remaining_future.result(timeout=30)
                                                     if remaining_future == future_learning and remaining_result:
-                                                        content_session.set_learning_content(remaining_result)
-                                                        content_session.learning_generated = True
+                                                        bg_session.set_learning_content(remaining_result)
+                                                        bg_session.learning_generated = True
                                                         db.session.commit()
                                                         logging.info(f"Background: Learning content completed for session {session_id}")
                                                     elif remaining_future == future_quiz and remaining_result:
-                                                        content_session.set_questions(remaining_result, content_session.difficulty_level)
+                                                        bg_session.set_questions(remaining_result, bg_session.difficulty_level)
                                                         db.session.commit()
                                                         logging.info(f"Background: Quiz questions completed for session {session_id}")
                                                 except Exception as e:
