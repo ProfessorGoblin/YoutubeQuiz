@@ -161,11 +161,40 @@ def quiz(session_id):
             # Determine what needs to be generated - always regenerate for videos without transcripts
             # to ensure authentic content specific to each video
             processor = YouTubeProcessor()
-            try:
-                transcript = processor.get_transcript(content_session.youtube_url)
-            except Exception as e:
-                logging.error(f"Exception during transcript fetch for {content_session.youtube_url}: {str(e)}")
+            
+            # Use threading for robust timeout handling
+            import threading
+            import time
+            
+            transcript = None
+            fetch_result = [None]  # Use list to store result from thread
+            fetch_error = [None]   # Store any errors
+            
+            def fetch_transcript():
+                try:
+                    fetch_result[0] = processor.get_transcript(content_session.youtube_url)
+                except Exception as e:
+                    fetch_error[0] = e
+            
+            # Start transcript fetch in separate thread
+            thread = threading.Thread(target=fetch_transcript)
+            thread.daemon = True
+            thread.start()
+            
+            # Wait for result with timeout
+            thread.join(timeout=20)  # 20 second timeout
+            
+            if thread.is_alive():
+                # Thread is still running - timeout occurred
+                logging.error(f"Transcript fetch timed out for {content_session.youtube_url}")
                 transcript = None
+            elif fetch_error[0]:
+                # Thread completed but with error
+                logging.error(f"Transcript fetch error for {content_session.youtube_url}: {str(fetch_error[0])}")
+                transcript = None
+            else:
+                # Thread completed successfully
+                transcript = fetch_result[0]
             
             need_learning = not content_session.learning_generated
             need_quiz = not content_session.has_quiz_for_difficulty(content_session.difficulty_level)

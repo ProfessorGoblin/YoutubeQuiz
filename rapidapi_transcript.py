@@ -30,8 +30,8 @@ class RapidAPITranscript:
             
             logging.info(f"RAPIDAPI: Fetching transcript for video ID {video_id}")
             
-            # Setup connection and headers with timeout (allow up to 90 seconds for legitimate processing)
-            conn = http.client.HTTPSConnection(self.host, timeout=90)
+            # Setup connection and headers with timeout (shorter than worker timeout)
+            conn = http.client.HTTPSConnection(self.host, timeout=25)
             headers = {
                 'x-rapidapi-key': self.api_key,
                 'x-rapidapi-host': self.host
