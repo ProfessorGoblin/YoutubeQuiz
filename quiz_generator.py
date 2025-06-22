@@ -223,7 +223,8 @@ class QuizGenerator:
 
         except json.JSONDecodeError as e:
             logging.error(f"JSON parsing failed during quiz generation: {e}")
-            logging.debug(f"Failed JSON text: {json_text if 'json_text' in locals() else 'Not extracted'}")
+            logging.error(f"Raw response preview: {text[:1000] if 'text' in locals() else 'No text available'}")
+            logging.error(f"Failed JSON text: {json_text if 'json_text' in locals() else 'Not extracted'}")
             return None
 
     def _validate_question(self, q: Dict) -> bool:
