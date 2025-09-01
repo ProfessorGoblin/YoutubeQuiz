@@ -251,7 +251,8 @@ def quiz(session_id):
                         return questions if questions else []
                     
                     def has_quiz_for_difficulty(self, difficulty):
-                        return False
+                        questions = load_content_from_file(self.id, 'quiz_questions')
+                        return bool(questions)
                     
                     def get_learning_content(self):
                         content = load_content_from_file(self.id, 'learning_content')
@@ -578,6 +579,12 @@ def quiz(session_id):
             
             # Check if we have cached questions first, then generate if needed
             questions = content_session.get_questions(content_session.difficulty_level)
+            
+            # Also try to load directly from file storage for TempSession
+            if not questions and hasattr(content_session, 'id'):
+                questions = load_content_from_file(content_session.id, 'quiz_questions')
+                if questions:
+                    logging.info(f"Loaded {len(questions)} questions from file storage for session {session_id}")
             
             if not questions:
                 # Skip AI generation to prevent memory crashes, use existing cached if available from other difficulties
