@@ -288,10 +288,10 @@
                 </div>
                 
                 {% if questions and questions|length > 0 %}
-                <form method="POST" action="{{ url_for('submit_quiz', session_id=quiz_session.id) }}" id="quizForm">
+                <form method="POST" action="{{ url_for('submit_quiz', session_id=quiz_session.id) }}" id="quizForm" style="display: block !important; visibility: visible !important; opacity: 1 !important;">
                     {% for question in questions %}
                     {% set outer_loop = loop %}
-                    <div class="question-card mb-4">
+                    <div class="question-card mb-4" style="display: block !important; visibility: visible !important; opacity: 1 !important; background: white; border: 1px solid #e5e7eb; border-radius: 12px; padding: 24px; margin-bottom: 1.5rem; box-shadow: 0 2px 8px rgba(0,0,0,0.1);">
                         <div class="question-header mb-3">
                             <div class="d-flex align-items-start">
                                 <span class="question-number me-3" style="background-color: var(--ka-blue); color: white; border-radius: 50%; width: 32px; height: 32px; display: flex; align-items: center; justify-content: center; font-weight: bold; font-size: 14px; flex-shrink: 0;">{{ outer_loop.index }}</span>
