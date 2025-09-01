@@ -1251,6 +1251,12 @@ document.addEventListener('DOMContentLoaded', function() {
     
     console.log('Found form:', !!form, 'Total questions:', totalQuestions);
     
+    // Exit early if no form exists (empty quiz state)
+    if (!form) {
+        console.log('No quiz form found - likely empty quiz state');
+        return;
+    }
+    
     // Update progress when answers are selected
     function updateProgress() {
         const answeredQuestions = form.querySelectorAll('input[type="radio"]:checked').length;
