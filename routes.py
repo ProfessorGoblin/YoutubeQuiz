@@ -12,9 +12,42 @@ _quiz_generator = None
 _learning_generator = None
 
 def get_next_unified_session_id():
-    """Get next unique session ID from unified sequence to prevent ID collisions"""
-    result = db.session.execute(text("SELECT nextval('unified_session_id_seq')"))
-    return result.scalar()
+    """Get next unique session ID from file-based counter starting at 600"""
+    import os
+    import fcntl
+    
+    session_file = 'session_counter.txt'
+    
+    try:
+        # Use file locking to ensure thread safety
+        with open(session_file, 'r+') as f:
+            fcntl.flock(f.fileno(), fcntl.LOCK_EX)
+            try:
+                current_id = int(f.read().strip())
+            except (ValueError, FileNotFoundError):
+                current_id = 599  # Will be incremented to 600
+            
+            next_id = current_id + 1
+            f.seek(0)
+            f.write(str(next_id))
+            f.truncate()
+            fcntl.flock(f.fileno(), fcntl.LOCK_UN)
+            
+        logging.info(f"Generated session ID: {next_id}")
+        return next_id
+        
+    except FileNotFoundError:
+        # Create file if it doesn't exist, starting from 600
+        with open(session_file, 'w') as f:
+            f.write('600')
+        logging.info("Created session counter file, starting with ID: 600")
+        return 600
+    except Exception as e:
+        # Fallback to timestamp-based ID if file operations fail
+        import time
+        fallback_id = int(time.time()) % 100000 + 600
+        logging.warning(f"Session counter file error: {e}, using fallback ID: {fallback_id}")
+        return fallback_id
 
 def get_quiz_generator():
     global _quiz_generator
@@ -65,22 +98,32 @@ def generate_quiz():
             flash('Invalid YouTube URL or video not accessible', 'error')
             return redirect(url_for('index'))
         
-        # Create unified content session with unique ID
-        content_session = ContentSession()
-        content_session.id = get_next_unified_session_id()
-        content_session.youtube_url = youtube_url
-        content_session.video_title = video_info.get('title', 'Unknown')
-        content_session.processing_mode = processing_mode
-        content_session.difficulty_level = difficulty_level
-        content_session.quiz_generated = False
-        content_session.learning_generated = False
+        # Get session ID (works without database)
+        session_id = get_next_unified_session_id()
         
-        db.session.add(content_session)
-        db.session.commit()
+        # Try to create database session, but continue without it if database is unavailable
+        try:
+            content_session = ContentSession()
+            content_session.id = session_id
+            content_session.youtube_url = youtube_url
+            content_session.video_title = video_info.get('title', 'Unknown')
+            content_session.processing_mode = processing_mode
+            content_session.difficulty_level = difficulty_level
+            content_session.quiz_generated = False
+            content_session.learning_generated = False
+            
+            db.session.add(content_session)
+            db.session.commit()
+            logging.info(f"Created database session {session_id} for URL: {youtube_url}")
+        except Exception as e:
+            logging.warning(f"Database unavailable, continuing with session {session_id} without database storage: {e}")
         
-        # Redirect to unified content interface with appropriate mode
+        # Store session data in URL parameters as fallback
         mode = 'learn' if processing_mode == 'learning' else 'quiz'
-        return redirect(url_for('quiz', session_id=content_session.id) + f'?mode={mode}')
+        redirect_url = url_for('quiz', session_id=session_id)
+        redirect_url += f'?mode={mode}&url={youtube_url}&title={video_info.get("title", "Unknown")}&difficulty={difficulty_level}&processing_mode={processing_mode}'
+        
+        return redirect(redirect_url)
         
     except Exception as e:
         logging.error(f"Error generating quiz: {str(e)}")
@@ -91,57 +134,93 @@ def generate_quiz():
 def quiz(session_id):
     """Display quiz questions with embedded video and learning content"""
     try:
-        # Data integrity fix: Check QuizSession first to prevent cross-contamination
-        quiz_session = QuizSession.query.get(session_id)
-        content_session = ContentSession.query.get(session_id)
+        # Try to get session from database first
+        quiz_session = None
+        content_session = None
         
-        # Log both sessions for debugging
-        if quiz_session:
-            logging.info(f"QuizSession {session_id} found - URL: {quiz_session.youtube_url}, Title: {quiz_session.video_title}")
-        if content_session:
-            logging.info(f"ContentSession {session_id} found - URL: {content_session.youtube_url}, Title: {content_session.video_title}")
+        try:
+            # Data integrity fix: Check QuizSession first to prevent cross-contamination
+            quiz_session = QuizSession.query.get(session_id)
+            content_session = ContentSession.query.get(session_id)
+            
+            # Log both sessions for debugging
+            if quiz_session:
+                logging.info(f"QuizSession {session_id} found - URL: {quiz_session.youtube_url}, Title: {quiz_session.video_title}")
+            if content_session:
+                logging.info(f"ContentSession {session_id} found - URL: {content_session.youtube_url}, Title: {content_session.video_title}")
+        except Exception as e:
+            logging.warning(f"Database unavailable for session lookup: {e}")
         
-        # Each session must generate its own content - no redirects to maintain data integrity
-        
-        # Simple conflict resolution: Always prefer QuizSession for /quiz/ routes
-        if quiz_session and content_session:
-            if quiz_session.youtube_url != content_session.youtube_url:
-                logging.warning(f"ID conflict: Using QuizSession data for /quiz/{session_id}")
-                content_session = None
-        
-        # Prioritize QuizSession for data integrity when both exist
-        if quiz_session and content_session:
-            # Use QuizSession data as the source of truth
-            logging.info(f"Using QuizSession {session_id} as primary source for URL: {quiz_session.youtube_url}")
-            selected_session = quiz_session
-        elif content_session:
-            # Use ContentSession if only it exists
-            logging.info(f"Using ContentSession {session_id} for URL: {content_session.youtube_url}")
-            selected_session = content_session
-        elif quiz_session:
-            # Use QuizSession if only it exists
-            logging.info(f"Using QuizSession {session_id} for URL: {quiz_session.youtube_url}")
-            selected_session = quiz_session
-        else:
-            # Create session on-demand if none exist
-            latest_working = ContentSession.query.filter_by(learning_generated=True).order_by(ContentSession.created_at.desc()).first()
-            if latest_working:
-                content_session = ContentSession()
-                content_session.youtube_url = latest_working.youtube_url
-                content_session.video_title = latest_working.video_title
-                content_session.processing_mode = 'enhanced_direct'
-                content_session.difficulty_level = 'Medium'
-                content_session.learning_generated = False
-                content_session.quiz_generated = False
-                db.session.add(content_session)
-                db.session.commit()
+        # Fallback to URL parameters if no database session found
+        if not quiz_session and not content_session:
+            youtube_url = request.args.get('url')
+            video_title = request.args.get('title', 'Unknown')
+            difficulty_level = request.args.get('difficulty', 'Medium')
+            processing_mode = request.args.get('processing_mode', 'quiz')
+            
+            if youtube_url:
+                logging.info(f"Using URL parameters for session {session_id}: {youtube_url}")
+                
+                # Create a temporary session object that works without database
+                class TempSession:
+                    def __init__(self):
+                        self.id = session_id
+                        self.youtube_url = youtube_url
+                        self.video_title = video_title
+                        self.difficulty_level = difficulty_level
+                        self.processing_mode = processing_mode
+                        self.quiz_generated = False
+                        self.learning_generated = False
+                        self.questions_json = ""
+                        self.learning_content_json = ""
+                    
+                    def get_questions(self, difficulty=None):
+                        return []
+                    
+                    def has_quiz_for_difficulty(self, difficulty):
+                        return False
+                    
+                    def get_learning_content(self):
+                        return {}
+                    
+                    def set_learning_content(self, content):
+                        pass
+                    
+                    def set_questions(self, questions, difficulty=None):
+                        pass
+                    
+                    def get_quiz_cache(self):
+                        return {}
+                    
+                    def set_questions_for_difficulty(self, questions, difficulty):
+                        pass
+                
+                content_session = TempSession()
                 selected_session = content_session
-                logging.info(f"Created new ContentSession {content_session.id} on-demand for URL: {content_session.youtube_url}")
             else:
+                flash('Session not found and no video data provided', 'error')
+                return redirect(url_for('index'))
+        else:
+            # Simple conflict resolution: Always prefer QuizSession for /quiz/ routes
+            if quiz_session and content_session:
+                if quiz_session.youtube_url != content_session.youtube_url:
+                    logging.warning(f"ID conflict: Using QuizSession data for /quiz/{session_id}")
+                    content_session = None
+            
+            # Prioritize QuizSession for data integrity when both exist
+            if quiz_session and content_session:
+                selected_session = quiz_session
+            elif content_session:
+                selected_session = content_session
+            elif quiz_session:
+                selected_session = quiz_session
+            else:
+                # This should not happen due to the fallback above, but just in case
+                flash('Session not found', 'error')
                 return redirect(url_for('index'))
         
         # Validate session data
-        if not selected_session.youtube_url or not selected_session.video_title:
+        if not selected_session.youtube_url:
             logging.error(f"Session {session_id} has incomplete video data")
             flash('Content validation failed. Please generate new content.', 'error')
             return redirect(url_for('index'))
@@ -266,6 +345,7 @@ def quiz(session_id):
                                     db.session.commit()
                                     
                                     # Verify the save worked by checking current session
+                                    from models import QuizSession
                                     verification = QuizSession.query.get(session_id)
                                     if verification and verification.questions_json:
                                         logging.info(f"Background: VERIFIED - Quiz questions saved to session {session_id} for video: {verification.youtube_url}")
