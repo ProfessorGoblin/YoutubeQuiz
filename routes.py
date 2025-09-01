@@ -622,6 +622,12 @@ def quiz(session_id):
             
             learning_content = content_session.get_learning_content()
             
+            # Also try to load learning content directly from file storage  
+            if not learning_content and hasattr(content_session, 'id'):
+                learning_content = load_content_from_file(content_session.id, 'learning_content')
+                if learning_content:
+                    logging.info(f"Loaded learning content from file storage for session {session_id}")
+            
             # Process learning content for proper markdown rendering
             if learning_content and learning_content.get('content'):
                 from markdown_processor import process_markdown_content
