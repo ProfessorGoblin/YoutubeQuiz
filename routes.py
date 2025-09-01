@@ -716,6 +716,10 @@ def quiz(session_id):
         logging.info(f"RENDER DEBUG: Passing {len(questions) if questions else 0} questions to template")
         if questions:
             logging.info(f"RENDER DEBUG: First question preview: {questions[0].get('question', 'No question field')[:50]}...")
+            logging.info(f"RENDER DEBUG: Questions type: {type(questions)}")
+            logging.info(f"RENDER DEBUG: First question full: {questions[0]}")
+        else:
+            logging.error(f"RENDER DEBUG: Questions is empty or None!")
         
         return render_template('quiz.html', 
                              quiz_session=quiz_session, 
