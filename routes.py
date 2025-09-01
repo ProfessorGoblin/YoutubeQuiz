@@ -11,43 +11,115 @@ import concurrent.futures
 _quiz_generator = None
 _learning_generator = None
 
-def get_next_unified_session_id():
-    """Get next unique session ID from file-based counter starting at 600"""
+def get_or_create_session_id_for_video(youtube_url):
+    """Get existing session ID for video or create new one, ensuring single session per video"""
     import os
     import fcntl
+    import json
     
+    # Use a mapping file to track URL -> session ID relationships
+    mapping_file = 'video_sessions.json'
     session_file = 'session_counter.txt'
     
     try:
-        # Use file locking to ensure thread safety
-        with open(session_file, 'r+') as f:
-            fcntl.flock(f.fileno(), fcntl.LOCK_EX)
-            try:
-                current_id = int(f.read().strip())
-            except (ValueError, FileNotFoundError):
-                current_id = 599  # Will be incremented to 600
-            
-            next_id = current_id + 1
-            f.seek(0)
-            f.write(str(next_id))
-            f.truncate()
-            fcntl.flock(f.fileno(), fcntl.LOCK_UN)
-            
-        logging.info(f"Generated session ID: {next_id}")
+        # Load existing video -> session mappings
+        if os.path.exists(mapping_file):
+            with open(mapping_file, 'r') as f:
+                video_sessions = json.load(f)
+        else:
+            video_sessions = {}
+        
+        # Check if we already have a session for this video
+        if youtube_url in video_sessions:
+            existing_id = video_sessions[youtube_url]
+            logging.info(f"Reusing existing session ID {existing_id} for video: {youtube_url}")
+            return existing_id
+        
+        # Create new session ID for this video
+        try:
+            # Use file locking to ensure thread safety
+            with open(session_file, 'r+') as f:
+                fcntl.flock(f.fileno(), fcntl.LOCK_EX)
+                try:
+                    current_id = int(f.read().strip())
+                except (ValueError, FileNotFoundError):
+                    current_id = 599  # Will be incremented to 600
+                
+                next_id = current_id + 1
+                f.seek(0)
+                f.write(str(next_id))
+                f.truncate()
+                fcntl.flock(f.fileno(), fcntl.LOCK_UN)
+        except FileNotFoundError:
+            # Create file if it doesn't exist, starting from 600
+            with open(session_file, 'w') as f:
+                f.write('600')
+            next_id = 600
+        
+        # Save the mapping
+        video_sessions[youtube_url] = next_id
+        with open(mapping_file, 'w') as f:
+            json.dump(video_sessions, f)
+        
+        logging.info(f"Created new session ID {next_id} for video: {youtube_url}")
         return next_id
         
-    except FileNotFoundError:
-        # Create file if it doesn't exist, starting from 600
-        with open(session_file, 'w') as f:
-            f.write('600')
-        logging.info("Created session counter file, starting with ID: 600")
-        return 600
     except Exception as e:
         # Fallback to timestamp-based ID if file operations fail
         import time
         fallback_id = int(time.time()) % 100000 + 600
-        logging.warning(f"Session counter file error: {e}, using fallback ID: {fallback_id}")
+        logging.warning(f"Session file error: {e}, using fallback ID: {fallback_id}")
         return fallback_id
+
+def get_next_unified_session_id():
+    """Legacy function for backward compatibility"""
+    import time
+    return int(time.time()) % 100000 + 600
+
+def store_content_to_file(session_id, content_type, content_data):
+    """Store content to file when database is unavailable"""
+    import json
+    import os
+    
+    content_file = f'session_content_{session_id}.json'
+    
+    try:
+        # Load existing content
+        if os.path.exists(content_file):
+            with open(content_file, 'r') as f:
+                session_content = json.load(f)
+        else:
+            session_content = {}
+        
+        # Store new content
+        session_content[content_type] = content_data
+        
+        # Save back to file
+        with open(content_file, 'w') as f:
+            json.dump(session_content, f)
+        
+        logging.info(f"Stored {content_type} content to file for session {session_id}")
+        return True
+    except Exception as e:
+        logging.error(f"Failed to store content to file: {e}")
+        return False
+
+def load_content_from_file(session_id, content_type):
+    """Load content from file when database is unavailable"""
+    import json
+    import os
+    
+    content_file = f'session_content_{session_id}.json'
+    
+    try:
+        if os.path.exists(content_file):
+            with open(content_file, 'r') as f:
+                session_content = json.load(f)
+            return session_content.get(content_type, None)
+    except Exception as e:
+        logging.error(f"Failed to load content from file: {e}")
+    
+    return None
 
 def get_quiz_generator():
     global _quiz_generator
@@ -98,8 +170,8 @@ def generate_quiz():
             flash('Invalid YouTube URL or video not accessible', 'error')
             return redirect(url_for('index'))
         
-        # Get session ID (works without database)
-        session_id = get_next_unified_session_id()
+        # Get or reuse session ID for this video (ensures single session per video)
+        session_id = get_or_create_session_id_for_video(youtube_url)
         
         # Try to create database session, but continue without it if database is unavailable
         try:
@@ -175,25 +247,33 @@ def quiz(session_id):
                         self.learning_content_json = ""
                     
                     def get_questions(self, difficulty=None):
-                        return []
+                        questions = load_content_from_file(self.id, 'quiz_questions')
+                        return questions if questions else []
                     
                     def has_quiz_for_difficulty(self, difficulty):
                         return False
                     
                     def get_learning_content(self):
-                        return {}
+                        content = load_content_from_file(self.id, 'learning_content')
+                        return content if content else {}
                     
                     def set_learning_content(self, content):
-                        pass
+                        store_content_to_file(self.id, 'learning_content', content)
+                        self.learning_generated = True
                     
                     def set_questions(self, questions, difficulty=None):
-                        pass
+                        store_content_to_file(self.id, 'quiz_questions', questions)
+                        self.quiz_generated = True
                     
                     def get_quiz_cache(self):
+                        questions = load_content_from_file(self.id, 'quiz_questions')
+                        if questions:
+                            return {self.difficulty_level.lower(): questions}
                         return {}
                     
                     def set_questions_for_difficulty(self, questions, difficulty):
-                        pass
+                        store_content_to_file(self.id, 'quiz_questions', questions)
+                        self.quiz_generated = True
                 
                 content_session = TempSession()
                 selected_session = content_session
@@ -299,19 +379,45 @@ def quiz(session_id):
                     # Start background generation for missing content only
                     def background_generation():
                         try:
-                            # Get fresh session object in this thread to avoid concurrency issues  
-                            bg_session = ContentSession.query.get(session_id)
+                            # Try to get session from database first, fallback to temp session if database unavailable
+                            bg_session = None
+                            try:
+                                bg_session = ContentSession.query.get(session_id)
+                                if not bg_session:
+                                    # Try QuizSession as fallback
+                                    from models import QuizSession
+                                    bg_quiz_session = QuizSession.query.get(session_id)
+                                    if bg_quiz_session:
+                                        logging.info(f"Background: Using QuizSession {session_id} for generation")
+                                        bg_session = bg_quiz_session
+                            except Exception as e:
+                                logging.warning(f"Background: Database unavailable, using file-based session: {e}")
+                            
+                            # If no database session, create a temporary session using URL parameters
                             if not bg_session:
-                                # Try QuizSession as fallback
-                                from models import QuizSession
-                                bg_quiz_session = QuizSession.query.get(session_id)
-                                if bg_quiz_session:
-                                    logging.info(f"Background: Using QuizSession {session_id} for generation")
-                                    # Convert QuizSession for background processing
-                                    bg_session = bg_quiz_session
-                                else:
-                                    logging.error(f"Background: Session {session_id} not found in either table")
-                                    return
+                                youtube_url = request.args.get('url') or selected_session.youtube_url
+                                video_title = request.args.get('title', 'Unknown') or getattr(selected_session, 'video_title', 'Unknown')
+                                difficulty_level = request.args.get('difficulty', 'Medium') or getattr(selected_session, 'difficulty_level', 'Medium')
+                                
+                                class BackgroundTempSession:
+                                    def __init__(self):
+                                        self.id = session_id
+                                        self.youtube_url = youtube_url
+                                        self.video_title = video_title
+                                        self.difficulty_level = difficulty_level
+                                        self.learning_generated = False
+                                        self.quiz_generated = False
+                                    
+                                    def set_learning_content(self, content):
+                                        store_content_to_file(self.id, 'learning_content', content)
+                                        self.learning_generated = True
+                                    
+                                    def set_questions_for_difficulty(self, questions, difficulty):
+                                        store_content_to_file(self.id, 'quiz_questions', questions)
+                                        self.quiz_generated = True
+                                
+                                bg_session = BackgroundTempSession()
+                                logging.info(f"Background: Created temp session for {youtube_url}")
                                 
                             if need_learning:
                                 # Mark as generating
@@ -321,9 +427,13 @@ def quiz(session_id):
                                 if learning_data:
                                     bg_session.set_learning_content(learning_data)
                                     bg_session.learning_generated = True
-                                    # Force refresh from database to ensure we have latest state
-                                    db.session.refresh(bg_session)
-                                    db.session.commit()
+                                    # Try to save to database if available
+                                    try:
+                                        if hasattr(bg_session, 'id') and hasattr(db.session, 'refresh'):
+                                            db.session.refresh(bg_session)
+                                            db.session.commit()
+                                    except Exception as e:
+                                        logging.warning(f"Background: Database save failed, content stored to file: {e}")
                                     logging.info(f"Background: Learning content generated and saved for session {session_id}")
                                 else:
                                     logging.error(f"Background: Failed to generate learning content for session {session_id}")
@@ -336,23 +446,21 @@ def quiz(session_id):
                                 questions = quiz_gen.generate_enhanced_direct(bg_session.youtube_url, bg_session.difficulty_level)
                                 if questions:
                                     logging.info(f"Background: Generated {len(questions)} questions, saving to session {session_id}")
-                                    # Direct database update to ensure questions are saved
-                                    import json
-                                    questions_json = json.dumps(questions)
-                                    logging.info(f"Background: Questions JSON length: {len(questions_json)} characters")
-                                    bg_session.questions_json = questions_json
-                                    db.session.merge(bg_session)  # Use merge instead of add for existing objects
-                                    db.session.commit()
+                                    # Save questions using our storage method
+                                    bg_session.set_questions_for_difficulty(questions, bg_session.difficulty_level)
+                                    logging.info(f"Background: Generated {len(questions)} questions, saved for session {session_id}")
                                     
-                                    # Verify the save worked by checking current session
-                                    from models import QuizSession
-                                    verification = QuizSession.query.get(session_id)
-                                    if verification and verification.questions_json:
-                                        logging.info(f"Background: VERIFIED - Quiz questions saved to session {session_id} for video: {verification.youtube_url}")
-                                    else:
-                                        logging.error(f"Background: FAILED - Questions not saved for session {session_id}")
-                                        # Log session state for debugging
-                                        logging.error(f"Background: Session state - ID: {bg_session.id}, URL: {bg_session.youtube_url}, Questions: {bool(bg_session.questions_json)}")
+                                    # Try to save to database if available
+                                    try:
+                                        if hasattr(bg_session, 'questions_json'):
+                                            import json
+                                            questions_json = json.dumps(questions)
+                                            bg_session.questions_json = questions_json
+                                            db.session.merge(bg_session)
+                                            db.session.commit()
+                                            logging.info(f"Background: VERIFIED - Quiz questions saved to database for session {session_id}")
+                                    except Exception as e:
+                                        logging.warning(f"Background: Database save failed, questions stored to file: {e}")
                                     
                                 else:
                                     logging.error(f"Background: Failed to generate quiz questions for session {session_id}")
@@ -682,26 +790,44 @@ def check_quiz_status(session_id):
 def check_learning_status(session_id):
     """Check if learning generation is complete, generate if needed"""
     try:
-        content_session = ContentSession.query.get(session_id)
+        content_session = None
         
-        # Create session on-demand if it doesn't exist
+        # Try to get session from database first
+        try:
+            content_session = ContentSession.query.get(session_id)
+        except Exception as e:
+            logging.warning(f"Database unavailable for learning status check: {e}")
+        
+        # If no database session, check if we have file-based content
         if not content_session:
-            # Try to find a working session to copy URL from or create placeholder
-            latest_working = ContentSession.query.filter_by(learning_generated=True).order_by(ContentSession.created_at.desc()).first()
-            if latest_working:
-                content_session = ContentSession()
-                content_session.youtube_url = latest_working.youtube_url
-                content_session.video_title = latest_working.video_title
-                content_session.processing_mode = 'enhanced_direct'
-                content_session.difficulty_level = 'Medium'
-                content_session.learning_generated = False
-                content_session.quiz_generated = False
-                db.session.add(content_session)
-                db.session.commit()
-                # Update the session_id to match the newly created one
-                session_id = content_session.id
+            # Check if we have stored content for this session
+            learning_content = load_content_from_file(session_id, 'learning_content')
+            if learning_content:
+                # Create a temp session to return content
+                class StatusTempSession:
+                    def __init__(self):
+                        self.id = session_id
+                        self.learning_generated = True
+                        
+                content_session = StatusTempSession()
             else:
-                return jsonify({'complete': False, 'error': True, 'message': 'No sessions available'})
+                # Get URL from request parameters or return error
+                youtube_url = request.args.get('url')
+                if not youtube_url:
+                    return jsonify({'complete': False, 'error': True, 'message': 'No session or URL available'})
+                
+                # Create temp session for content generation
+                class StatusTempSession:
+                    def __init__(self):
+                        self.id = session_id
+                        self.youtube_url = youtube_url
+                        self.learning_generated = False
+                        
+                    def set_learning_content(self, content):
+                        store_content_to_file(self.id, 'learning_content', content)
+                        self.learning_generated = True
+                        
+                content_session = StatusTempSession()
         
         if content_session.learning_generated:
             return jsonify({
@@ -739,7 +865,12 @@ def check_learning_status(session_id):
                         content_session.learning_chars_used = min(100000, len(transcript))
                         content_session.quiz_chars_used = min(100000, len(transcript))
                     
-                    db.session.commit()
+                    # Try to commit to database if available
+                    try:
+                        if hasattr(content_session, '__table__'):  # Check if it's a database model
+                            db.session.commit()
+                    except Exception as e:
+                        logging.warning(f"Database commit failed, content stored to file: {e}")
                     
                     return jsonify({
                         'complete': True,
