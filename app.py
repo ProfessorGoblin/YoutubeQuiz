@@ -61,8 +61,8 @@ app = Flask(__name__)
 app.secret_key = os.environ.get("SESSION_SECRET", "dev-secret-key-change-in-production")
 app.wsgi_app = ProxyFix(app.wsgi_app, x_proto=1, x_host=1)
 
-# Configure the database - temporarily use SQLite until PostgreSQL is fixed
-app.config["SQLALCHEMY_DATABASE_URI"] = "sqlite:///quiz_generator.db"
+# Configure the database
+app.config["SQLALCHEMY_DATABASE_URI"] = os.environ.get("DATABASE_URL", "sqlite:///quiz_generator.db")
 app.config["SQLALCHEMY_ENGINE_OPTIONS"] = {
     "pool_recycle": 300,
     "pool_pre_ping": True,
@@ -76,39 +76,37 @@ with app.app_context():
     import models
     db.create_all()
     
-    # Initialize session counter if it doesn't exist
-    from models import SessionCounter
-    if not SessionCounter.query.first():
-        initial_counter = SessionCounter()
-        initial_counter.last_id = 0
-        db.session.add(initial_counter)
-        db.session.commit()
-        print("Initialized unified session counter")
-    
-    # Migration: Add columns if they don't exist (SQLite compatible)
+    # Migration: Add columns if they don't exist
     try:
-        from sqlalchemy import text, inspect
-        inspector = inspect(db.engine)
-        
-        # Check if tables exist and add missing columns
-        try:
-            # Add learning content columns to QuizSession if table exists
-            if 'quiz_session' in inspector.get_table_names():
-                columns = [col['name'] for col in inspector.get_columns('quiz_session')]
+        from sqlalchemy import text
+        with db.engine.connect() as conn:
+            # Check ContentSession columns
+            try:
+                result = conn.execute(text("PRAGMA table_info(content_session)"))
+                content_columns = [row[1] for row in result.fetchall()]
                 
-                with db.engine.connect() as conn:
-                    if 'learning_content_json' not in columns:
-                        conn.execute(text("ALTER TABLE quiz_session ADD COLUMN learning_content_json TEXT"))
-                        print("Added learning_content_json column to quiz_session table")
-                    
-                    if 'learning_generated' not in columns:
-                        conn.execute(text("ALTER TABLE quiz_session ADD COLUMN learning_generated BOOLEAN DEFAULT 0"))
-                        print("Added learning_generated column to quiz_session table")
-                        
+                if 'quiz_cache_json' not in content_columns:
+                    conn.execute(text("ALTER TABLE content_session ADD COLUMN quiz_cache_json TEXT"))
                     conn.commit()
+                    print("Added quiz_cache_json column to content_session table")
+            except:
+                pass  # Table might not exist in PostgreSQL
+            
+            # Add learning content columns to QuizSession
+            try:
+                # Try PostgreSQL first
+                conn.execute(text("ALTER TABLE quiz_session ADD COLUMN learning_content_json TEXT"))
+                print("Added learning_content_json column to quiz_session table")
+            except:
+                pass  # Column might already exist
                 
-        except Exception as e:
-            print(f"Column migration info: {e}")
+            try:
+                conn.execute(text("ALTER TABLE quiz_session ADD COLUMN learning_generated BOOLEAN DEFAULT FALSE"))
+                print("Added learning_generated column to quiz_session table")
+            except:
+                pass  # Column might already exist
+                
+            conn.commit()
                     
     except Exception as e:
         print(f"Migration error (likely already applied): {e}")
