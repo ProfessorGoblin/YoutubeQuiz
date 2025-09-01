@@ -12,9 +12,27 @@ _quiz_generator = None
 _learning_generator = None
 
 def get_next_unified_session_id():
-    """Get next unique session ID from unified sequence to prevent ID collisions"""
-    result = db.session.execute(text("SELECT nextval('unified_session_id_seq')"))
-    return result.scalar()
+    """Get next unique session ID - SQLite compatible version"""
+    try:
+        # Check if we're using PostgreSQL or SQLite
+        database_url = app.config.get("SQLALCHEMY_DATABASE_URI", "")
+        
+        if "postgresql" in database_url:
+            # PostgreSQL version
+            result = db.session.execute(text("SELECT nextval('unified_session_id_seq')"))
+            return result.scalar()
+        else:
+            # SQLite version - get max ID across all session tables
+            content_max = db.session.execute(text("SELECT COALESCE(MAX(id), 0) FROM content_session")).scalar() or 0
+            quiz_max = db.session.execute(text("SELECT COALESCE(MAX(id), 0) FROM quiz_session")).scalar() or 0
+            learning_max = db.session.execute(text("SELECT COALESCE(MAX(id), 0) FROM learning_session")).scalar() or 0
+            
+            return max(content_max, quiz_max, learning_max) + 1
+    except Exception as e:
+        logging.error(f"Error getting next session ID: {e}")
+        # Fallback to timestamp-based ID
+        import time
+        return int(time.time() * 1000)
 
 def get_quiz_generator():
     global _quiz_generator
