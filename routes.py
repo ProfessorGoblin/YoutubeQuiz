@@ -378,7 +378,7 @@ def quiz(session_id):
                     logging.info(f"Showing page for session {session_id} with content")
                     
                     # Start background generation for missing content only
-                    def background_generation():
+                    def background_generation(url_param, title_param, difficulty_param):
                         try:
                             # Try to get session from database first, fallback to temp session if database unavailable
                             bg_session = None
@@ -396,9 +396,9 @@ def quiz(session_id):
                             
                             # If no database session, create a temporary session using URL parameters
                             if not bg_session:
-                                youtube_url = request.args.get('url') or selected_session.youtube_url
-                                video_title = request.args.get('title', 'Unknown') or getattr(selected_session, 'video_title', 'Unknown')
-                                difficulty_level = request.args.get('difficulty', 'Medium') or getattr(selected_session, 'difficulty_level', 'Medium')
+                                youtube_url = url_param or getattr(selected_session, 'youtube_url', '')
+                                video_title = title_param or getattr(selected_session, 'video_title', 'Unknown')
+                                difficulty_level = difficulty_param or getattr(selected_session, 'difficulty_level', 'Medium')
                                 
                                 class BackgroundTempSession:
                                     def __init__(self):
@@ -484,9 +484,15 @@ def quiz(session_id):
                     
                     # Start background thread without blocking page load with app context
                     import threading
+                    
+                    # Capture URL parameters in current request context
+                    current_url = request.args.get('url') or getattr(content_session, 'youtube_url', '')
+                    current_title = request.args.get('title', 'Unknown') or getattr(content_session, 'video_title', 'Unknown')
+                    current_difficulty = request.args.get('difficulty', 'Medium') or getattr(content_session, 'difficulty_level', 'Medium')
+                    
                     def background_with_context():
                         with app.app_context():
-                            background_generation()
+                            background_generation(current_url, current_title, current_difficulty)
                     
                     background_thread = threading.Thread(target=background_with_context)
                     background_thread.daemon = True
@@ -585,6 +591,14 @@ def quiz(session_id):
                 questions = load_content_from_file(content_session.id, 'quiz_questions')
                 if questions:
                     logging.info(f"Loaded {len(questions)} questions from file storage for session {session_id}")
+            
+            # Wait a moment for background generation and try again
+            if not questions:
+                import time
+                time.sleep(0.5)  # Brief wait for background thread
+                questions = load_content_from_file(session_id, 'quiz_questions')
+                if questions:
+                    logging.info(f"Loaded {len(questions)} questions after brief wait for session {session_id}")
             
             if not questions:
                 # Skip AI generation to prevent memory crashes, use existing cached if available from other difficulties
