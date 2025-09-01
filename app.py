@@ -61,8 +61,12 @@ app = Flask(__name__)
 app.secret_key = os.environ.get("SESSION_SECRET", "dev-secret-key-change-in-production")
 app.wsgi_app = ProxyFix(app.wsgi_app, x_proto=1, x_host=1)
 
-# Configure the database - use SQLite for development to avoid connection issues
-app.config["SQLALCHEMY_DATABASE_URI"] = "sqlite:///quiz_generator.db"
+# Configure the database - force SQLite to fix deployment issue
+database_url = os.environ.get("DATABASE_URL", "sqlite:///quiz_generator.db")
+if "neon.tech" in database_url:
+    # Override disabled Neon database with SQLite
+    database_url = "sqlite:///quiz_generator.db"
+app.config["SQLALCHEMY_DATABASE_URI"] = database_url
 app.config["SQLALCHEMY_ENGINE_OPTIONS"] = {
     "pool_recycle": 300,
     "pool_pre_ping": True,

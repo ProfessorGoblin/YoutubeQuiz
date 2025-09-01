@@ -12,20 +12,9 @@ _quiz_generator = None
 _learning_generator = None
 
 def get_next_unified_session_id():
-    """Get next unique session ID compatible with SQLite - finds max ID across all session tables"""
-    try:
-        # Get max ID from all session tables to ensure uniqueness
-        content_max = db.session.execute(text("SELECT COALESCE(MAX(id), 0) FROM content_session")).scalar() or 0
-        quiz_max = db.session.execute(text("SELECT COALESCE(MAX(id), 0) FROM quiz_session")).scalar() or 0
-        learning_max = db.session.execute(text("SELECT COALESCE(MAX(id), 0) FROM learning_session")).scalar() or 0
-        
-        # Return the next available ID
-        return max(content_max, quiz_max, learning_max) + 1
-    except Exception as e:
-        logging.error(f"Error getting next session ID: {e}")
-        # Fallback: use current timestamp as unique ID
-        import time
-        return int(time.time() * 1000)  # Use milliseconds for more uniqueness
+    """Get next unique session ID from unified sequence to prevent ID collisions"""
+    result = db.session.execute(text("SELECT nextval('unified_session_id_seq')"))
+    return result.scalar()
 
 def get_quiz_generator():
     global _quiz_generator
