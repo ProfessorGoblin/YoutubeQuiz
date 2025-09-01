@@ -352,6 +352,10 @@ def quiz(session_id):
                             if questions:
                                 import json
                                 selected_session.questions_json = json.dumps(questions)
+                                
+                                # CRITICAL: Also store to file for when database is unavailable
+                                store_content_to_file(session_id, 'quiz_questions', questions)
+                                
                                 db.session.commit()
                                 logging.info(f"Generated {len(questions)} quiz questions for session {session_id}")
                                 need_quiz = False
