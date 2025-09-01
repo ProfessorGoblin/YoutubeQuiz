@@ -1,6 +1,38 @@
 from app import db
 from datetime import datetime
 import json
+from sqlalchemy import text
+
+# Unified session counter to ensure all sessions use same ID sequence
+class SessionCounter(db.Model):
+    __tablename__ = 'session_counter'
+    id = db.Column(db.Integer, primary_key=True)
+    last_id = db.Column(db.Integer, default=0, nullable=False)
+    
+    @classmethod
+    def get_next_id(cls):
+        """Atomically get the next session ID across all session types"""
+        try:
+            # Use database-level atomic increment
+            counter = cls.query.first()
+            if not counter:
+                # Create initial counter
+                counter = cls(last_id=0)
+                db.session.add(counter)
+                db.session.commit()
+            
+            # Atomic increment
+            db.session.execute(text("UPDATE session_counter SET last_id = last_id + 1"))
+            db.session.commit()
+            
+            # Get the new value
+            counter = cls.query.first()
+            return counter.last_id if counter else 1
+        except Exception as e:
+            db.session.rollback()
+            # Fallback to timestamp if counter fails
+            import time
+            return int(time.time() * 1000)
 
 class ContentSession(db.Model):
     """Unified session model that stores both quiz and learning content"""

@@ -12,14 +12,9 @@ _quiz_generator = None
 _learning_generator = None
 
 def get_next_unified_session_id():
-    """Get next unique session ID - always create new sessions"""
-    try:
-        # Simple auto-increment approach - let database handle ID generation
-        return None  # SQLAlchemy will auto-assign the next available ID
-    except Exception as e:
-        logging.error(f"Error getting next session ID: {e}")
-        import time
-        return int(time.time() * 1000)
+    """Get next unique session ID - synchronized across all session types"""
+    from models import SessionCounter
+    return SessionCounter.get_next_id()
 
 def get_quiz_generator():
     global _quiz_generator
@@ -70,8 +65,9 @@ def generate_quiz():
             flash('Invalid YouTube URL or video not accessible', 'error')
             return redirect(url_for('index'))
         
-        # Create unified content session - always new, never reuse old sessions
+        # Create unified content session - always new with synchronized ID
         content_session = ContentSession()
+        content_session.id = get_next_unified_session_id()
         content_session.youtube_url = youtube_url
         content_session.video_title = video_info.get('title', 'Unknown')
         content_session.processing_mode = processing_mode

@@ -76,6 +76,15 @@ with app.app_context():
     import models
     db.create_all()
     
+    # Initialize session counter if it doesn't exist
+    from models import SessionCounter
+    if not SessionCounter.query.first():
+        initial_counter = SessionCounter()
+        initial_counter.last_id = 0
+        db.session.add(initial_counter)
+        db.session.commit()
+        print("Initialized unified session counter")
+    
     # Migration: Add columns if they don't exist (SQLite compatible)
     try:
         from sqlalchemy import text, inspect
