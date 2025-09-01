@@ -208,8 +208,7 @@ def quiz(session_id):
                             quiz_gen = get_quiz_generator()
                             questions = quiz_gen.generate_enhanced_direct(selected_session.youtube_url, selected_session.difficulty_level)
                             if questions:
-                                import json
-                                selected_session.questions_json = json.dumps(questions)
+                                selected_session.set_questions(questions, selected_session.difficulty_level)
                                 db.session.commit()
                                 logging.info(f"Generated {len(questions)} quiz questions for session {session_id}")
                                 need_quiz = False
