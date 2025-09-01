@@ -1022,7 +1022,14 @@ def api_generate_quiz(session_id, difficulty):
                 if questions:
                     content_session.set_questions(questions, difficulty.lower())
                     content_session.difficulty_level = difficulty.lower()
-                    db.session.commit()
+                    
+                    # Also store to file as backup when database is unavailable
+                    store_content_to_file(session_id, 'quiz_questions', questions)
+                    
+                    try:
+                        db.session.commit()
+                    except Exception as e:
+                        logging.warning(f"Database commit failed, using file storage: {e}")
                     
                     # Cache quiz if this is the demo video
                     if demo_cache.is_demo_video(content_session.youtube_url):
