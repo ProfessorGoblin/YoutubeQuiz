@@ -712,6 +712,11 @@ def quiz(session_id):
                     db.session.commit()
                     logging.info(f"Updated legacy session {session_id} to {url_difficulty} with {len(questions)} questions")
         
+        # Final debug check before rendering
+        logging.info(f"RENDER DEBUG: Passing {len(questions) if questions else 0} questions to template")
+        if questions:
+            logging.info(f"RENDER DEBUG: First question preview: {questions[0].get('question', 'No question field')[:50]}...")
+        
         return render_template('quiz.html', 
                              quiz_session=quiz_session, 
                              questions=questions,
